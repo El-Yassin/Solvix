@@ -75,6 +75,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await a.click('button.btn-primary[data-adduser]');await a.selectOption('#u_role','coordinator');await a.fill('#u_name','Coord');await a.fill('#u_email','co@x.com');const cpw=await a.inputValue('#u_pw');await a.click('#fu button.btn-primary');await a.waitForSelector('.alert-success');
  ok(M.db.nv_staff.some(u=>u.email==='co@x.com'&&u.role==='coordinator'),'coordinator added');
  await a.click('button.btn-primary[data-adduser]');await a.selectOption('#u_role','field');await a.fill('#u_name','Field One');await a.fill('#u_num','99001');await a.fill('#u_email','field.one@x.com');const fpw=await a.inputValue('#u_pw');await a.click('#fu button.btn-primary');await a.waitForSelector('.alert-success');
+ for(let i=0;i<50&&!M.db.nv_employees.some(e=>e.number==='99001'&&e.user_id);i++)await a.waitForTimeout(200);
  ok(M.db.nv_employees.some(e=>e.number==='99001'&&e.user_id),'field supervisor added with a sign-in');
  const R=await mk();const rp=R.p;rp.on('dialog',d=>d.accept());await rp.goto(U+'#admin');await rp.waitForSelector('#em');await rp.fill('#em','co@x.com');await rp.fill('#pw',cpw);await rp.click('button[type=submit]');await rp.waitForSelector('.app-sidebar');
  ok(!(await rp.$('a[href="#admin/settings"]')),'coordinator has no general settings');
@@ -82,7 +83,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await rp.goto(U+'#admin/schools/'+M.db.nv_schools[0].id+'/edit');await rp.waitForSelector('#name');await rp.fill('#name','Coord edit');await rp.click('button:has-text("حفظ")');await rp.waitForTimeout(1500);ok(M.db.nv_schools[0].name==='Coord edit','coordinator edit saved');
  // NV17: e-mail sign-in for a field supervisor, forgotten password, new password
  const F1=await mk({width:390,height:844});const f1=F1.p;await f1.goto(U);await f1.waitForSelector('#pw');await f1.fill('#em','field.one@x.com');await f1.fill('#pw',fpw);await f1.click('button[type=submit]');await f1.waitForSelector('#screen-data');ok(true,'field supervisor signs in with e-mail');
- const F2=await mk();const f2=F2.p;await f2.goto(U+'#login');await f2.waitForSelector('#pw');await f2.click('a[href="#forgot"]');await f2.waitForSelector('#em');await f2.fill('#em','field.one@x.com');await f2.click('button[type=submit]');await f2.waitForSelector('.sx-note');
+ const F2=await mk();const f2=F2.p;await f2.goto(U+'#login');await f2.waitForSelector('#pw');await f2.click('a[href="#forgot"]');await f2.waitForFunction(()=>location.hash==='#forgot'&&!document.querySelector('#pw')&&!!document.querySelector('#em'));await f2.fill('#em','field.one@x.com');await f2.click('button[type=submit]');await f2.waitForSelector('.sx-note');
  ok(M.resets.includes('field.one@x.com')&&(await f2.textContent('.sx-note')).includes('field.one@x.com'),'forgot password: reset link requested');
  await f2.goto(U+'#reset-password');await f2.waitForSelector('.sx-err');ok((await f2.textContent('.sx-err')).includes('انتهت صلاحية'),'reset page without a session asks for a new link');
  await f1.goto(U+'#reset-password');await f1.waitForSelector('#pw2');await f1.fill('#pw','NewPass123');await f1.fill('#pw2','NewPass123');await f1.click('button[type=submit]');await f1.waitForSelector('#screen-data');

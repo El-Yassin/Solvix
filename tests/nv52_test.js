@@ -78,7 +78,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  ok(await p.$$eval('#screen-history tbody tr',r=>r.filter(x=>x.style.display!=='none').length)===1,'history: search by Tag Number');
  // --- account
  await nav('#account');await p.waitForSelector('#screen-account');ok((await val('[data-kpi=months]')).startsWith('2,'),'account: month summary 2 assets');
- await p.click('#acLang');await p.waitForSelector('#screen-account');ok((await p.textContent('#nv52Side')).includes('Home'),'language switch from the account page');await p.click('#acLang');await p.waitForTimeout(150);
+ await p.click('#acLang');ok(await p.waitForFunction(()=>/Home/.test((document.querySelector('#nv52Side')||{}).textContent||'')&&!!document.querySelector('#screen-account'),null,{timeout:10000}).then(()=>true,()=>false),'language switch from the account page');await p.click('#acLang');await p.waitForTimeout(150);
  // --- the 1-hour un-uploaded warning (cloud only)
  ok(await p.evaluate(()=>{const o={on:Cloud.on,role:Cloud.role,scope:Cloud.scope};Cloud.on=true;Cloud.role='tech';Cloud.scope=()=>'t';lsSet(PK52(),Date.now()-2*36e5);const w=warn52();lsSet(PK52(),Date.now()-5*6e4);const w2=warn52();Object.assign(Cloud,o);return /ساعة/.test(w)&&!w2}),'warning after more than an hour, not before');
  // --- guide / releases links follow the NV45 grants

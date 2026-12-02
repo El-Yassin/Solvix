@@ -17,6 +17,8 @@ module.exports=function(){
   if(s.op==='reset'){resets.push(s.email);return {data:{},error:null}}
   if(s.op==='setpw'){const x=Object.values(users).find(v=>v.id===(s.user&&s.user.id));if(!x)return err('not signed in');x.pw=s.password;return {data:{user:s.user},error:null}}
   if(s.op==='signin'){const u=users[s.email];if(!u||u.pw!==s.password)return err('Invalid login credentials');return {data:{user:{id:u.id,email:s.email}},error:null}}
+  if(s.op==='list'){if(!me.role)return err('not allowed');return {data:Object.keys(files).sort().slice(s.offset,s.offset+s.limit).map(name=>({name})),error:null}}
+  if(s.op==='remove'){if(!me.sys&&!(me.staff_role&&['owner','manager'].includes(me.staff_role)))return err('not allowed');const out=[];for(const n of s.names||[])if(files[n]){delete files[n];out.push({name:n})}return {data:out,error:null}}
   if(s.op==='upload'){if(!me.role)return err('not allowed');files[s.name]=s.data;return {data:{path:s.name},error:null}}
   if(s.op==='download'){if(!me.role)return err('not allowed');return files[s.name]?{data:files[s.name],error:null}:err('not found')}
   if(s.op==='rpc'){const a=s.args||{};switch(s.fn){

@@ -20,5 +20,7 @@ window.supabase={createClient(){return {
   functions:{async invoke(name,o){return call({op:'fn',name,body:o&&o.body})}},
   from:t=>new Q(t), rpc:(fn,args)=>({then:(a,b)=>call({op:'rpc',fn,args}).then(a,b)}),
   storage:{from:()=>({async upload(name,blob){return call({op:'upload',name,data:await b64(blob)})},
+    async list(prefix,o){return call({op:'list',prefix:prefix||'',limit:(o&&o.limit)||100,offset:(o&&o.offset)||0})},
+    async remove(names){return call({op:'remove',names})},
     async download(name){const r=await call({op:'download',name});if(r.error)return r;const bin=atob(r.data);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return {data:new Blob([u],{type:'image/jpeg'}),error:null}}})}
 }}};})();
