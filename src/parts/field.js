@@ -174,7 +174,8 @@ function vLocation(){
   $('#f').onsubmit=ev=>{ev.preventDefault();const old=Object.assign({},c);const was=!!c.submitted_at;
     c.floor=$('#floor-select').value;c.room_number=$('#room-number').value;c.room_name_id=rs.value;c.notes=$('#notes').value.trim();if($('#zone'))c.zone=$('#zone').value.trim().slice(0,120)||null;c.updated_at=now();
     if(was){c.floor=old.floor;c.room_number=old.room_number;c.room_name_id=old.room_name_id;c.zone=old.zone;}
-    if(isClosedRoom(c.room_name_id)){Object.assign(c,{category_id:null,type_id:null,condition_id:null,quantity:0,price:null,status:null,asset_image:null,asset_image2:null});if(!c.submitted_at)c.submitted_at=now();
+    /* NV63: a sent asset is never emptied into a closed-room record */
+    if(isClosedRoom(c.room_name_id)&&!(was&&old.type_id)){Object.assign(c,{category_id:null,type_id:null,condition_id:null,quantity:0,price:null,status:null,asset_image:null,asset_image2:null});if(!c.submitted_at)c.submitted_at=now();
       if(was)logChange(c,'emp:'+c.employee_id,diff(old,c,TRACK));save('collections');setFlash(t('Room marked as closed and finished.'));go('#success');return}
     if(was)logChange(c,'emp:'+c.employee_id,diff(old,c,['floor','room_number','room_name_id','notes','zone']));save('collections');setFlash(t('Location details saved successfully.'));go('#asset')};
 }
