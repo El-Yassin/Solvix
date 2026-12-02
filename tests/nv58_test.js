@@ -22,13 +22,23 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
  // 1) a visitor on a phone
  const v=await mk({width:390,height:844},true);await v.goto(U);await v.waitForSelector('.lp58 h1',{timeout:30000});
  ok(/مصوَّر ومرقَّم وموثَّق/.test(await v.textContent('.lp58 h1')),'the front page opens at the site address');
- ok(await v.$$eval('.lp58 .f',x=>x.length)===10&&await v.$$eval('.lp58 .steps li',x=>x.length)===5&&await v.$$eval('.lp58 details',x=>x.length)===6,'features, steps and questions');
+ ok(await v.$eval('#lp58Nav a.on',a=>a.textContent.trim()==='الرئيسية'&&a.getAttribute('href')==='#home'),'tab «الرئيسية» is first and active');
+ ok(await v.$$eval('.lp58 .f',x=>x.length)===4&&await v.$$eval('.lp58 .steps li',x=>x.length)===5,'home: feature preview and steps');
  const body=await v.$eval('.lp58',e=>e.textContent+' '+e.outerHTML.replace(/data:[^"']+/g,''));ok(!/rakizora|ركيزورا|راكيزورا|شلفا|shalfa/i.test(body+await v.title()),'no mention of any other company');
  ok(await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal scroll at 390 px');
- ok(await v.$$eval('.lp58 img:not(.brand img)',im=>im.length>=5&&im.every(i=>/^data:image\/jpeg/.test(i.src))),'screenshots are inside the page (offline)');
+ ok(await v.$$eval('.lp58 img:not(.brand img)',im=>im.length>=2&&im.every(i=>/^data:image\/jpeg/.test(i.src))),'screenshots are inside the page (offline)');
+ const tab=async(k,t)=>{await v.click('#lp58Menu');await v.click(`#lp58Nav a[data-lp58=${k}]`);await v.waitForSelector(`.lp58[data-page=${k}]`);return v.evaluate(()=>location.hash)};
+ ok(await tab('features')==='#home/features'&&await v.$$eval('.lp58 .f',x=>x.length)===10&&await v.$eval('#lp58Nav a.on',a=>a.dataset.lp58==='features'),'«المميزات» opens its own page #home/features (10 features, tab active)');
+ ok(await tab('how')==='#home/how'&&await v.$$eval('.lp58 .steps li',x=>x.length)===5,'«كيف يعمل» → #home/how');
+ ok(await tab('tour')==='#home/tour'&&await v.$$eval('.lp58 .show',x=>x.length)===3,'«جولة في المنصة» → #home/tour');
+ ok(await tab('who')==='#home/who'&&await v.$$eval('.lp58 .who div',x=>x.length)===6,'«لمن» → #home/who');
+ ok(await tab('faq')==='#home/faq'&&await v.$$eval('.lp58 details',x=>x.length)===6,'«الأسئلة الشائعة» → #home/faq');
+ await v.goBack();await v.waitForSelector('.lp58[data-page=who]');ok(true,'browser back returns to the previous tab');
+ await v.goto(U+'#home/tour');await v.waitForSelector('.lp58[data-page=tour]');ok(/جولة في المنصة/.test(await v.title()),'a tab address opens directly (title follows)');
+ ok(await tab('request')==='#home/request','«اطلب عرضاً» → #home/request');
  ok(/wa\.me\/966512345678/.test(await v.getAttribute('[data-lp58-wa]','href')),'contact block: WhatsApp from the settings');
- await v.click('#lp58Menu');ok(await v.isVisible('#lp58Nav button[data-lp58=faq]'),'the phone menu opens');await v.click('#lp58Nav button[data-lp58=request]');await v.waitForFunction(()=>{const r=document.getElementById('lp58-request').getBoundingClientRect();return r.top<200&&r.bottom>0},null,{timeout:5000}).catch(()=>{});
- ok(await v.evaluate(()=>{const r=document.getElementById('lp58-request').getBoundingClientRect();return r.top<200&&r.bottom>0}),'«اطلب عرضاً» scrolls to the form');
+ await v.click('#lp58Nav a[data-lp58=home]').catch(async()=>{await v.click('#lp58Menu');await v.click('#lp58Nav a[data-lp58=home]')});await v.waitForSelector('.lp58[data-page=home]');ok(await v.evaluate(()=>location.hash)==='#home','«الرئيسية» → #home');
+ await v.click('.hero a[href="#home/request"]');await v.waitForSelector('#lp58Form');
  await v.click('#lp58Send');ok(/اكتب اسمك/.test(await v.textContent('#lp58Msg2'))&&leads.length===0,'name required, nothing sent');
  await v.fill('#lp58Name','سالم الغامدي');await v.fill('#lp58Phone','12');await v.click('#lp58Send');ok(/رقم جوال/.test(await v.textContent('#lp58Msg2')),'phone checked');
  await v.fill('#lp58Phone','0501234567');await v.fill('#lp58Company','جهة الاختبار');await v.fill('#lp58Email','Salem@Test.com');await v.fill('#lp58City','جدة');await v.fill('#lp58Bld','25');await v.fill('#lp58Msg','حصر أصول 25 مبنى');
@@ -37,6 +47,7 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
  const wa=await v.getAttribute('#lp58Wa','href');ok(/^https:\/\/wa\.me\/966512345678\?text=/.test(wa)&&/%D8%B3%D8%A7%D9%84%D9%85/.test(wa),'after sending: WhatsApp button with the request text');
  await v.click('#lp58Done a[href="#login"]');await v.waitForSelector('#pw');ok(true,'«دخول العملاء» opens the sign-in page');
  ok(await v.getAttribute('.sx-brand','href')==='#home','the sign-in logo leads back to the front page');
+ ok(!(await v.$('.sx-nav')),'the sign-in page has no tabs (الرئيسية، عن النظام…)');
  // 2) the system Admin
  const s=await mk({width:1280,height:900},true);await s.goto(U+'#login');await s.waitForSelector('#pw');await s.fill('#em','sys@x.com');await s.fill('#pw','syspass');await s.click('button[type=submit]');await s.waitForSelector('.app-sidebar');
  await s.goto(U);await s.waitForSelector('.app-sidebar');ok(!(await s.$('.lp58')),'signed in: the bare address goes to the platform, not the front page');
@@ -49,7 +60,7 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
  await s.goto(U+'#admin/settings');await s.waitForSelector('#lp58Card');ok(await s.inputValue('#lp58_wa')==='966512345678','settings card shows the contact details');
  await s.fill('#lp58_wa','00966598765432');await s.fill('#lp58_email','hello@solvix.test');await s.click('#f button[type=submit]');await s.waitForSelector('.alert-success');
  const c=M.db.nv_settings[0].data.contact||{};ok(c.whatsapp==='966598765432'&&c.email==='hello@solvix.test','contact saved in the database (leading zeros removed)');
- await s.goto(U+'#home');await s.waitForSelector('.lp58');ok(/966598765432/.test(await s.getAttribute('[data-lp58-wa]','href')),'#home previews the front page with the new number');
+ await s.goto(U+'#home/request');await s.waitForSelector('.lp58');ok(/966598765432/.test(await s.getAttribute('[data-lp58-wa]','href')),'#home previews the front page with the new number');
  // 3) the owner does not see the requests
  const o=await mk({width:1280,height:900},true);await o.goto(U+'#login');await o.waitForSelector('#pw');await o.fill('#em','admin@x.com');await o.fill('#pw','adminpass');await o.click('button[type=submit]');await o.waitForSelector('.app-sidebar');
  ok(!(await o.$('a[href="#admin/leads"]')),'the owner has no «طلبات العملاء»');await o.goto(U+'#admin/leads');await o.waitForTimeout(800);ok(!(await o.$('[data-kpi=leads]')),'the owner cannot open the page');
