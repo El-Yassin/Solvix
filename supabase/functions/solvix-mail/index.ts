@@ -6,6 +6,10 @@
 // NV29: kind "sub_reminder" (subscription ends in 14 / 7 / 1 days, or ended: to the owners, copy to the system Admins; once per stage — decided
 // by nv_sub_reminder_due() with the service role) and kind "renew_request" (the owner asks for a renewal: to the system Admins).
 // "sub_reminder" may be called by a signed-in member (the platform calls it once a day) or by pg_cron with the header x-cron-secret = CRON_SECRET.
+// NV65: kind "lead" — a visitor of the front page sent a request: no sign-in, the request id is checked with the service role
+// (nv_lead_mail_claim: created in the last 30 minutes, mailed only once) and goes to the system Admins + the contact e-mail.
+// The weekly progress report (settings «report») goes out from every "sub_reminder" call (daily) and from kind "weekly" (pg_cron) when
+// nv_weekly_due() says so; kind "weekly_now" (a member with the settings permission) sends it at once, at most every 10 minutes.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -15,6 +19,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const RESEND = Deno.env.get("RESEND_URL") || "https://api.resend.com/emails"; // RESEND_URL only for the local test
 const isMail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) && !s.endsWith("@novaro.local");
 
 Deno.serve(async (req) => {
@@ -28,26 +33,88 @@ Deno.serve(async (req) => {
       auth: { persistSession: false },
     });
     const body = await req.json().catch(() => ({}));
-    const cron = !!Deno.env.get("CRON_SECRET") && req.headers.get("x-cron-secret") === Deno.env.get("CRON_SECRET");
-    const { data: me0, error: meErr } = cron ? { data: null, error: null } : await sb.rpc("nv_me");
-    const me = me0 as any;
-    if (!cron && (meErr || !me || !me.role)) return json({ error: "not allowed" }, 403);
-    if (cron && body.kind !== "sub_reminder") return json({ error: "not allowed" }, 403);
     // service-role client (the key lives only in the Edge Function environment, never in a page)
     const adm = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    const fmtD = (x: string) => new Date(x).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" });
     const send = async (to: string[], cc: string[], subject: string, html: string) => {
-      const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      const r = await fetch(RESEND, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from, to, ...(cc.length ? { cc } : {}), subject, html }) });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(out?.message || "send failed");
       return out.id;
     };
+    if (body.kind === "lead") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: "invalid request" }, 400);
+      const { data: l, error } = await adm().rpc("nv_lead_mail_claim", { p_id: id });
+      if (error) return json({ error: error.message }, 500);
+      if (!l) return json({ ok: true, sent: false });
+      const to = [...new Set(((l.to || []) as string[]).filter(isMail))];
+      if (!to.length) return json({ ok: true, sent: false, reason: "no recipients" });
+      const row = (k: string, v: unknown) => v === null || v === undefined || v === "" ? "" : `<tr><td style="color:#64748b">${k}</td><td><b>${esc(v)}</b></td></tr>`;
+      const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
+        <h3 style="margin:0 0 8px">طلب عرض جديد من الصفحة الأمامية لـ ${esc(l.app)}</h3>
+        <table cellpadding="5" style="border-collapse:collapse">${row("الاسم", l.name)}${row("الجهة", l.company)}${row("الجوال", l.phone)}${row("البريد", l.email)}${row("المدينة", l.city)}${row("عدد المباني", l.buildings)}${row("عدد الأصول", l.assets)}</table>
+        ${l.message ? `<p style="background:#f1f5f9;padding:8px 12px;border-radius:8px;white-space:pre-wrap">${esc(l.message)}</p>` : ""}
+        <p>تابع الطلب من ${esc(l.app)} ← «طلبات العملاء».</p></div>`;
+      const sid = await send(to, [], `${l.app} — طلب عرض جديد: ${l.name}${l.company ? " (" + l.company + ")" : ""}`, html);
+      return json({ ok: true, sent: true, id: sid });
+    }
+    const cron = !!Deno.env.get("CRON_SECRET") && req.headers.get("x-cron-secret") === Deno.env.get("CRON_SECRET");
+    const { data: me0, error: meErr } = cron ? { data: null, error: null } : await sb.rpc("nv_me");
+    const me = me0 as any;
+    if (!cron && (meErr || !me || !me.role)) return json({ error: "not allowed" }, 403);
+    if (cron && body.kind !== "sub_reminder" && body.kind !== "weekly") return json({ error: "not allowed" }, 403);
+    const fmtD = (x: string) => new Date(x).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" });
+    // NV65 — the weekly progress report
+    const fmtN = (n: unknown) => Number(n || 0).toLocaleString("en-US");
+    const weeklyHtml = (r: any) => {
+      const pct = r.buildings ? Math.round((r.done / r.buildings) * 100) : 0, diff = Number(r.week) - Number(r.prev);
+      const card = (l: string, v: string, s = "") => `<td style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;text-align:center"><div style="color:#64748b;font-size:13px">${l}</div><div style="font-size:22px;font-weight:bold;color:#0f172a">${v}</div>${s ? `<div style="font-size:12px;color:#64748b">${s}</div>` : ""}</td>`;
+      const sup = (r.supervisors || []) as any[];
+      return `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.8;color:#0f172a">
+        <h2 style="margin:0 0 4px">${esc(r.app)} — التقرير الأسبوعي</h2>
+        <div style="color:#64748b;margin-bottom:12px">من ${esc(fmtD(r.from))} إلى ${esc(fmtD(r.to))}</div>
+        <table cellspacing="8"><tr>${card("نسبة إنجاز المباني", pct + "%", `${fmtN(r.done)} من ${fmtN(r.buildings)} مبنى`)}${card("أصول هذا الأسبوع", fmtN(r.week), `${diff >= 0 ? "▲" : "▼"} ${fmtN(Math.abs(diff))} عن الأسبوع السابق`)}${card("إجمالي الأصول", fmtN(r.assets))}</tr>
+        <tr>${card("مبانٍ اكتملت هذا الأسبوع", fmtN(r.done_week))}${card("مبانٍ قيد العمل", fmtN(r.started))}${card("استثناءات هذا الأسبوع", fmtN(r.exceptions))}</tr>
+        <tr>${card("بانتظار مراجعة الصور", fmtN(r.pending_review))}${card("أُعيدت للمشرفين", fmtN(r.returned))}${card("ملصقات مؤكدة", fmtN(r.labels))}</tr></table>
+        ${sup.length ? `<h3 style="margin:16px 0 6px">إنتاج مشرفي الميدان هذا الأسبوع</h3><table cellpadding="6" style="border-collapse:collapse;border:1px solid #e2e8f0"><tr style="background:#f8fafc"><th>المشرف</th><th>الأصول</th><th>المباني</th></tr>
+          ${sup.map((x) => `<tr><td>${esc(x.name)}</td><td style="text-align:center">${fmtN(x.n)}</td><td style="text-align:center">${fmtN(x.buildings)}</td></tr>`).join("")}</table>` : `<p>لم تُسجَّل أصول هذا الأسبوع.</p>`}
+        <p style="color:#64748b;font-size:13px">يصلك هذا التقرير أسبوعياً من ${esc(r.app)}. لإيقافه أو تغيير يومه: الإعدادات العامة ← «التقرير الأسبوعي بالبريد».</p></div>`;
+    };
+    const weeklyDue = async () => {
+      const a = adm();
+      const { data: due, error } = await a.rpc("nv_weekly_due");
+      if (error || !due) return { sent: false, reason: error?.message };
+      const to = [...new Set(((due.to || []) as string[]).filter(isMail))];
+      if (!to.length) return { sent: false, reason: "no recipients" };
+      const { data: claimed } = await a.rpc("nv_report_claim", { p_key: due.key });
+      if (!claimed) return { sent: false };
+      await send(to, [], `${due.report.app} — التقرير الأسبوعي`, weeklyHtml(due.report));
+      await a.rpc("nv_report_mark", { p_key: due.key, p_to: to });
+      return { sent: true, to };
+    };
+    if (body.kind === "weekly") return json({ ok: true, weekly: await weeklyDue() });
+    if (body.kind === "weekly_now") {
+      if (!me.sys && !(me.perms || []).includes("settings")) return json({ error: "not allowed" }, 403);
+      const a = adm();
+      const { data: u } = await sb.auth.getUser();
+      const { data: claimed } = await a.rpc("nv_report_claim", { p_key: "manual:" + (u?.user?.id || "") });
+      if (!claimed) return json({ error: "Please wait 10 minutes before sending the report again" }, 429);
+      const { data: r, error } = await a.rpc("nv_weekly_report");
+      if (error) return json({ error: error.message }, 500);
+      const { data: rc } = await a.rpc("nv_weekly_recipients");
+      const to = [...new Set(((rc || []) as string[]).filter(isMail))];
+      if (!to.length) return json({ error: "no recipients: add the owner's e-mail or «إرسال أيضاً إلى»" }, 422);
+      const id = await send(to, [], `${r.app} — التقرير الأسبوعي`, weeklyHtml(r));
+      return json({ ok: true, to, id });
+    }
     if (body.kind === "sub_reminder") {
       const a = adm();
+      let weekly: unknown = null;
+      try { weekly = await weeklyDue(); } catch (e) { weekly = { sent: false, reason: String((e as Error)?.message || e) }; }
       const { data: due, error } = await a.rpc("nv_sub_reminder_due");
       if (error) return json({ error: error.message }, 500);
-      if (!due) return json({ ok: true, sent: false });
+      if (!due) return json({ ok: true, sent: false, weekly });
       const to = ((due.to || []) as string[]).filter(isMail), cc = ((due.cc || []) as string[]).filter(isMail).filter((x) => !to.includes(x));
       if (!to.length && !cc.length) return json({ ok: true, sent: false, reason: "no recipients" });
       const { data: st0 } = await a.from("nv_settings").select("data").eq("id", 1).maybeSingle();
@@ -132,7 +199,7 @@ Deno.serve(async (req) => {
     const { data: claimed, error: claimError } = await sb.rpc("nv_mail_claim", { p_kind: body.kind, p_school: body.kind === "school" ? String(body.school_id) : "" });
     if (claimError) return json({ error: claimError.message }, 403);
     if (!claimed) return json({ error: "Please wait 10 minutes before sending this report again" }, 429);
-    const r = await fetch("https://api.resend.com/emails", {
+    const r = await fetch(RESEND, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from, to, subject, html, attachments }),

@@ -352,7 +352,8 @@ function bind58(){const f=$('#lp58Form');if(!f)return;const msg=$('#lp58Msg2'),b
     const d=p.phone.replace(/[^0-9]/g,'');if(d.length<7||d.length>16){$('#lp58Phone').focus();return bad('اكتب رقم جوال صحيحاً.')}
     if(p.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)){$('#lp58Email').focus();return bad('البريد الإلكتروني غير صحيح.')}
     const btn=$('#lp58Send');btn.disabled=true;btn.textContent='جارٍ الإرسال…';msg.className='msg';msg.textContent='';
-    let ok=false,err='';try{const c=await Cloud.sb();const r=await c.rpc('nv_lead_new',{p});if(r.error)throw new Error(r.error.message);ok=true}catch(er){err=er.message||String(er)}
+    let ok=false,err='';try{const c=await Cloud.sb();const r=await c.rpc('nv_lead_new',{p});if(r.error)throw new Error(r.error.message);ok=true;
+      /* NV65: the server mails the new request once to the Admins + the contact e-mail */if(r.data&&r.data.id)c.functions.invoke('solvix-mail',{body:{kind:'lead',id:r.data.id}}).catch(()=>{})}catch(er){err=er.message||String(er)}
     if(ok)return done58(p);
     btn.disabled=false;btn.textContent='إرسال الطلب';
     if(/too many/.test(err))return bad('استلمنا طلبك من هذا الرقم اليوم، وسنتواصل معك قريباً.');

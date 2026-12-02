@@ -27,7 +27,7 @@ const P56={t:0,last:0,off:false};
 function pending56(){let n=0;try{n=(Cloud.on?Cloud.pendingCount():0)+(window.labelQ?labelQ().length:0)+(window.RD?RD.q().length:0)}catch(e){}return n}
 async function ping56(force){if(P56.off||!window.Cloud||!Cloud.on||Cloud.role!=='tech'||!curEmp()||navigator.onLine===false||document.hidden)return;
   if(!force&&Date.now()-P56.last<20000)return;P56.last=Date.now();const c=curColl(),s=sess();
-  const p={school:s.school||(c&&c.school_id)||'',floor:c&&c.floor||'',room:c?[roomName(c),c.room_number?'('+c.room_number+')':''].filter(Boolean).join(' '):'',page:(location.hash.replace(/^#/,'').split(/[/?]/)[0]||'home').slice(0,40),pending:pending56(),version:NV.version};
+  const p={school:s.school||(c&&c.school_id)||'',floor:c&&c.floor||'',room:c?[roomName(c),c.room_number?'('+c.room_number+')':''].filter(Boolean).join(' '):'',page:(location.hash.replace(/^#/,'').split(/[/?]/)[0]||'home').slice(0,40),pending:pending56(),version:NV.version,err:window.err65?err65():''};
   try{const cl=await Cloud.sb();const {error}=await cl.rpc('nv_presence_ping',{p});if(error&&/nv_presence_ping|schema cache|does not exist/i.test(error.message))P56.off=true}catch(e){}}
 window.addEventListener('hashchange',()=>{clearTimeout(P56.t);P56.t=setTimeout(()=>ping56(true),3000)});
 window.addEventListener('online',()=>setTimeout(()=>ping56(true),4000));
@@ -60,7 +60,8 @@ function draw56(){const d=L56.data,box=$('#l56Box');if(!d||!box)return;const T=o
   const order={active:0,idle:1,stopped:2,off:3};rows.sort((a,b)=>order[a.st]-order[b.st]||(a.m??1e9)-(b.m??1e9));
   const list=L56.f?rows.filter(r=>r.st===L56.f):rows;const pend=rows.reduce((s,r)=>s+(+r.pending||0),0),todayN=rows.reduce((s,r)=>s+(+r.today||0),0);
   const alerts=[...rows.filter(r=>r.st==='stopped'&&r.today>0).map(r=>`<div class="l56-alert r">⛔ <b>${esc(r.name)}</b> متوقف ${esc(rel56(r.m))} — سجّل اليوم ${r.today} أصل${r.school?' في '+esc(r.school):''}.</div>`),
-    ...rows.filter(r=>+r.pending>0&&(r.m==null||r.m>30)).map(r=>`<div class="l56-alert y">⏫ على جهاز <b>${esc(r.name)}</b> ${r.pending} تعديل لم يُرفع (آخر اتصال ${esc(rel56(r.m))}).</div>`),
+    ...rows.filter(r=>r.err).map(r=>`<div class="l56-alert r" data-err56="${esc(r.emp)}">📛 جهاز <b>${esc(r.name)}</b> لا يستطيع رفع البيانات${r.err_since?' منذ '+esc(rel56(mins56(r.err_since)).replace('منذ ','')):''}${+r.pending?` (${r.pending} تعديل معلّق)`:''} — <span dir="ltr">${esc(r.err)}</span>${window.errText65&&errText65(r.err)?`<div class="small mt-1">💡 ${esc(errText65(r.err))}</div>`:''}</div>`),
+    ...rows.filter(r=>+r.pending>0&&!r.err&&(r.m==null||r.m>30)).map(r=>`<div class="l56-alert y">⏫ على جهاز <b>${esc(r.name)}</b> ${r.pending} تعديل لم يُرفع (آخر اتصال ${esc(rel56(r.m))}).</div>`),
     ...rows.filter(r=>r.version&&r.version!==NV.version&&r.st!=='off').map(r=>`<div class="l56-alert y">🔄 <b>${esc(r.name)}</b> يستخدم نسخة قديمة (${esc(r.version)}) — يحدّث التطبيق من زر «تحديث الآن».</div>`)];
   box.innerHTML=`${d.local?`<div class="alert alert-${d.old?'warning':'info'} py-2 small">${d.old?'قاعدة البيانات تحتاج تحديث NV56 (migrations/051_live_presence.sql) لتظهر حالة الأجهزة مباشرة. المعروض الآن من السجلات المحفوظة فقط.':'وضع بلا سحابة: المعروض من السجلات على هذا الجهاز فقط.'}</div>`:''}
    <div class="l56-kpis" data-kpi="live" data-val="${cnt('active')},${cnt('idle')},${cnt('stopped')},${cnt('off')}">
@@ -76,7 +77,7 @@ function draw56(){const d=L56.data,box=$('#l56Box');if(!d||!box)return;const T=o
      <td><i class="l56-dot ${ST56[r.st][0]}"></i>${ST56[r.st][1]}</td><td>${esc(rel56(r.m))}${r.page&&!r.local?`<div class="l56-sub">${esc({asset:'نموذج الأصل',location:'شاشة الموقع',school:'اختيار المبنى',success:'تم الحفظ',labels:'الملصقات',todo:'ما يحتاج إجراء',bmap:'خريطة المبنى',history:'سجل أصوله'}[r.page]||r.page)}</div>`:''}</td>
      <td>${r.school?`${r.school_id?`<a href="#admin/collections/building/${encodeURIComponent(r.school_id)}">${esc(r.school)}</a>`:esc(r.school)}<div class="l56-sub">${esc([r.floor,r.room].filter(Boolean).join(' · '))}</div>`:r.last_school?`<span class="l56-sub">آخر مبنى: ${esc(r.last_school)}</span>`:'—'}</td>
      <td><b>${r.today}</b> / ${T}<span class="l56-bar"><i style="width:${Math.min(100,Math.round(r.today/T*100))}%;background:${r.today>=T?'#16a34a':'#2563eb'}"></i></span></td>
-     <td>${r.last_asset?esc(rel56(mins56(r.last_asset))):'—'}</td><td>${+r.pending?`<span class="badge text-bg-warning">${r.pending}</span>`:'<span class="l56-sub">0</span>'}${r.version&&r.version!==NV.version?` <span class="badge text-bg-secondary" title="نسخة قديمة">${esc(r.version)}</span>`:''}</td></tr>`).join('')||`<tr><td colspan="7" class="text-center text-muted py-4">لا يوجد مشرفون في هذا التصنيف.</td></tr>`}
+     <td>${r.last_asset?esc(rel56(mins56(r.last_asset))):'—'}</td><td>${+r.pending?`<span class="badge text-bg-warning">${r.pending}</span>`:'<span class="l56-sub">0</span>'}${r.err?` <span class="badge text-bg-danger" title="${esc(r.err)}">تعذر الرفع</span>`:''}${r.version&&r.version!==NV.version?` <span class="badge text-bg-secondary" title="نسخة قديمة">${esc(r.version)}</span>`:''}</td></tr>`).join('')||`<tr><td colspan="7" class="text-center text-muted py-4">لا يوجد مشرفون في هذا التصنيف.</td></tr>`}
     </tbody></table></div></div>
    <p class="l56-sub mt-2">تُرسل أجهزة المشرفين إشارة عند كل انتقال وكل دقيقتين أثناء فتح التطبيق؛ المشرف بلا إنترنت يظهر بآخر إشارة وصلت منه.</p>`;
   $$('[data-l56f]').forEach(b=>b.onclick=()=>{L56.f=b.dataset.l56f;draw56()});
