@@ -39,7 +39,7 @@ function fieldLayout(inner){
   <div id="lb" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4" x-cloak style="display:none">
     <button type="button" id="lbX" class="absolute top-4 right-4 text-white hover:text-gray-300 z-10"><svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
     <div class="relative max-w-full max-h-full overflow-auto flex items-center justify-center"><img id="lbImg" class="max-w-full max-h-[90vh] object-contain cursor-zoom-in rounded-lg shadow-2xl" alt=""></div></div>
-  <footer class="py-6 text-center text-gray-400 text-sm">&copy; ${new Date().getFullYear()} ${esc(appName())} • RakizoraFM — ${tx('إدارة المرافق والأصول الذكية','Smart Facility &amp; Asset Management')} <a href="#admin" class="text-gray-300 hover:text-gray-500">Admin</a> <span data-nv-sync class="text-gray-400"></span></footer>`;
+  <footer class="py-6 text-center text-gray-400 text-sm">&copy; ${new Date().getFullYear()} ${esc(appName())} — ${tx('حصر الأصول وتوثيقها','Asset inventory &amp; documentation')} <a href="#admin" class="text-gray-300 hover:text-gray-500">Admin</a> <span data-nv-sync class="text-gray-400"></span></footer>`;
   if(window.Cloud)Cloud.badge();
   $('#langSw').onclick=()=>{lsSet('nv_lang',ar?'en':'ar');route()};if($('#scanQR'))$('#scanQR').onclick=()=>scanQR();
   const lb=$('#lb'),li=$('#lbImg');

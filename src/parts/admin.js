@@ -94,7 +94,7 @@ function adminShell(active,title,content){
    </ul></nav></div></aside>
   <main class="app-main"><div class="app-content-header"><div class="container-fluid">${pageHead(active,title)}</div></div>
    <div class="app-content"><div class="container-fluid">${subBanner()}${Cloud.on&&Cloud.dbOld&&Cloud.dbOld.length?`<div class="alert alert-warning py-2 small"><i class="bi bi-database-exclamation me-1"></i><b>قاعدة بيانات Solvix تحتاج تحديثاً:</b> شغّل <code>solvix_setup.sql</code> في Supabase ← SQL Editor. البيانات تُرفع الآن بدون الحقول الجديدة (${esc(Cloud.dbOld.join('، '))}).</div>`:''}${settingsTabs(active)}${fl?`<div class="alert alert-${fl.k} alert-dismissible"><button type="button" class="btn-close" data-bs-dismiss="alert"></button>${esc(fl.m)}</div>`:''}${content}</div></div></main>
-  <footer class="app-footer"><div class="float-end d-none d-sm-inline">RakizoraFM • إدارة المرافق والأصول الذكية</div><strong>&copy; ${new Date().getFullYear()} ${esc(appName())}.</strong> جميع الحقوق محفوظة.</footer>
+  <footer class="app-footer"><div class="float-end d-none d-sm-inline">حصر الأصول وتوثيقها</div><strong>&copy; ${new Date().getFullYear()} ${esc(appName())}.</strong> جميع الحقوق محفوظة.</footer>
   </div><div class="sidebar-overlay"></div>`;
   hydratePhotos(app());Cloud.badge();
 }
