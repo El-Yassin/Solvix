@@ -217,6 +217,12 @@ body.lp58-body{margin:0;background:#f6f8fc}
 @media (min-width:901px){.lp58 .who{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.lp58 .explore{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lp58 .ex{padding:16px 14px 38px}.lp58 .ex b{font-size:16px}.lp58 .ex small{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.lp58 main,.lp58 .float{animation:none}}
+/* NV62 — sign-in page: the product image in place of the drawn hero */
+.sx-hero.sx-hero62{padding:0;max-width:640px;text-align:center}
+.sx-hero62 img{display:block;width:100%;height:auto;max-height:calc(100svh - 140px);object-fit:contain;margin-inline:auto;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
+@media (max-width:900px){.sx-hero62 img{max-width:440px;max-height:none}}
 </style>
 <script id="nv-nv58">
 /* NV58 — the public front page of Solvix and the customers' requests.
@@ -228,7 +234,7 @@ body.lp58-body{margin:0;background:#f6f8fc}
    3) page «طلبات العملاء» #admin/leads (system Admin): nv_leads_list / nv_lead_set (status + note), new-requests badge in the sidebar. */
 window.SCHEMA_EXPECT=(window.SCHEMA_EXPECT||[]).concat([{m:'053',name:'الصفحة الأمامية وطلبات العملاء'}]);
 PAGE_META.leads=['bi-inbox','طلبات العرض والتجربة التي أرسلها الزوار من الصفحة الأمامية للموقع'];
-const LP58_IMG={prod:'__LP58_PROD__',home:'__LP58_HOME__',ai:'__LP58_AI__',bmap:'__LP58_BMAP__'};
+const LP58_IMG={login:'__LP58_LOGIN__',prod:'__LP58_PROD__',home:'__LP58_HOME__',ai:'__LP58_AI__',bmap:'__LP58_BMAP__'};
 function land58On(){try{return !!(Cloud.on&&Cloud.cfg()&&Cloud.cfg().url===SOLVIX_CFG.url)}catch(e){return false}}
 function contact58(){const c=S.settings.contact||{};return {company:String(c.company||'').trim(),phone:String(c.phone||'').trim(),whatsapp:String(c.whatsapp||'').replace(/[^0-9]/g,''),email:String(c.email||'').trim()}}
 function wa58(text){const n=contact58().whatsapp;return n?`https://wa.me/${n}${text?'?text='+encodeURIComponent(text):''}`:''}
@@ -410,5 +416,5 @@ function xlsx58(list){const H=['التاريخ','الاسم','الجهة','ال�
   if(window.XLSX){const ws=XLSX.utils.aoa_to_sheet([H].concat(rows));ws['!views']=[{RTL:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'طلبات العملاء');XLSX.writeFile(wb,'solvix-leads.xlsx');return}
   const csv='﻿'+[H].concat(rows).map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='solvix-leads.csv';a.click()}
 /* the sign-in page: no tabs; its logo leads back to the front page */
-{const _authPage58=authPage;authPage=function(){const r=_authPage58.apply(this,arguments);/* the owner removed the tabs (الرئيسية، عن النظام، المميزات، الدعم، تواصل معنا) from the sign-in page */const sn=$('.sx-nav');if(sn){sn.remove();const l=$('#langSw');if(l)l.style.marginInlineStart='auto'}if(land58On()){const b=$('.sx-brand');if(b)b.setAttribute('href','#home')}return r}}
+{const _authPage58=authPage;authPage=function(){const r=_authPage58.apply(this,arguments);/* the owner removed the tabs (الرئيسية، عن النظام، المميزات، الدعم، تواصل معنا) from the sign-in page */const sn=$('.sx-nav');if(sn){sn.remove();const l=$('#langSw');if(l)l.style.marginInlineStart='auto'}/* NV62: the owner's product image replaces the drawn hero (logo, text, icons, laptop) */const hero=$('.sx-hero');if(hero){hero.classList.add('sx-hero62');hero.innerHTML=`<img src="${LP58_IMG.login}" alt="${esc(appName())} — نظام حصر وإدارة الأصول: حصر الأصول، إدارة دورة الحياة، تقارير وتحليلات، مراقبة المواقع" width="1000" height="1179">`}if(land58On()){const b=$('.sx-brand');if(b)b.setAttribute('href','#home')}return r}}
 </script>

@@ -50,6 +50,7 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
  const wa=await v.getAttribute('#lp58Wa','href');ok(/^https:\/\/wa\.me\/966512345678\?text=/.test(wa)&&/%D8%B3%D8%A7%D9%84%D9%85/.test(wa),'after sending: WhatsApp button with the request text');
  await v.click('#lp58Done a[href="#login"]');await v.waitForSelector('#pw');ok(true,'«دخول العملاء» opens the sign-in page');
  ok(await v.getAttribute('.sx-brand','href')==='#home','the sign-in logo leads back to the front page');
+ ok(await v.$eval('.sx-hero62 img',i=>i.complete&&i.naturalWidth===1000&&/^data:image\/jpeg/.test(i.src))&&!(await v.$('.sx-hero h1')),'sign-in page: the product image replaces the drawn hero');
  ok(!(await v.$('.sx-nav')),'the sign-in page has no tabs (الرئيسية، عن النظام…)');
  // 2) the system Admin
  const s=await mk({width:1280,height:900},true);await s.goto(U+'#login');await s.waitForSelector('#pw');await s.fill('#em','sys@x.com');await s.fill('#pw','syspass');await s.click('button[type=submit]');await s.waitForSelector('.app-sidebar');
