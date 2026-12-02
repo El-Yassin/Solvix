@@ -24,7 +24,6 @@ body.lp58-body{margin:0;background:#f6f8fc}
 .lp58 .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.35)}
 .lp58 .btn.wa{background:#16a34a;color:#fff}
 .lp58 .bar .btn{padding:9px 16px;font-size:14px}
-.lp58 .menu{display:none;border:1px solid var(--line);background:#fff;border-radius:10px;width:42px;height:42px;font-size:20px;cursor:pointer}
 /* hero */
 .lp58 .hero{position:relative;background:linear-gradient(150deg,var(--n0) 0%,var(--n2) 55%,var(--vio) 100%);color:#fff;overflow:hidden}
 .lp58 .hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 56px),repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 56px);pointer-events:none}
@@ -135,11 +134,15 @@ body.lp58-body{margin:0;background:#f6f8fc}
  .lp58 .show.rev>.txt{order:0}
  .lp58 .shot{margin:8px 26px 34px 0}
  [dir=ltr] .lp58 .shot{margin:8px 0 34px 26px}
- .lp58 .nav{display:none;position:absolute;top:68px;inset-inline:0;background:#fff;flex-direction:column;padding:8px 16px 14px;border-bottom:1px solid var(--line);box-shadow:0 14px 30px rgba(15,23,42,.1)}
- .lp58 .nav.open{display:flex}
- .lp58 .nav .mo{display:block;color:var(--pri)}
- .lp58 .nav a{text-align:start;padding:12px 10px}
- .lp58 .menu{display:inline-grid;place-items:center;margin-inline-start:auto}
+ .lp58 .bar .w{flex-wrap:wrap;height:auto;row-gap:0;padding-top:10px}
+ .lp58 .bar .btn.out{margin-inline-start:auto}
+ .lp58 .nav{order:3;flex:0 0 calc(100% + 2 * clamp(16px,3vw,32px));margin-inline:calc(-1 * clamp(16px,3vw,32px));margin-top:8px;padding:8px clamp(16px,3vw,32px) 10px;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);scroll-padding-inline:16px;
+   -webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+ .lp58 .nav::-webkit-scrollbar{display:none}
+ .lp58 .nav a{flex-shrink:0;padding:8px 14px;border-radius:999px;background:#f1f5f9;border:1px solid var(--line);font-size:14px}
+ .lp58 .nav a.on{background:linear-gradient(135deg,var(--sky),var(--pri) 55%,var(--pur));color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(37,99,235,.25)}
+ .lp58 .nav .mo{display:block;color:var(--pri);background:#eef2ff;border-color:#c7d2fe}
+ .lp58 .nav .mo.on{color:#fff}
  .lp58 .bar .btn.pri{display:none}
 }
 @media (max-width:560px){.lp58 .row{grid-template-columns:minmax(0,1fr)}.lp58 .steps{grid-template-columns:minmax(0,1fr)}.lp58 .bar .btn.out{padding:8px 12px;font-size:13px}.lp58 .brand img{height:32px}.lp58 .ctas .btn{flex:1 1 100%}}
@@ -316,15 +319,14 @@ function vHome58(sub){sub=LP58_H[sub]?sub:'';destroyCharts&&destroyCharts();setM
   app().innerHTML=`<div class="lp58" dir="rtl" data-page="${sub||'home'}">
   <header class="bar"><div class="w"><a class="brand" href="#home" aria-label="${esc(appName())}"><img src="${esc(NV_LOGO)}" alt="${esc(appName())}"></a>
    <nav class="nav" id="lp58Nav" aria-label="صفحات الموقع">${nav}</nav>
-   <button type="button" class="menu" id="lp58Menu" aria-label="القائمة" aria-expanded="false" aria-controls="lp58Nav">☰</button>
    <a class="btn pri" href="#home/request">اطلب عرضاً</a>
    <a class="btn out" href="#login" id="lp58Login">دخول العملاء</a></div></header>
   <main>${body}</main>
   <footer><div class="w"><div class="fb"><img src="${esc(NV_LOGO)}" alt="" class="fl"><span>منصة حصر الأصول وتوثيقها</span></div>
    <nav class="fn" aria-label="روابط">${LP58_P.filter(([k])=>k).map(([k,l])=>`<a href="${href58(k)}">${l}</a>`).join('')}<a href="#login">دخول العملاء</a></nav>
    <span class="cp">© ${new Date().getFullYear()} ${esc(c.company||appName())}</span></div></footer></div>`;
-  const nv=$('#lp58Nav'),menu=$('#lp58Menu');
-  menu.onclick=()=>{const o=nv.classList.toggle('open');menu.setAttribute('aria-expanded',o)};
+  /* phones: the tabs are a strip that scrolls sideways; bring the active tab into view */
+  const nv=$('#lp58Nav'),on=nv.querySelector('a.on');if(on&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft+=on.getBoundingClientRect().left+on.offsetWidth/2-(nv.getBoundingClientRect().left+nv.clientWidth/2);
   bind58();if(sub==='request'&&matchMedia('(min-width:900px)').matches){const n=$('#lp58Name');n&&n.focus({preventScroll:true})}}
 function form58(){const fld=(id,l,o={})=>`<div class="fld"><label for="${id}">${l}${o.req?' <i>*</i>':''}</label>${o.area?`<textarea id="${id}" maxlength="2000" placeholder="${esc(o.ph||'')}"></textarea>`:`<input id="${id}" type="${o.type||'text'}" ${o.req?'required':''} ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.min!=null?`min="${o.min}"`:''} autocomplete="${o.auto||'off'}" dir="${o.dir||'auto'}" placeholder="${esc(o.ph||'')}">`}</div>`;
   return `<form class="card" id="lp58Form" novalidate>
