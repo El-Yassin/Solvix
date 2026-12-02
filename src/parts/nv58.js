@@ -1,0 +1,299 @@
+<style id="nv-nv58">
+/* NV58 — the public front page (visitors not signed in, the site's own connection). Scoped to .lp58; no framework CSS is active (setMode('auth')). */
+body.lp58-body{margin:0;background:#f6f8fc}
+.lp58{--n0:#0f172a;--n1:#0b1f4d;--n2:#1e3a8a;--vio:#4c1d95;--pri:#2563eb;--sky:#0ea5e9;--pur:#7c3aed;--ink:#0f172a;--mut:#5b6b82;--line:#e2e8f0;--card:#fff;
+  font-family:Cairo,Tahoma,sans-serif;color:var(--ink);line-height:1.75;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.lp58 *,.lp58 *::before,.lp58 *::after{box-sizing:border-box}
+.lp58 a{color:inherit}
+.lp58 img{max-width:100%;height:auto;display:block}
+.lp58 button,.lp58 input,.lp58 textarea,.lp58 select{font-family:inherit;font-size:inherit}
+.lp58 .w{width:100%;max-width:1180px;margin-inline:auto;padding-inline:clamp(16px,3vw,32px)}
+.lp58 .bar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.lp58 .bar .w{display:flex;align-items:center;gap:14px;height:68px}
+.lp58 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
+.lp58 .brand img{height:38px;width:auto}
+.lp58 .nav{display:flex;gap:2px;margin-inline-start:auto}
+.lp58 .nav button{border:0;background:none;color:#334155;font-weight:700;font-size:14.5px;padding:8px 12px;border-radius:10px;cursor:pointer}
+.lp58 .nav .mo{display:none}
+.lp58 .nav button:hover{background:#eef2ff;color:var(--pri)}
+.lp58 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:11px 20px;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.lp58 .btn:hover{transform:translateY(-1px)}
+.lp58 .btn.pri{background:linear-gradient(135deg,var(--sky),var(--pri) 55%,var(--pur));color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.28)}
+.lp58 .btn.out{background:#fff;color:var(--n1);border:1.5px solid #cbd5e1}
+.lp58 .btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+.lp58 .btn.wa{background:#16a34a;color:#fff}
+.lp58 .bar .btn{padding:9px 16px;font-size:14px}
+.lp58 .menu{display:none;border:1px solid var(--line);background:#fff;border-radius:10px;width:42px;height:42px;font-size:20px;cursor:pointer}
+/* hero */
+.lp58 .hero{position:relative;background:linear-gradient(150deg,var(--n0) 0%,var(--n2) 55%,var(--vio) 100%);color:#fff;overflow:hidden}
+.lp58 .hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 56px),repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 56px);pointer-events:none}
+.lp58 .hero::after{content:"";position:absolute;width:620px;height:620px;inset-inline-end:-160px;top:-200px;background:radial-gradient(closest-side,rgba(14,165,233,.35),transparent);pointer-events:none}
+.lp58 .hero .w{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(40px,7vw,88px)}
+.lp58 .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:700}
+.lp58 .pill i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.2)}
+.lp58 h1{font-size:clamp(30px,4.4vw,50px);line-height:1.3;margin:18px 0 14px;font-weight:800;letter-spacing:-.3px}
+.lp58 h1 em{font-style:normal;background:linear-gradient(90deg,#7dd3fc,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp58 .lead{font-size:clamp(16px,1.6vw,18.5px);color:#dbe4f5;margin:0 0 26px;max-width:600px}
+.lp58 .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.lp58 .chips{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:28px;padding:0;list-style:none;font-size:14px;color:#c7d2fe;font-weight:600}
+.lp58 .chips li::before{content:"✓";color:#34d399;font-weight:900;margin-inline-end:6px}
+.lp58 .shot{position:relative;min-height:340px}
+.lp58 .lap{border-radius:14px;background:#fff;padding:8px 8px 0;box-shadow:0 30px 70px rgba(2,6,23,.55);border:1px solid rgba(255,255,255,.4)}
+.lp58 .lap .dots{display:flex;gap:5px;padding:2px 4px 7px}.lp58 .lap .dots i{width:8px;height:8px;border-radius:50%;background:#cbd5e1}
+.lp58 .lap img{border-radius:6px 6px 0 0}
+.lp58 .phone{position:absolute;inset-inline-start:-26px;bottom:-34px;width:clamp(110px,27%,160px);border-radius:24px;border:6px solid #0b1220;background:#0b1220;box-shadow:0 24px 50px rgba(2,6,23,.6);overflow:hidden}
+.lp58 .phone img{border-radius:17px}
+/* sections */
+.lp58 section.s{padding-block:clamp(52px,7vw,92px)}
+.lp58 section.alt{background:#fff;border-block:1px solid var(--line)}
+.lp58 .hd{text-align:center;max-width:720px;margin:0 auto clamp(28px,4vw,46px)}
+.lp58 .hd small{display:inline-block;color:var(--pri);font-weight:800;font-size:13.5px;letter-spacing:.3px;margin-bottom:6px}
+.lp58 h2{font-size:clamp(24px,3vw,34px);line-height:1.35;margin:0 0 10px;font-weight:800;color:var(--n1)}
+.lp58 .hd p{color:var(--mut);margin:0;font-size:16.5px}
+.lp58 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.lp58 .f{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px 20px;overflow:hidden;transition:box-shadow .2s,transform .2s}
+.lp58 .f::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--sky),var(--pri),var(--pur));opacity:.85}
+.lp58 .f:hover{box-shadow:0 16px 36px rgba(15,23,42,.09);transform:translateY(-2px)}
+.lp58 .f .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:23px;background:#eef4ff;margin-bottom:12px}
+.lp58 .f h3{font-size:17px;margin:0 0 6px;color:var(--n1);font-weight:800}
+.lp58 .f p{margin:0;color:var(--mut);font-size:14.5px}
+.lp58 .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;counter-reset:st}
+.lp58 .steps li{counter-increment:st;background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:18px 16px;position:relative}
+.lp58 .steps li::before{content:counter(st);display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--pri),var(--pur));color:#fff;font-weight:800;margin-bottom:10px}
+.lp58 .steps b{display:block;color:var(--n1);font-size:16px;margin-bottom:4px}
+.lp58 .steps span{color:var(--mut);font-size:14px;display:block}
+.lp58 .show{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.lp58 .show+.show{margin-top:clamp(44px,6vw,76px)}
+.lp58 .show.rev>.txt{order:2}
+.lp58 .show h3{font-size:clamp(20px,2.3vw,26px);color:var(--n1);margin:0 0 10px;font-weight:800}
+.lp58 .show p{color:var(--mut);margin:0 0 12px}
+.lp58 .show ul{margin:0;padding:0;list-style:none}
+.lp58 .show li{padding:5px 0;padding-inline-start:26px;position:relative;color:#334155;font-size:15px}
+.lp58 .show li::before{content:"✓";position:absolute;inset-inline-start:0;top:5px;color:var(--pri);font-weight:900}
+.lp58 .frame{border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 22px 50px rgba(15,23,42,.12);overflow:hidden}
+.lp58 .phones{display:flex;gap:16px;justify-content:center}
+.lp58 .phones .phone{position:static;width:min(46%,210px);box-shadow:0 20px 44px rgba(15,23,42,.25)}
+.lp58 .who{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.lp58 .who div{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:700;color:var(--n1)}
+.lp58 .who div span{font-size:24px}
+.lp58 .dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px}
+.lp58 .dl div{border-radius:14px;padding:16px;background:linear-gradient(160deg,#eff6ff,#f5f3ff);border:1px solid #dbeafe}
+.lp58 .dl b{display:block;color:var(--n1);margin-bottom:2px}
+.lp58 .dl span{color:var(--mut);font-size:14px}
+.lp58 .faq{max-width:820px;margin-inline:auto;display:grid;gap:10px}
+.lp58 details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 18px}
+.lp58 summary{cursor:pointer;list-style:none;padding:15px 0;font-weight:800;color:var(--n1);display:flex;align-items:center;gap:10px}
+.lp58 summary::-webkit-details-marker{display:none}
+.lp58 summary::after{content:"+";margin-inline-start:auto;font-size:22px;color:var(--pri);line-height:1}
+.lp58 details[open] summary::after{content:"−"}
+.lp58 details p{margin:0 0 16px;color:var(--mut)}
+/* request form */
+.lp58 .req{background:linear-gradient(150deg,var(--n0) 0%,var(--n2) 60%,var(--vio) 100%);color:#fff}
+.lp58 .req .w{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.lp58 .req h2{color:#fff}
+.lp58 .req .intro p{color:#dbe4f5}
+.lp58 .contact{display:grid;gap:10px;margin-top:22px}
+.lp58 .contact a{display:flex;align-items:center;gap:12px;text-decoration:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;font-weight:700}
+.lp58 .contact a span{font-size:20px}
+.lp58 .contact a bdi{direction:ltr;unicode-bidi:isolate}
+.lp58 form.card,.lp58 .done{background:#fff;color:var(--ink);border-radius:18px;padding:clamp(18px,3vw,28px);box-shadow:0 30px 70px rgba(2,6,23,.4)}
+.lp58 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lp58 label{display:block;font-weight:700;font-size:14px;margin:0 0 4px;color:#334155}
+.lp58 label i{font-style:normal;color:#dc2626}
+.lp58 .fld{margin-bottom:12px}
+.lp58 .fld input,.lp58 .fld textarea{width:100%;border:1.5px solid #d6dee9;border-radius:11px;padding:10px 12px;background:#f8fafc;color:var(--ink);outline:none}
+.lp58 .fld input:focus,.lp58 .fld textarea:focus{border-color:var(--pri);background:#fff;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.lp58 .fld textarea{min-height:92px;resize:vertical}
+.lp58 .hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
+.lp58 .msg{margin-top:10px;font-weight:700;font-size:14px}.lp58 .msg.bad{color:#dc2626}
+.lp58 .note{color:var(--mut);font-size:12.5px;margin-top:10px}
+.lp58 .done{text-align:center}
+.lp58 .done .big{font-size:46px;line-height:1}
+.lp58 .done h3{color:var(--n1);margin:10px 0 6px;font-size:22px}
+.lp58 .done p{color:var(--mut);margin:0 0 16px}
+.lp58 .done .ctas{justify-content:center}
+.lp58 footer{background:var(--n0);color:#94a3b8;font-size:14px}
+.lp58 footer .w{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding-block:22px}
+.lp58 footer a{color:#cbd5e1;text-decoration:none;font-weight:700}
+.lp58 footer .sp{margin-inline-start:auto}
+@media (min-width:1100px){.lp58 .grid{grid-template-columns:repeat(5,minmax(0,1fr))}.lp58 .f{padding:20px 16px 18px}}
+@media (max-width:980px){.lp58 .steps{grid-template-columns:repeat(2,minmax(0,1fr))}.lp58 .steps li:last-child{grid-column:1/-1}}
+@media (max-width:900px){
+ .lp58 .hero .w,.lp58 .show,.lp58 .req .w{grid-template-columns:minmax(0,1fr)}
+ .lp58 .show.rev>.txt{order:0}
+ .lp58 .shot{margin:8px 26px 34px 0}
+ [dir=ltr] .lp58 .shot{margin:8px 0 34px 26px}
+ .lp58 .nav{display:none;position:absolute;top:68px;inset-inline:0;background:#fff;flex-direction:column;padding:8px 16px 14px;border-bottom:1px solid var(--line);box-shadow:0 14px 30px rgba(15,23,42,.1)}
+ .lp58 .nav.open{display:flex}
+ .lp58 .nav .mo{display:block;color:var(--pri)}
+ .lp58 .nav button{text-align:start;padding:12px 10px}
+ .lp58 .menu{display:inline-grid;place-items:center;margin-inline-start:auto}
+ .lp58 .bar .btn.pri{display:none}
+}
+@media (max-width:560px){.lp58 .row{grid-template-columns:minmax(0,1fr)}.lp58 .steps{grid-template-columns:minmax(0,1fr)}.lp58 .bar .btn.out{padding:8px 12px;font-size:13px}.lp58 .brand img{height:32px}.lp58 .ctas .btn{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){.lp58 *{transition:none!important}}
+</style>
+<script id="nv-nv58">
+/* NV58 — the public front page of Solvix and the customers' requests.
+   1) vHome58(): what a visitor who is not signed in sees at the site address (hash '' or #home) — only on the site's own
+      connection (SOLVIX_CFG), never on a customer project opened through its own link (there '' stays the sign-in page);
+      «دخول العملاء» opens #login. Product sections, then «اطلب عرضاً» → nv_lead_new(p) with the public key (migration 053),
+      and a WhatsApp button that opens a chat with the number set in the settings (S.settings.contact.whatsapp).
+   2) settings card «صفحة العملاء — بيانات التواصل» in «الإعدادات العامة» (system Admin): S.settings.contact {company, phone, whatsapp, email}.
+   3) page «طلبات العملاء» #admin/leads (system Admin): nv_leads_list / nv_lead_set (status + note), new-requests badge in the sidebar. */
+window.SCHEMA_EXPECT=(window.SCHEMA_EXPECT||[]).concat([{m:'053',name:'الصفحة الأمامية وطلبات العملاء'}]);
+PAGE_META.leads=['bi-inbox','طلبات العرض والتجربة التي أرسلها الزوار من الصفحة الأمامية للموقع'];
+const LP58_IMG={prod:'__LP58_PROD__',home:'__LP58_HOME__',ai:'__LP58_AI__',bmap:'__LP58_BMAP__'};
+function land58On(){try{return !!(Cloud.on&&Cloud.cfg()&&Cloud.cfg().url===SOLVIX_CFG.url)}catch(e){return false}}
+function contact58(){const c=S.settings.contact||{};return {company:String(c.company||'').trim(),phone:String(c.phone||'').trim(),whatsapp:String(c.whatsapp||'').replace(/[^0-9]/g,''),email:String(c.email||'').trim()}}
+function wa58(text){const n=contact58().whatsapp;return n?`https://wa.me/${n}${text?'?text='+encodeURIComponent(text):''}`:''}
+const LP58_F=[['🗂️','دليل أصول من أربعة مستويات','فئة ← مستوى ثانٍ ← مستوى ثالث ← وصف موحّد برمز من 12 رقماً وعلامة «أصل حرج». يُستورد من Excel ويُعتمد مرة واحدة.'],
+ ['📸','توثيق مصوّر من الموقع','صورة الأصل في مكانه وصورة لوحة البيانات، يُطبع عليها الوقت والمبنى والغرفة والموقع، مع التحقق من المسافة عن المبنى.'],
+ ['🏷️','رقم دائم وملصق QR','لكل أصل رقم لا يتكرر، وملصق QR وباركود يُطبع من الجوال أو المكتب، ثم يؤكَّد لصقه بصورة يقرأ النظام رمزها.'],
+ ['🤖','مساعدك الذكي','صوّر الأصل فيقترح النوع والشركة والموديل والرقم التسلسلي من لوحة البيانات، واسأله عن المنصة أو عن أرقام عملك.'],
+ ['📶','يعمل بلا إنترنت','نزّل بيانات المبنى قبل الدخول للمواقع المغلقة والأقبية، واجرد بلا شبكة، وتُرسل البيانات والصور عند عودة الاتصال.'],
+ ['📡','متابعة مباشرة للفرق','من يعمل الآن وأين، إنتاج كل مشرف مقابل الهدف اليومي، والغرف المكتملة، والتنبيه عند التوقف.'],
+ ['✅','مراجعة واعتماد','مراجعة الصور وإرجاع الأصل بملاحظة، مسار اعتماد للمبنى، وكشف الأرقام التسلسلية المكررة وجودة البيانات.'],
+ ['🚧','سجل الاستثناءات','غرفة مغلقة أو أصل يتعذر الوصول إليه أو ملصق لا يلتصق: يُسجَّل بسببه وصورته بدل أن يضيع من الحصر.'],
+ ['📊','تقارير جاهزة للتسليم','Excel كامل بالصور ورموز QR، تقرير PDF لكل مبنى، ملف صور منظّم، ولوحة تحكم وتحليل حسب المدينة والفئة والحالة.'],
+ ['🔐','بيانات كل عميل منفصلة','قاعدة بيانات مستقلة لكل عميل، صلاحيات لكل مستخدم، وسجل تدقيق لكل تعديل بعد الإرسال.']];
+const LP58_S=[['تجهيز المشروع','المباني ودليل الأصول ومشرفو الميدان، استيراداً من Excel.'],['الجرد في الميدان','المشرف يختار المبنى والغرفة ويسجل الأصل بصورته.'],['الملصق','طباعة ملصق QR ولصقه وتأكيده بصورة.'],['المراجعة والاعتماد','الإدارة تراجع الصور وتعتمد أو تعيد مع ملاحظة.'],['التسليم','تقارير Excel و PDF والصور جاهزة لكل مبنى.']];
+const LP58_W=[['🏫','المدارس والجهات التعليمية'],['🏥','المستشفيات والمراكز الصحية'],['🎓','الجامعات والمجمعات'],['🏛️','الجهات الحكومية'],['🏢','الشركات والمحافظ العقارية'],['🛠️','شركات التشغيل والصيانة']];
+const LP58_Q=[['هل نحتاج أجهزة خاصة؟','لا. المشرف يعمل من جواله عبر المتصفح، والإدارة من أي حاسب. طباعة الملصقات من أي طابعة ملصقات أو ورق A4.'],
+ ['هل تعمل المنصة في المواقع التي لا يتوفر فيها إنترنت؟','نعم. تُنزَّل بيانات المبنى مسبقاً، ويُحفظ كل ما يُسجَّل على الجهاز ثم يُرسل تلقائياً عند عودة الاتصال.'],
+ ['هل يمكن استخدام دليل الأصول الخاص بنا؟','نعم. يُستورد الدليل من Excel بالمستويات الأربعة والرموز، ويمكن تعديل نموذج بيانات المباني بالحقول التي تحتاجها.'],
+ ['من يرى بياناتنا؟','لكل عميل قاعدة بيانات مستقلة، ولكل مستخدم صلاحيات محددة، وكل تعديل بعد الإرسال يُسجَّل باسم صاحبه ووقته.'],
+ ['ما الذي نستلمه في النهاية؟','ملف Excel بكل البيانات والصور ورموز QR، وتقرير لكل مبنى، والصور مرتبة حسب المبنى ورقم الأصل، وسجل الاستثناءات.'],
+ ['كيف نبدأ؟','أرسل طلب العرض في هذه الصفحة، وسنتواصل معك لعرض المنصة على بياناتك وتحديد الباقة المناسبة لعدد المباني والمستخدمين.']];
+function vHome58(){destroyCharts&&destroyCharts();setMode('auth');document.documentElement.lang='ar';document.documentElement.dir='rtl';document.documentElement.removeAttribute('data-bs-theme');
+  document.body.className='lp58-body';app().className='';document.title=appName()+' — حصر الأصول وتوثيقها من الميدان إلى التقرير';
+  const c=contact58(),logo=NV_LOGO,ph=c.phone.replace(/[^0-9+]/g,'');
+  const contactLinks=[c.whatsapp?`<a href="${esc(wa58('مرحباً، أرغب في معرفة المزيد عن منصة '+appName()+' لحصر الأصول.'))}" target="_blank" rel="noopener" data-lp58-wa><span>💬</span>واتساب <bdi>+${esc(c.whatsapp)}</bdi></a>`:'',
+    ph?`<a href="tel:${esc(ph)}"><span>📞</span>اتصل بنا <bdi>${esc(c.phone)}</bdi></a>`:'',c.email?`<a href="mailto:${esc(c.email)}"><span>✉️</span><bdi>${esc(c.email)}</bdi></a>`:''].join('');
+  app().innerHTML=`<div class="lp58" dir="rtl">
+  <header class="bar"><div class="w"><a class="brand" href="#" aria-label="${esc(appName())}"><img src="${esc(logo)}" alt="${esc(appName())}"></a>
+   <nav class="nav" id="lp58Nav">${[['features','المميزات'],['how','كيف يعمل'],['tour','جولة في المنصة'],['who','لمن'],['faq','الأسئلة الشائعة']].map(([k,l])=>`<button type="button" data-lp58="${k}">${l}</button>`).join('')}<button type="button" class="mo" data-lp58="request">اطلب عرضاً</button></nav>
+   <button type="button" class="menu" id="lp58Menu" aria-label="القائمة" aria-expanded="false">☰</button>
+   <button type="button" class="btn pri" data-lp58="request">اطلب عرضاً</button>
+   <a class="btn out" href="#login" id="lp58Login">دخول العملاء</a></div></header>
+  <section class="hero"><div class="w"><div>
+    <span class="pill"><i></i>منصة حصر الأصول وتوثيقها</span>
+    <h1>كل أصل في مبانيك… <em>مصوَّر ومرقَّم وموثَّق</em> من الميدان إلى التقرير</h1>
+    <p class="lead">${esc(appName())} تجمع فرق الحصر والإدارة في منصة واحدة: المشرف يسجّل الأصل بصورته وملصق QR من جواله — حتى بلا إنترنت — والإدارة تتابع الإنتاج وتراجع وتعتمد وتستلم تقارير جاهزة لكل مبنى.</p>
+    <div class="ctas"><button type="button" class="btn pri" data-lp58="request">اطلب عرضاً مباشراً</button><a class="btn ghost" href="#login">دخول العملاء</a></div>
+    <ul class="chips"><li>دليل أصول بأربعة مستويات</li><li>رقم دائم وQR لكل أصل</li><li>يعمل بلا إنترنت</li><li>مساعد ذكي يقرأ لوحة البيانات</li></ul></div>
+   <div class="shot"><div class="lap"><div class="dots"><i></i><i></i><i></i></div><img src="${LP58_IMG.prod}" alt="لوحة الإنتاج اليومي في المنصة" width="1100" height="688"></div>
+    <div class="phone"><img src="${LP58_IMG.home}" alt="الصفحة الرئيسية لتطبيق مشرف الميدان" width="420" height="909"></div></div></div></section>
+  <section class="s" id="lp58-features"><div class="w"><div class="hd"><small>المميزات</small><h2>كل ما يحتاجه مشروع حصر الأصول في مكان واحد</h2><p>من تجهيز الدليل حتى تسليم التقرير النهائي، بدون جداول متفرقة وصور ضائعة في الجوالات.</p></div>
+   <div class="grid">${LP58_F.map(([i,t,d])=>`<article class="f"><div class="ic" aria-hidden="true">${i}</div><h3>${t}</h3><p>${d}</p></article>`).join('')}</div></div></section>
+  <section class="s alt" id="lp58-how"><div class="w"><div class="hd"><small>كيف يعمل</small><h2>خمس خطوات من المبنى إلى التقرير</h2><p>نفس المسار في كل مبنى، فيبقى العمل منظماً مهما كبر المشروع.</p></div>
+   <ol class="steps">${LP58_S.map(([t,d])=>`<li><b>${t}</b><span>${d}</span></li>`).join('')}</ol></div></section>
+  <section class="s" id="lp58-tour"><div class="w"><div class="hd"><small>جولة في المنصة</small><h2>تطبيق للميدان ولوحة للإدارة</h2></div>
+   <div class="show"><div class="txt"><h3>تطبيق مشرف الميدان</h3><p>صفحة رئيسية تعرض إنتاج اليوم وما يحتاج إجراء، وخريطة للمبنى بالأدوار والغرف ونسبة إنجاز كل غرفة.</p>
+     <ul><li>اختيار المبنى والغرفة ثم تسجيل الأصل بصورته</li><li>مسح ملصق QR لفتح بطاقة الأصل مباشرة</li><li>طباعة الملصق وتأكيد لصقه بصورة</li><li>العمل بلا إنترنت والإرسال لاحقاً</li></ul></div>
+    <div class="phones"><div class="phone"><img src="${LP58_IMG.home}" alt="تطبيق المشرف — الرئيسية" loading="lazy" width="420" height="909"></div><div class="phone"><img src="${LP58_IMG.bmap}" alt="تطبيق المشرف — خريطة المبنى والغرف" loading="lazy" width="420" height="909"></div></div></div>
+   <div class="show rev"><div class="txt"><h3>لوحة الإدارة</h3><p>إنتاج كل مشرف يومياً مقابل الهدف، الغرف المكتملة، الملصقات المؤكدة، والنواقص والاستثناءات — مع تصدير Excel بضغطة.</p>
+     <ul><li>لوحة تحكم وتحليل حسب المدينة والفئة والحالة</li><li>مراجعة الصور واعتماد كل مبنى</li><li>متابعة مباشرة لمكان كل مشرف وآخر نشاط</li><li>تقرير PDF شامل لكل مبنى</li></ul></div>
+    <div class="frame"><img src="${LP58_IMG.prod}" alt="الإنتاج اليومي والغرف" loading="lazy" width="1100" height="688"></div></div>
+   <div class="show"><div class="txt"><h3>مساعدك الذكي</h3><p>صوّر الأصل ولوحة بياناته، فيملأ المساعد نوع الأصل والشركة المصنعة والموديل والسعة والرقم التسلسلي، ويبقى القرار للمشرف قبل الحفظ.</p>
+     <ul><li>يقترح النوع من دليل أصولك نفسه</li><li>يجيب عن أسئلة طريقة العمل وأرقامك اليومية</li><li>حد يومي للاستخدام تتحكم فيه الإدارة</li></ul></div>
+    <div class="frame"><img src="${LP58_IMG.ai}" alt="مساعدك الذكي يملأ بيانات الأصل من الصورة" loading="lazy" width="1000" height="707"></div></div></div></section>
+  <section class="s alt" id="lp58-who"><div class="w"><div class="hd"><small>لمن</small><h2>لكل جهة تدير مباني وأصولاً كثيرة</h2><p>من مشروع حصر لعدد محدود من المباني إلى آلاف المواقع في عدة مدن.</p></div>
+   <div class="who">${LP58_W.map(([i,t])=>`<div><span aria-hidden="true">${i}</span>${t}</div>`).join('')}</div>
+   <div class="dl">${[['Excel كامل','كل البيانات مع الصور ورموز QR'],['تقرير لكل مبنى','PDF بالملخص والأصول والصور'],['صور منظمة','حسب المبنى ورقم الأصل'],['سجل الاستثناءات','ما تعذر حصره وسببه']].map(([t,d])=>`<div><b>${t}</b><span>${d}</span></div>`).join('')}</div></div></section>
+  <section class="s" id="lp58-faq"><div class="w"><div class="hd"><small>الأسئلة الشائعة</small><h2>أسئلة تصلنا كثيراً</h2></div>
+   <div class="faq">${LP58_Q.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>
+  <section class="s req" id="lp58-request"><div class="w"><div class="intro"><h2>اطلب عرضاً مباشراً للمنصة</h2>
+    <p>اترك بياناتك وسنتواصل معك لعرض ${esc(appName())} على مثال من مبانيك، والإجابة عن أسئلتك، واقتراح الباقة المناسبة.</p>
+    ${contactLinks?`<div class="contact">${contactLinks}</div>`:''}</div>
+   <div id="lp58Box">${form58()}</div></div></section>
+  <footer><div class="w"><span>© ${new Date().getFullYear()} ${esc(c.company||appName())}</span><a href="#login">دخول العملاء</a><button type="button" class="sp" data-lp58="request" style="border:0;background:none;color:#cbd5e1;font-weight:700;cursor:pointer">اطلب عرضاً</button></div></footer></div>`;
+  const nav=$('#lp58Nav'),menu=$('#lp58Menu');
+  menu.onclick=()=>{const o=nav.classList.toggle('open');menu.setAttribute('aria-expanded',o)};
+  $$('[data-lp58]').forEach(b=>b.onclick=()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');const t=document.getElementById('lp58-'+b.dataset.lp58);if(t){const y=t.getBoundingClientRect().top+window.scrollY-70;window.scrollTo({top:y,behavior:'smooth'})}if(b.dataset.lp58==='request')setTimeout(()=>{const n=$('#lp58Name');n&&n.focus({preventScroll:true})},450)});
+  bind58();
+  if(/[?&]demo=1|request/.test(location.hash))setTimeout(()=>$('[data-lp58=request]').click(),100)}
+function form58(){const fld=(id,l,o={})=>`<div class="fld"><label for="${id}">${l}${o.req?' <i>*</i>':''}</label>${o.area?`<textarea id="${id}" maxlength="2000" placeholder="${esc(o.ph||'')}"></textarea>`:`<input id="${id}" type="${o.type||'text'}" ${o.req?'required':''} ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.min!=null?`min="${o.min}"`:''} autocomplete="${o.auto||'off'}" dir="${o.dir||'auto'}" placeholder="${esc(o.ph||'')}">`}</div>`;
+  return `<form class="card" id="lp58Form" novalidate>
+   <div class="row">${fld('lp58Name','الاسم',{req:1,max:120,auto:'name'})}${fld('lp58Company','الجهة / الشركة',{max:160,auto:'organization'})}</div>
+   <div class="row">${fld('lp58Phone','رقم الجوال',{req:1,type:'tel',mode:'tel',max:20,auto:'tel',dir:'ltr',ph:'05xxxxxxxx'})}${fld('lp58Email','البريد الإلكتروني',{type:'email',max:160,auto:'email',dir:'ltr'})}</div>
+   <div class="row">${fld('lp58City','المدينة',{max:80})}${fld('lp58Bld','عدد المباني (تقريباً)',{type:'number',mode:'numeric',min:0})}</div>
+   ${fld('lp58Assets','عدد الأصول المتوقع (تقريباً، اختياري)',{type:'number',mode:'numeric',min:0})}
+   ${fld('lp58Msg','ما الذي تحتاجه؟',{area:1,ph:'مثال: حصر أصول 40 مدرسة في مدينتين خلال 3 أشهر'})}
+   <div class="hp" aria-hidden="true"><label for="lp58Web">Website</label><input id="lp58Web" tabindex="-1" autocomplete="off"></div>
+   <button type="submit" class="btn pri" id="lp58Send" style="width:100%">إرسال الطلب</button>
+   <div class="msg" id="lp58Msg2" role="status" aria-live="polite"></div>
+   <div class="note">نستخدم بياناتك للتواصل معك بخصوص هذا الطلب فقط.</div></form>`}
+function bind58(){const f=$('#lp58Form');if(!f)return;const msg=$('#lp58Msg2'),bad=t=>{msg.className='msg bad';msg.textContent=t};
+  f.onsubmit=async e=>{e.preventDefault();const v=id=>($('#'+id).value||'').trim();
+    const p={name:v('lp58Name'),company:v('lp58Company'),phone:v('lp58Phone'),email:v('lp58Email'),city:v('lp58City'),buildings:v('lp58Bld'),assets:v('lp58Assets'),message:v('lp58Msg'),website:v('lp58Web'),source:'site'};
+    if(p.name.length<2){$('#lp58Name').focus();return bad('اكتب اسمك.')}
+    const d=p.phone.replace(/[^0-9]/g,'');if(d.length<7||d.length>16){$('#lp58Phone').focus();return bad('اكتب رقم جوال صحيحاً.')}
+    if(p.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)){$('#lp58Email').focus();return bad('البريد الإلكتروني غير صحيح.')}
+    const btn=$('#lp58Send');btn.disabled=true;btn.textContent='جارٍ الإرسال…';msg.className='msg';msg.textContent='';
+    let ok=false,err='';try{const c=await Cloud.sb();const r=await c.rpc('nv_lead_new',{p});if(r.error)throw new Error(r.error.message);ok=true}catch(er){err=er.message||String(er)}
+    if(ok)return done58(p);
+    btn.disabled=false;btn.textContent='إرسال الطلب';
+    if(/too many/.test(err))return bad('استلمنا طلبك من هذا الرقم اليوم، وسنتواصل معك قريباً.');
+    if(/busy/.test(err))return bad('عدد الطلبات كبير الآن — أعد المحاولة بعد قليل.');
+    if(/invalid email/.test(err))return bad('البريد الإلكتروني غير صحيح.');
+    if(/phone/.test(err))return bad('اكتب رقم جوال صحيحاً.');
+    const w=wa58(lead58Text(p));bad('تعذر إرسال الطلب الآن'+(w?' — يمكنك إرساله عبر واتساب.':'. تحقق من الاتصال وأعد المحاولة.'));
+    if(w&&!$('#lp58WaFallback'))msg.insertAdjacentHTML('afterend',`<a class="btn wa" id="lp58WaFallback" style="width:100%;margin-top:10px" href="${esc(w)}" target="_blank" rel="noopener">💬 أرسل الطلب عبر واتساب</a>`)}}
+function lead58Text(p){return ['مرحباً، أرغب في عرض لمنصة '+appName()+' لحصر الأصول.','الاسم: '+p.name,p.company&&'الجهة: '+p.company,'الجوال: '+p.phone,p.city&&'المدينة: '+p.city,p.buildings&&'عدد المباني: '+p.buildings,p.assets&&'عدد الأصول: '+p.assets,p.message&&'التفاصيل: '+p.message].filter(Boolean).join('\n')}
+function done58(p){const w=wa58(lead58Text(p)),c=contact58();
+  $('#lp58Box').innerHTML=`<div class="done" id="lp58Done"><div class="big" aria-hidden="true">✅</div><h3>شكراً ${esc(p.name)}، وصلنا طلبك</h3>
+   <p>سنتواصل معك على <bdi dir="ltr">${esc(p.phone)}</bdi> في أقرب وقت.${w?' وإن أردت التواصل الآن فراسلنا على واتساب.':''}</p>
+   <div class="ctas">${w?`<a class="btn wa" id="lp58Wa" href="${esc(w)}" target="_blank" rel="noopener">💬 تواصل عبر واتساب الآن</a>`:''}${c.email?`<a class="btn out" href="mailto:${esc(c.email)}">✉️ راسلنا بالبريد</a>`:''}<a class="btn out" href="#login">دخول العملاء</a></div></div>`}
+/* settings card (system Admin): the contact details shown on the front page */
+{const _vSettings58=vSettings;vSettings=function(){const h=location.hash;const r=_vSettings58.apply(this,arguments);
+  if(location.hash!==h||!isSys()||!$('#aiCard')||$('#lp58Card'))return r;const c=contact58();
+  $('#aiCard').insertAdjacentHTML('afterend',`<div class="mb-3 p-3 border rounded-3 bg-body-tertiary" id="lp58Card"><b class="d-block mb-1"><i class="bi bi-window me-1 text-primary"></i>الصفحة الأمامية للموقع — بيانات التواصل</b>
+   <div class="form-text mt-0 mb-2">تظهر للزوار في الصفحة الأمامية (قبل تسجيل الدخول) مع نموذج «اطلب عرضاً». رقم واتساب يُكتب بالصيغة الدولية بلا أصفار في أوله (مثل 9665xxxxxxxx)، ويظهر بعده زر «تواصل عبر واتساب» بعد إرسال الطلب. الطلبات تصل إلى «طلبات العملاء».</div>
+   <div class="row g-2"><div class="col-md-6"><label class="form-label small mb-0" for="lp58_company">الاسم الظاهر في أسفل الصفحة</label><input id="lp58_company" class="form-control form-control-sm" maxlength="80" value="${esc(c.company)}" placeholder="${esc(appName())}"></div>
+    <div class="col-md-6"><label class="form-label small mb-0" for="lp58_wa">رقم واتساب</label><input id="lp58_wa" class="form-control form-control-sm" dir="ltr" inputmode="numeric" maxlength="16" value="${esc(c.whatsapp)}" placeholder="9665xxxxxxxx"></div>
+    <div class="col-md-6"><label class="form-label small mb-0" for="lp58_phone">رقم الهاتف</label><input id="lp58_phone" class="form-control form-control-sm" dir="ltr" maxlength="24" value="${esc(c.phone)}"></div>
+    <div class="col-md-6"><label class="form-label small mb-0" for="lp58_email">البريد الإلكتروني</label><input id="lp58_email" type="email" class="form-control form-control-sm" dir="ltr" maxlength="120" value="${esc(c.email)}"></div></div>
+   <div class="mt-2 d-flex gap-2 flex-wrap"><a class="btn btn-sm btn-outline-primary" href="#home" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-left me-1"></i>معاينة الصفحة الأمامية</a><a class="btn btn-sm btn-outline-secondary" href="#admin/leads"><i class="bi bi-inbox me-1"></i>طلبات العملاء</a></div></div>`);
+  const f=$('#f'),prev=f.onsubmit;f.onsubmit=e=>{const v=id=>$('#'+id).value.trim();const n={company:v('lp58_company'),whatsapp:v('lp58_wa').replace(/[^0-9]/g,'').replace(/^0+/,''),phone:v('lp58_phone'),email:v('lp58_email')};
+    if(n.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n.email)){e.preventDefault();return alert('البريد الإلكتروني غير صحيح.')}
+    if(n.whatsapp&&(n.whatsapp.length<9||n.whatsapp.length>15)){e.preventDefault();return alert('رقم واتساب غير صحيح: اكتبه بالصيغة الدولية مثل 9665xxxxxxxx.')}
+    if(Object.values(n).some(Boolean)||S.settings.contact)S.settings.contact=n;return prev.call(f,e)};return r}}
+/* «طلبات العملاء» (#admin/leads, system Admin) */
+const L58={rows:null,st:'',q:'',t:0};const LST58={new:['جديد','primary'],contacted:['تم التواصل','warning'],won:['تم التعاقد','success'],lost:['غير مهتم','secondary']};
+function leads58Badge(){const n=L58.rows?L58.rows.filter(x=>x.status==='new').length:0;if(isSys()&&Cloud.on&&Date.now()-L58.t>300000){L58.t=Date.now();setTimeout(leads58Load,1500)}return n?` <span class="badge text-bg-primary ms-1" data-l58n>${n}</span>`:'<span data-l58n></span>'}
+async function leads58Load(){try{const c=await Cloud.sb();L58.rows=Cloud.chk(await c.rpc('nv_leads_list'))||[];L58.err='';L58.t=Date.now()}catch(e){L58.err=e.message;return}
+  const n=L58.rows.filter(x=>x.status==='new').length;$$('[data-l58n]').forEach(el=>{el.textContent=n||'';el.className=n?'badge text-bg-primary ms-1':''})}
+async function vLeads58(){if(!isSys())return go('#admin');const h=location.hash;
+  adminShell('leads','طلبات العملاء',`<div class="card shadow-sm border-0"><div class="card-body" id="l58Body">${skel(220)}</div></div>`);
+  if(!Cloud.on){$('#l58Body').innerHTML=emptyBox('bi-cloud-slash','يحتاج الاتصال بقاعدة البيانات','طلبات العملاء تُحفظ في قاعدة بيانات Solvix.');return}
+  await leads58Load();if(location.hash!==h)return;
+  if(L58.err){$('#l58Body').innerHTML=`<div class="alert alert-warning mb-0">${/nv_leads_list|schema cache|does not exist|Could not find/.test(L58.err)?'قاعدة البيانات تحتاج تحديث NV58: شغّل <code>migrations/053_leads.sql</code> في Supabase ← SQL Editor.':'تعذر تحميل الطلبات: '+esc(L58.err)}</div>`;return}
+  leads58Draw()}
+function leads58Draw(){const R=L58.rows||[],cnt=k=>R.filter(x=>x.status===k).length;const q=L58.q.toLowerCase();
+  const list=R.filter(x=>(!L58.st||x.status===L58.st)&&(!q||[x.name,x.company,x.phone,x.email,x.city,x.message,x.note].join(' ').toLowerCase().includes(q)));
+  const dt=s=>s?new Date(s).toLocaleString('ar-SA-u-ca-gregory',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  const waL=x=>{const d=String(x.phone||'').replace(/[^0-9]/g,'').replace(/^00/,'');const n=/^05\d{8}$/.test(d)?'966'+d.slice(1):d;return `https://wa.me/${n}?text=${encodeURIComponent('مرحباً '+x.name+'، شكراً لطلبك عرض منصة '+appName()+'.')}`};
+  $('#l58Body').innerHTML=`<div class="row g-2 mb-3" data-kpi="leads" data-val="${R.length},${cnt('new')},${cnt('contacted')},${cnt('won')},${cnt('lost')}">
+    ${[['','الكل',R.length,'bi-inbox','secondary'],['new','جديد',cnt('new'),'bi-envelope-exclamation','primary'],['contacted','تم التواصل',cnt('contacted'),'bi-telephone','warning'],['won','تم التعاقد',cnt('won'),'bi-patch-check','success'],['lost','غير مهتم',cnt('lost'),'bi-x-circle','secondary']].map(([k,l,n,i,c])=>
+     `<div class="col-6 col-md"><button type="button" class="btn w-100 text-start border ${L58.st===k?'border-'+c+' bg-'+c+'-subtle':'bg-body'}" data-l58st="${k}"><i class="bi ${i} text-${c} me-1"></i><span class="small">${l}</span><div class="fs-4 fw-bold num">${num(n)}</div></button></div>`).join('')}</div>
+   <div class="d-flex gap-2 mb-2 flex-wrap"><input class="form-control form-control-sm" style="max-width:320px" id="l58Q" placeholder="بحث بالاسم أو الجهة أو الجوال…" value="${esc(L58.q)}"><a class="btn btn-sm btn-outline-primary ms-auto" href="#home" target="_blank" rel="noopener"><i class="bi bi-window me-1"></i>الصفحة الأمامية</a><button type="button" class="btn btn-sm btn-outline-success" id="l58Xl"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button></div>
+   ${!list.length?emptyBox('bi-inbox',R.length?'لا توجد طلبات بهذا الفلتر':'لا توجد طلبات بعد','تصل هنا طلبات «اطلب عرضاً» من الصفحة الأمامية للموقع.'):`<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>التاريخ</th><th>الاسم والجهة</th><th>التواصل</th><th>المدينة</th><th class="text-center">المباني</th><th class="text-center">الأصول</th><th>التفاصيل</th><th style="min-width:230px">الحالة والملاحظة</th></tr></thead><tbody>
+    ${list.map(x=>`<tr data-l58row="${esc(x.id)}"><td class="small text-nowrap">${dt(x.created_at)}</td><td><b>${esc(x.name)}</b>${x.company?`<div class="small text-muted">${esc(x.company)}</div>`:''}</td>
+     <td class="small text-nowrap"><a href="tel:${esc(x.phone)}" dir="ltr">${esc(x.phone)}</a> <a href="${esc(waL(x))}" target="_blank" rel="noopener" class="text-success" title="واتساب"><i class="bi bi-whatsapp"></i></a>${x.email?`<div><a href="mailto:${esc(x.email)}" dir="ltr">${esc(x.email)}</a></div>`:''}</td>
+     <td class="small">${esc(x.city||'')}</td><td class="text-center num">${x.buildings!=null?num(x.buildings):'—'}</td><td class="text-center num">${x.assets!=null?num(x.assets):'—'}</td><td class="small" style="max-width:320px;white-space:pre-wrap">${esc(x.message||'')}</td>
+     <td><div class="d-flex gap-1"><select class="form-select form-select-sm" data-l58s>${Object.entries(LST58).map(([k,[l]])=>`<option value="${k}" ${x.status===k?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-primary" data-l58save title="حفظ"><i class="bi bi-check2"></i></button></div>
+      <input class="form-control form-control-sm mt-1" data-l58note maxlength="2000" placeholder="ملاحظة" value="${esc(x.note||'')}">${x.handled_at?`<div class="small text-muted mt-1">آخر تحديث ${dt(x.handled_at)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`}`;
+  $$('[data-l58st]').forEach(b=>b.onclick=()=>{L58.st=b.dataset.l58st;leads58Draw()});
+  const qi=$('#l58Q');qi.oninput=()=>{L58.q=qi.value;clearTimeout(L58.qt);L58.qt=setTimeout(()=>{leads58Draw();const n=$('#l58Q');n.focus();n.setSelectionRange(n.value.length,n.value.length)},300)};
+  $('#l58Xl').onclick=()=>xlsx58(list);
+  $$('[data-l58save]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),id=tr.dataset.l58row;b.disabled=true;
+    try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_lead_set',{p_id:id,p_status:tr.querySelector('[data-l58s]').value,p_note:tr.querySelector('[data-l58note]').value}));toast('تم حفظ حالة الطلب.');await leads58Load();leads58Draw()}
+    catch(e){b.disabled=false;alert('تعذر الحفظ: '+e.message)}})}
+function xlsx58(list){const H=['التاريخ','الاسم','الجهة','الجوال','البريد','المدينة','عدد المباني','عدد الأصول','التفاصيل','الحالة','الملاحظة'];
+  const rows=list.map(x=>[new Date(x.created_at).toISOString().slice(0,16).replace('T',' '),x.name,x.company,x.phone,x.email,x.city,x.buildings,x.assets,x.message,(LST58[x.status]||[x.status])[0],x.note]);
+  if(window.XLSX){const ws=XLSX.utils.aoa_to_sheet([H].concat(rows));ws['!views']=[{RTL:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'طلبات العملاء');XLSX.writeFile(wb,'solvix-leads.xlsx');return}
+  const csv='﻿'+[H].concat(rows).map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='solvix-leads.csv';a.click()}
+/* the sign-in page's logo leads back to the front page */
+{const _authPage58=authPage;authPage=function(){const r=_authPage58.apply(this,arguments);if(land58On()){const b=$('.sx-brand');if(b)b.setAttribute('href','#home')}return r}}
+</script>

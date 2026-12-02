@@ -84,6 +84,7 @@ function adminShell(active,title,content){
     ${navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users'))}
     <li class="nav-header">النظام</li>
     ${isSys()?navItem('#admin/clients','bi-buildings','العملاء والاشتراكات',A('clients')):''}
+    ${isSys()&&Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):''}
     ${docAllowed45('guide')?navItem('#admin/guide','bi-book','دليل المنصة',A('guide')):''}
     ${docAllowed45('releases')?navItem('#admin/releases','bi-clock-history','الإصدارات والفحص',A('releases')):''}${isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):''}
     ${navItem(isSys()?'#admin/system':can('settings')?'#admin/settings':'#admin/asset-types','bi-gear','الإعدادات',A('settings')||A('label')||A('system')||A('subscription')||A('room-templates')||A('site-form')||!!LK[active.split('.')[0]])}

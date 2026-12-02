@@ -47,7 +47,7 @@ M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&s.fn==='nv_schema_level'){if
  await a.click('#ai55New');ok(!(await a.$('.ai55-a')),'«جديد» clears the conversation');await a.click('#ai55X');
  // ---- field supervisor
  const T=await mk({width:390,height:844});const t=T.p;
- await t.goto(U);await t.waitForSelector('#pw');await t.fill('#em','22912');await t.fill('#pw','87654321');await t.click('button[type=submit]');await t.waitForSelector('#screen-data');
+ await t.goto(U+'#login');await t.waitForSelector('#pw');await t.fill('#em','22912');await t.fill('#pw','87654321');await t.click('button[type=submit]');await t.waitForSelector('#screen-data');
  await t.waitForSelector('#ai55Btn.on');const bb=await t.$eval('#ai55Btn',e=>e.getBoundingClientRect().bottom);ok(bb<844-60,'field: button above the bottom bar ('+Math.round(bb)+')');
  // chat with a photo
  reply={answer:'هذا مكيف سبليت جداري، الماركة Carrier.',quota:{used:1,limit:5}};

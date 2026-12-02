@@ -63,7 +63,7 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
   pushTables(){return this.role==='admin'?NV_ORDER:this.role==='tech'?['collections','schools']:[]},
   orphanPending(){let n=0;for(const t of NV_ORDER){const snap=this.snap[t]||{};for(const row of S[t]||[]){const raw=snap[row.id];if(raw===undefined){n++;continue}const before=JSON.parse(raw),after=this.canon(t,row);if(Object.keys(before).some(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])))n++}for(const id of Object.keys(snap))if(!(S[t]||[]).some(r=>r.id===id))n++}return n},
   /* NV46: «site» (the building form of this customer) is sent only when set, so a database without migration 046 keeps syncing the rest */
-  settingsOf(d){d=d||{};const o={app_name:d.app_name||'Solvix',admin_email:d.admin_email||'',logo:d.logo||null,label:d.label||null,geo:d.geo||null,room_tpl:d.room_tpl||null};if(d.site)o.site=d.site;if(d.ops)o.ops=d.ops;if(d.ai)o.ai=d.ai;return o},
+  settingsOf(d){d=d||{};const o={app_name:d.app_name||'Solvix',admin_email:d.admin_email||'',logo:d.logo||null,label:d.label||null,geo:d.geo||null,room_tpl:d.room_tpl||null};if(d.site)o.site=d.site;if(d.ops)o.ops=d.ops;if(d.ai)o.ai=d.ai;if(d.contact)o.contact=d.contact;return o},
   settingsRow(){return this.settingsOf(S.settings)},
   persistConflicts(){return IDB.put('kv','sync_conflicts',this.conflicts)},
   async rememberConflict(table,id,base){const key=table+':'+id;if(!this.conflicts[key])this.conflicts[key]={table,id,base:JSON.parse(JSON.stringify(base)),local:table==='settings'?this.settingsRow():(S[table].find(r=>r.id===id)?this.canon(table,S[table].find(r=>r.id===id)):null),at:new Date().toISOString()};await saveNow(table);await this.persistConflicts()},
@@ -113,11 +113,11 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
       
       S[t]=next;this.snap[t]=ns}
     if(this.role!=='tech'){S.log=(await this.fetchAll('nv_log',r=>r.order('at',{ascending:false}).limit(3000))).slice(0,3000)}else S.log=[];
-    const st=this.chk(await (await this.sb()).rpc('nv_client_settings'));if(st&&st.data&&!(this.snap.settings.data&&!discard&&this.snap.settings.data!==JSON.stringify(this.settingsRow()))){const d=st.data;Object.assign(S.settings,this.settingsOf(d),{site:d.site||null,ops:d.ops||null,ai:d.ai||null});this.snap.settings.data=JSON.stringify(this.settingsRow())}
+    const st=this.chk(await (await this.sb()).rpc('nv_client_settings'));if(st&&st.data&&!(this.snap.settings.data&&!discard&&this.snap.settings.data!==JSON.stringify(this.settingsRow()))){const d=st.data;Object.assign(S.settings,this.settingsOf(d),{site:d.site||null,ops:d.ops||null,ai:d.ai||null,contact:d.contact||null});this.snap.settings.data=JSON.stringify(this.settingsRow())}
     if(this.role==='tech'){try{this.busy=new Set(this.chk(await (await this.sb()).rpc('nv_busy_schools'))||[])}catch(e){}}
     reindex();await saveAll();await this.persistSnap();this.lastPull=Date.now();this.badge();
   },
-  async loadPublicSettings(){try{const c=await this.sb();const st=this.chk(await c.rpc('nv_public_settings'));if(st&&st.data){Object.assign(S.settings,{app_name:st.data.app_name||S.settings.app_name,logo:st.data.logo||S.settings.logo});await saveNow('settings')}}catch(e){}},
+  async loadPublicSettings(){try{const c=await this.sb();const st=this.chk(await c.rpc('nv_public_settings'));if(st&&st.data){Object.assign(S.settings,{app_name:st.data.app_name||S.settings.app_name,logo:st.data.logo||S.settings.logo});if(st.data.contact)S.settings.contact=st.data.contact;this.pubLeads=!!st.leads;await saveNow('settings')}}catch(e){}},
   async resolveConflict(){const hash=this.role==='tech'?'#conflicts':'#admin/conflicts';if(location.hash===hash)route();else location.hash=hash},
   badge(){if(window.nvPendUI)nvPendUI();if(window.flushLabels&&!this.syncing)setTimeout(flushLabels,0);if(window.RD&&!this.syncing)setTimeout(()=>RD.flush(),0);if(window.nvLabelRefresh)setTimeout(nvLabelRefresh,0);const n=this.on&&this.role?this.pendingCount():0;const txt=!this.on?'':this.err&&n?`⚠️ ${n}`:n?`⏳ ${n}`:'☁️';
     $$('[data-nv-sync]').forEach(el=>{el.textContent=txt;el.onclick=Object.keys(this.conflicts).length||this.err&&/SOLVIX_CONFLICT/.test(this.err.message)?()=>this.resolveConflict().catch(e=>toast(e.message,7000)):null;el.style.cursor=el.onclick?'pointer':'';el.title=n?(this.err?('لم يُرسل: '+this.err.message):'بانتظار المزامنة'):'متزامن مع قاعدة Solvix'})}

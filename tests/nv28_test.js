@@ -53,7 +53,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  // subscription ends → owner banner, field read only
  M.sub.ends_at=new Date(Date.now()-2*864e5).toISOString();M.sub.grace_days=0;
  await o.evaluate(()=>Cloud.init());await o.goto(U+'#admin/collections');await o.evaluate(()=>route());await o.waitForSelector('[data-sub="over"]');ok((await o.textContent('[data-sub="over"]')).includes('للقراءة فقط'),'owner banner: read only after the end');
- const T=await mk({width:390,height:844});const t=T.p;await t.goto(U);await t.waitForSelector('#pw');await t.fill('#em','22912');await t.fill('#pw','87654321');await t.click('button[type=submit]');await t.waitForSelector('#screen-data');
+ const T=await mk({width:390,height:844});const t=T.p;await t.goto(U+'#login');await t.waitForSelector('#pw');await t.fill('#em','22912');await t.fill('#pw','87654321');await t.click('button[type=submit]');await t.waitForSelector('#screen-data');
  ok(!!(await t.$('[data-sub="over"]')),'field: read-only bar');ok((await t.textContent('#homeStart')).includes('انتهى الاشتراك'),'field Home: the start button is locked after the end');
  await t.evaluate(()=>{location.hash='#school'});await t.waitForSelector('#empMsg');ok((await t.textContent('#empMsg')).includes('انتهى الاشتراك'),'field: no new collection after the end');
  await t.screenshot({path:B+'/shots/72-field-over.png'});

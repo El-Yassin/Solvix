@@ -26,7 +26,7 @@ M.handle=j=>{const s=JSON.parse(j);
  ok(!!(await a.$('.app-sidebar a[href="#admin/live"]')),'sidebar: «المتابعة المباشرة»');
  // ---- supervisor works: heartbeats carry the place and the page
  const T=await mk({width:390,height:844});const t=T.p;
- await t.goto(U);await t.waitForSelector('#pw');await t.fill('#em','22912');await t.fill('#pw','87654321');await t.click('button[type=submit]');await t.waitForSelector('#screen-data');
+ await t.goto(U+'#login');await t.waitForSelector('#pw');await t.fill('#em','22912');await t.fill('#pw','87654321');await t.click('button[type=submit]');await t.waitForSelector('#screen-data');
  await t.click('#homeStart');await t.fill('#q','الضياء');await t.waitForSelector('#res li');await t.click('#res li >> nth=0');await t.setInputFiles('#school-image',B+'/a.png');await t.click('#next');
  await t.waitForSelector('#floor-select');await t.selectOption('#floor-select','الأرضي');await t.selectOption('#room-number','1');
  await t.selectOption('#room-name',await t.$eval('#room-name',s=>[...s.options].find(o=>o.dataset.nameEn==='Class').value));await t.click('#submit-btn');await t.waitForSelector('#a_category_id');
