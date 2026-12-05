@@ -68,7 +68,7 @@ function adminShell(active,title,content){
    <div class="sidebar-brand bg-white p-2" style="height: auto; min-height: 80px; display: flex; align-items: center; justify-content: center; overflow: hidden;"><a href="#admin" class="brand-link p-0 w-100 h-100 d-flex align-items-center justify-content-center"><img src="${esc(logoURL())}" alt="Logo" class="w-100 h-auto" style="max-height: 70px; object-fit: contain;"><span class="brand-text d-none">${esc(appName())}</span></a></div>
    <div class="sidebar-wrapper" style="overflow-y:auto"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" role="menu" data-accordion="false">
     ${navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard'))}
-    ${navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والدورات والنقل',A('inventory44'))}
+    ${navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))}
     ${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
     <li class="nav-header">إدارة البيانات</li>
     ${navItem('#admin/collections','bi-collection','أعمال الجرد',A('collections'))}
@@ -571,7 +571,7 @@ async function importCollections(){const f=await pickFile('.xlsx,.xls,.csv');if(
   if(errs.length){alert(`لم يُستورد أي سجل — ${errs.length} سطر فيه أخطاء:\n\n`+errs.slice(0,25).join('\n')+(errs.length>25?`\n… و${errs.length-25} أخرى`:''));return}
   if(!await duplicatePreflight(out))return;
   if(!await limitOk('assets',out.length))return;
-  if(!confirm(`كل الأسطر سليمة. استيراد ${out.length} سجل جرد؟`))return;
+  if(!(window.importPreview66?await importPreview66(out):confirm(`كل الأسطر سليمة. استيراد ${out.length} سجل جرد؟`)))return;
   S.collections.push(...out);save('collections');setAFlash(`تم استيراد ${out.length} سجل جرد.`);vData()}
 /* in-app notifications: schools finished by field supervisors and edits of submitted assets */
 function notifList(){const ev=[];const since=Date.now()-60*864e5;

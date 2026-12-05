@@ -67,7 +67,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  const H=['Employee #','Building Identifier','Room Name','Category','Asset Type','Condition','Quantity','Price','Floor','Room Number'];
  const room=await p.evaluate(()=>S.rooms[0].ar),cat=await p.evaluate(c=>get('categories',c).ar,ids.cat0),cond=await p.evaluate(()=>S.conditions[0].ar);
  const before=await p.evaluate(()=>S.collections.length);
- const imp=async aoa=>{await p.goto(U+'#admin/data');await p.waitForSelector('#ic');const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#ic')]);await fc.setFiles({name:'c.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await mkFile(aoa),'base64')});await p.waitForTimeout(1500)};
+ const imp=async aoa=>{await p.goto(U+'#admin/data');await p.waitForSelector('#ic');const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#ic')]);await fc.setFiles({name:'c.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from(await mkFile(aoa),'base64')});await p.waitForTimeout(1500);/* NV66: the import shows a preview before adding anything */if(await p.$('#imp66-ok')){await p.click('#imp66-ok');await p.waitForTimeout(800)}};
  await imp([H,[ids.e1num,ids.s2ident,room,cat,ids.type0.ar,cond,'2','15','1','4'],['00000',ids.s2ident,room,cat,ids.type0.ar,cond,'-1','x','1','4']]);
  ok(dlg.some(m=>m.includes('لم يُستورد'))&&(await p.evaluate(()=>S.collections.length))===before,'bad file refused, nothing added');
  await imp([H,[ids.e1num,ids.s2ident,room,cat,ids.type0.ar,cond,'2','15','1','4'],[ids.e1num,ids.s2ident,room,cat,ids.type0.en,'','1','','2','5']]);
