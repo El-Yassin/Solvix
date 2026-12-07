@@ -72,6 +72,7 @@ function adminShell(active,title,content){
     ${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
     <li class="nav-header">إدارة البيانات</li>
     ${navItem('#admin/collections','bi-collection','أعمال الجرد',A('collections'))}
+    ${navItem('#admin/reports','bi-file-earmark-bar-graph','التقارير',A('reports'))}
     ${navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics'))}
     ${navItem('#admin/quality','bi-clipboard-check','جودة البيانات',A('quality'))}
     ${navItem('#admin/live','bi-broadcast','المتابعة المباشرة',A('live'))}
