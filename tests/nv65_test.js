@@ -19,7 +19,7 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
   await ctx.addInitScript({path:B+'/mock-client.js'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('dialog',d=>d.accept());return p};
  // link previews
  const html=fs.readFileSync(B+'/../index.html','utf8');
- ok(/property="og:image" content="https:\/\/rakizorafm\.github\.io\/Solvix\/og\.jpg"/.test(html)&&/twitter:card" content="summary_large_image"/.test(html)&&fs.existsSync(B+'/../og.jpg'),'link preview tags + og.jpg (1200×630)');
+ ok(/property="og:image" content="https:\/\/el-yassin\.github\.io\/Solvix\/og\.jpg"/.test(html)&&/twitter:card" content="summary_large_image"/.test(html)&&fs.existsSync(B+'/../og.jpg'),'link preview tags + og.jpg (1200×630)');
  // (2) a visitor's request triggers the mail
  const v=await mk({width:390,height:844},true);await v.goto(U+'#home/request');await v.waitForSelector('#lp58Form');
  await v.fill('#lp58Name','سالم');await v.fill('#lp58Phone','0501234567');await v.click('#lp58Send');await v.waitForSelector('#lp58Done');await v.waitForTimeout(400);
