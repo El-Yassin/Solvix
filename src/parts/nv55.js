@@ -1,11 +1,14 @@
 <style id="nv55-css">
-#ai55Btn{position:fixed;inset-inline-start:18px;bottom:22px;z-index:1080;border:0;border-radius:999px;padding:12px 16px;display:none;align-items:center;gap:8px;font:700 14px Cairo,Tahoma,sans-serif;color:#fff;cursor:pointer;
+#ai55Btn{position:fixed;inset-inline-end:18px;bottom:22px;z-index:1080;border:0;border-radius:999px;padding:12px 16px;display:none;align-items:center;gap:8px;font:700 14px Cairo,Tahoma,sans-serif;color:#fff;cursor:pointer;
  background:linear-gradient(135deg,#0ea5e9,#2563eb 55%,#7c3aed);box-shadow:0 12px 30px rgba(37,99,235,.35)}
 #ai55Btn.on{display:inline-flex}#ai55Btn i{font-style:normal;font-size:18px;line-height:1}
 @media (max-width:1023px){body.nv52 #ai55Btn{bottom:84px;padding:11px 13px}body.nv52 #ai55Btn span{display:none}}
-#ai55Panel{position:fixed;inset-inline-start:18px;bottom:22px;z-index:1090;width:min(420px,calc(100vw - 24px));height:min(640px,calc(100vh - 40px));display:none;flex-direction:column;
+#ai55Panel{position:fixed;inset-inline-end:18px;bottom:22px;z-index:1090;width:min(420px,calc(100vw - 24px));height:min(640px,calc(100vh - 40px));display:none;flex-direction:column;
  background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.3);overflow:hidden;font-family:Cairo,Tahoma,sans-serif;color:#0f172a;direction:rtl}
 #ai55Panel[dir=ltr]{direction:ltr}#ai55Panel.on{display:flex}
+/* NV72: in the admin pages the assistant lives in the top bar (it used to float over the sidebar) */
+body.app-loaded #ai55Btn{display:none!important}body.app-loaded #ai55Panel{top:64px;bottom:auto;height:min(640px,calc(100vh - 84px))}
+.nv72-ai{font-weight:700;color:#4f46e5!important}
 @media (max-width:640px){#ai55Panel{inset:0;width:100vw;height:100dvh;border-radius:0}}
 .ai55-h{display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff;background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#4c1d95)}
 .ai55-h b{font-size:16px;flex:1}.ai55-h small{display:block;font-weight:400;font-size:11px;color:#cbd5e1}
@@ -115,6 +118,7 @@ async function ai55Send(){if(AI55.busy)return;const q=document.getElementById('a
 /* show the button on signed-in pages when the assistant is on */
 function ai55Sync(){ai55Mount();const b=document.getElementById('ai55Btn');const signed=(curEmp()||(location.hash.startsWith('#admin')&&typeof isAuthed==='function'&&isAuthed()))&&!/^#(admin\/)?login|^#(forgot|reset-password)/.test(location.hash);
   b.classList.toggle('on',!!(ai55On()&&signed&&!document.body.classList.contains('nv-auth')));if(!b.classList.contains('on'))document.getElementById('ai55Panel').classList.remove('on')}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-ai55-open]'))return;e.preventDefault();ai55Mount();const b=document.getElementById('ai55Btn');if(b&&b.onclick)b.onclick()});
 window.addEventListener('hashchange',()=>setTimeout(ai55Sync,80));window.addEventListener('online',ai55Sync);window.addEventListener('offline',ai55Sync);
 setInterval(()=>{if(document.getElementById('app'))ai55Sync()},5000);setTimeout(ai55Sync,600);
 

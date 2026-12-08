@@ -25,7 +25,7 @@ M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&s.fn==='nv_schema_level'){if
  // switched on (as saved by the settings page)
  M.db.nv_settings[0].data.ai={on:true,daily:5};await a.evaluate(async()=>{await Cloud.pull();route()});await a.waitForTimeout(400);
  await a.goto(U+'#admin/settings');await a.waitForSelector('#aiCard');ok(await a.$eval('#ai_on',e=>e.checked)&&(await a.$eval('#ai_daily',e=>e.value))==='5','settings: on, limit 5');
- await a.waitForSelector('#ai55Btn.on');ok(true,'admin: assistant button shown');
+ await a.waitForSelector('#ai55Btn.on',{state:'attached'});await a.waitForSelector('[data-ai55-open]');ok(await a.$eval('#ai55Btn',e=>getComputedStyle(e).display)==='none','admin: assistant in the top bar, no floating button over the sidebar');
  // the settings form keeps «ai» (what is sent to nv_settings_save)
  ok(await a.evaluate(()=>{const o=Cloud.settingsOf(S.settings);return o.ai&&o.ai.on===true&&o.ai.daily===5}),'settings row carries «ai»');
  // database status card (system Admin)
@@ -36,7 +36,7 @@ M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&s.fn==='nv_schema_level'){if
  await Y.ctx.close();
  // chat
  reply=b=>({answer:'افتح «المستخدمون» ثم «إضافة مستخدم».',quota:{used:1,limit:5}});
- await a.click('#ai55Btn');await a.waitForSelector('#ai55Panel.on');ok(await a.$$eval('[data-ai55q]',x=>x.length)===4,'chat: 4 suggested questions');
+ await a.click('[data-ai55-open]');await a.waitForSelector('#ai55Panel.on');ok(await a.$$eval('[data-ai55q]',x=>x.length)===4,'chat: 4 suggested questions');
  await a.fill('#ai55Q','كيف أضيف مشرف ميدان؟');await a.click('#ai55Send');await a.waitForSelector('.ai55-a');
  ok((await a.textContent('.ai55-a')).includes('إضافة مستخدم'),'chat: answer shown');
  const c0=calls[0];ok(c0&&c0.kind==='chat'&&c0.messages.length===1&&c0.messages[0].content.includes('مشرف ميدان')&&/المباني: 2170/.test(c0.context)&&c0.guide.length>50,'chat request: question, own numbers, guide');

@@ -43,6 +43,13 @@ function applyTheme(){const th=lsGet('bsTheme','auto');const dark=th==='dark'||(
 function setMode(m){$$('[data-mode]').forEach(el=>{const on=el.dataset.mode===m;if(el.tagName==='STYLE'&&el.id==='nv-tw'){el.media=on?'all':'not all'}else el.media=on?'all':'not all'});if(m!=='admin')document.documentElement.removeAttribute('data-bs-theme')}
 function navItem(href,icon,label,active){return `<li class="nav-item"><a href="${href}" class="nav-link ${active?'active':''}"><i class="nav-icon bi ${icon}"></i><p>${label}</p></a></li>`}
 function navTree(icon,label,open,items){return `<li class="nav-item ${open?'menu-open':''}"><a href="javascript:void 0" class="nav-link" data-nv-tree><i class="nav-icon bi ${icon}"></i><p>${label}<i class="nav-arrow bi bi-chevron-down"></i></p></a><ul class="nav nav-treeview" style="display:${open?'block':'none'}">${items.join('')}</ul></li>`}
+/* NV72 — the sidebar follows the project phases: 1 preparation, 2 survey and audit, 3 delivery, then the system.
+   A group folds by clicking its header (folded keys in localStorage nv72_nav); the group of the open page always stays open. */
+function navGrp(key,no,label,active,items){items=items.filter(Boolean);if(!items.length)return '';const tagged=items.map(h=>h.replace(/^<li class="nav-item/,`<li data-g="${key}" class="nav-item`));
+  const on=tagged.some(h=>/class="nav-link active"|menu-open/.test(h));const shut=!on&&(lsGet('nv72_nav',[])||[]).includes(key);
+  return `<li class="nav-header nv72-h ${shut?'shut':''}" data-nv72="${key}" role="button" tabindex="0" aria-expanded="${!shut}">${no?`<span class="nv72-n">${no}</span>`:''}${label}<i class="bi bi-chevron-down"></i></li>${shut?'':tagged.join('')}`}
+document.addEventListener('click',e=>{const h=e.target.closest('[data-nv72]');if(!h)return;const k=h.dataset.nv72,L=lsGet('nv72_nav',[])||[];lsSet('nv72_nav',L.includes(k)?L.filter(x=>x!==k):L.concat(k));route()});
+document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('[data-nv72]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();h.click()}});
 function adminShell(active,title,content){
   destroyCharts();
   setMode('admin');const th=applyTheme();document.documentElement.lang='ar';document.documentElement.dir='rtl';
@@ -56,6 +63,7 @@ function adminShell(active,title,content){
    <ul class="navbar-nav"><li class="nav-item"><a class="nav-link" data-nv-sidebar href="javascript:void 0" role="button"><i class="bi bi-list"></i></a></li><li class="nav-item d-none d-md-block"><a href="#admin" class="nav-link">لوحة التحكم</a></li>${Cloud.on?'<li class="nav-item"><a href="#admin/data" class="nav-link" data-nv-sync></a></li>':''}</ul>
    <form class="d-none d-sm-flex align-items-center ms-2" data-nv-tagq role="search"><div class="input-group input-group-sm" style="width:230px"><span class="input-group-text"><i class="bi bi-upc-scan"></i></span><input class="form-control" name="tag" autocapitalize="characters" placeholder="بحث برقم الأصل (Tag Number)" aria-label="بحث برقم الأصل"></div></form>
    <ul class="navbar-nav ms-auto">
+    ${typeof ai55On==='function'&&ai55On()?'<li class="nav-item"><a class="nav-link nv72-ai" href="javascript:void 0" data-ai55-open title="مساعدك الذكي"><span aria-hidden="true">🤖</span><span class="d-none d-lg-inline"> مساعدك الذكي</span></a></li>':''}
     ${notifBell()}
     <li class="nav-item"><a class="nav-link" href="javascript:void 0" data-nv-fullscreen><i class="bi bi-arrows-fullscreen"></i></a></li>
     <li class="nav-item dropdown"><a class="nav-link" href="javascript:void 0" id="bd-theme" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi ${th==='light'?'bi-sun-fill':th==='dark'?'bi-moon-fill':'bi-circle-half'}"></i></a>
@@ -68,29 +76,34 @@ function adminShell(active,title,content){
    <div class="sidebar-brand bg-white p-2" style="height: auto; min-height: 80px; display: flex; align-items: center; justify-content: center; overflow: hidden;"><a href="#admin" class="brand-link p-0 w-100 h-100 d-flex align-items-center justify-content-center"><img src="${esc(logoURL())}" alt="Logo" class="w-100 h-auto" style="max-height: 70px; object-fit: contain;"><span class="brand-text d-none">${esc(appName())}</span></a></div>
    <div class="sidebar-wrapper" style="overflow-y:auto"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" role="menu" data-accordion="false">
     ${navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard'))}
-    ${navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))}
     ${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
-    <li class="nav-header">إدارة البيانات</li>
-    ${navItem('#admin/collections','bi-collection','أعمال الجرد',A('collections'))}
-    ${navItem('#admin/reports','bi-file-earmark-bar-graph','التقارير',A('reports'))}
-    ${navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics'))}
-    ${navItem('#admin/quality','bi-clipboard-check','جودة البيانات',A('quality'))}
-    ${navItem('#admin/live','bi-broadcast','المتابعة المباشرة',A('live'))}
-    ${navItem('#admin/production','bi-bar-chart-steps','الإنتاج اليومي والغرف',A('production'))}
-    ${navItem('#admin/exceptions','bi-exclamation-octagon','سجل الاستثناءات',A('exceptions'))}
-    ${navItem('#admin/approvals','bi-diagram-3','اعتماد الجرد',A('approvals'))}
-    ${navItem('#admin/conflicts','bi-intersect','تعارضات المزامنة',A('conflicts'))}
-    ${!can('review')?'':navItem('#admin/review','bi-images','مراجعة الصور'+(reviewPending()?` <span class="badge text-bg-warning ms-1" data-nv-revn>${reviewPending()}</span>`:''),A('review'))}
-    ${navTree('bi-building','المباني',A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))])}
-    ${navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users'))}
-    <li class="nav-header">النظام</li>
-    ${isSys()?navItem('#admin/clients','bi-buildings','العملاء والاشتراكات',A('clients')):''}
-    ${isSys()&&Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):''}
-    ${docAllowed45('guide')?navItem('#admin/guide','bi-book','دليل المنصة',A('guide')):''}
-    ${docAllowed45('releases')?navItem('#admin/releases','bi-clock-history','الإصدارات والفحص',A('releases')):''}${isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):''}
-    ${navItem(isSys()?'#admin/system':can('settings')?'#admin/settings':'#admin/asset-types','bi-gear','الإعدادات',A('settings')||A('label')||A('system')||A('subscription')||A('room-templates')||A('site-form')||!!LK[active.split('.')[0]])}
-    ${can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''}
-    ${can('delete')?navItem('#admin/trash','bi-trash3','سلة محذوفات الأصول',A('trash')):''}
+    ${navGrp('prep','1','التحضير للمشروع',active,[
+      navTree('bi-building','المباني',A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
+      navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users')),
+      navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('label')||A('room-templates')||A('approval-path')),
+      navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))])}
+    ${navGrp('work','2','الحصر والتدقيق',active,[
+      navItem('#admin/live','bi-broadcast','المتابعة المباشرة',A('live')),
+      navItem('#admin/collections','bi-collection','أعمال الجرد',A('collections')),
+      navItem('#admin/production','bi-bar-chart-steps','الإنتاج اليومي والغرف',A('production')),
+      !can('review')?'':navItem('#admin/review','bi-images','مراجعة الصور'+(reviewPending()?` <span class="badge text-bg-warning ms-1" data-nv-revn>${reviewPending()}</span>`:''),A('review')&&!/st=nolabel/.test(location.hash)),
+      !can('review')?'':navItem('#admin/review?st=nolabel','bi-qr-code','ملصقات QR',A('review')&&/st=nolabel/.test(location.hash)),
+      navItem('#admin/quality','bi-clipboard-check','جودة البيانات',A('quality')),
+      navItem('#admin/exceptions','bi-exclamation-octagon','سجل الاستثناءات',A('exceptions')),
+      navItem('#admin/conflicts','bi-intersect','تعارضات المزامنة',A('conflicts')),
+      navItem('#admin/approvals','bi-patch-check','اعتماد الجرد',A('approvals'))])}
+    ${navGrp('deliver','3','التسليم',active,[
+      navItem('#admin/reports','bi-file-earmark-bar-graph','التقارير',A('reports')),
+      navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics')),
+      can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''])}
+    ${navGrp('sys','','النظام',active,[
+      isSys()?navItem('#admin/clients','bi-buildings','العملاء والاشتراكات',A('clients')):'',
+      isSys()&&Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'',
+      isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):'',
+      isSys()||can('settings')?navItem(isSys()?'#admin/system':'#admin/settings','bi-gear','الإعدادات',A('settings')||A('system')||A('subscription')):'',
+      docAllowed45('guide')?navItem('#admin/guide','bi-book','دليل المنصة',A('guide')):'',
+      docAllowed45('releases')?navItem('#admin/releases','bi-clock-history','الإصدارات والفحص',A('releases')):'',
+      can('delete')?navItem('#admin/trash','bi-trash3','سلة محذوفات الأصول',A('trash')):''])}
     <li class="nav-item"><a href="javascript:void 0" class="nav-link" data-nv-logout><i class="nav-icon bi bi-box-arrow-right"></i><p>تسجيل الخروج</p></a></li>
    </ul></nav></div></aside>
   <main class="app-main"><div class="app-content-header"><div class="container-fluid">${pageHead(active,title)}</div></div>
