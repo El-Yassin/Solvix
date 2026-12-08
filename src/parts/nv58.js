@@ -223,6 +223,7 @@ body.lp58-body{margin:0;background:#f6f8fc}
   -webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
 @media (max-width:900px){.sx-hero62 img{max-width:440px;max-height:none}}
+.lp58 .f .rk{display:grid;gap:6px;margin-top:8px}.lp58 .f .rk>span{display:block;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px}.lp58 .f .rk b{display:block;color:var(--n1);font-size:14px}
 </style>
 <script id="nv-nv58">
 /* NV58 — the public front page of Solvix and the customers' requests.
@@ -246,7 +247,7 @@ const LP58_F=[['🗂️','دليل أصول من أربعة مستويات','ف�
  ['📡','متابعة مباشرة للفرق','من يعمل الآن وأين، إنتاج كل مشرف مقابل الهدف اليومي، والغرف المكتملة، والتنبيه عند التوقف.'],
  ['✅','مراجعة واعتماد','مراجعة الصور وإرجاع الأصل بملاحظة، مسار اعتماد للمبنى، وكشف الأرقام التسلسلية المكررة وجودة البيانات.'],
  ['🚧','سجل الاستثناءات','غرفة مغلقة أو أصل يتعذر الوصول إليه أو ملصق لا يلتصق: يُسجَّل بسببه وصورته بدل أن يضيع من الحصر.'],
- ['📊','تقارير جاهزة للتسليم','Excel كامل بالصور ورموز QR، تقرير PDF لكل مبنى، ملف صور منظّم، ولوحة تحكم وتحليل حسب المدينة والفئة والحالة.'],
+ ['📊','تقارير جاهزة للتسليم','ثلاثة أنواع تغطي كل احتياج:<span class="rk"><span><b>📌 تقارير ثابتة</b>Excel كامل بالصور ورموز QR، تقرير PDF لكل مبنى، وملف صور منظّم.</span><span><b>🧩 تقارير متغيرة حسب طلب العميل</b>يختار النطاق والمنطقة والفئة والحالة والمشرف، فيُبنى التقرير بما يحتاجه.</span><span><b>📈 لوحة تحكم Dashboard</b>مؤشرات مباشرة وتحليل حسب المدينة والفئة والحالة.</span></span>'],
  ['🔐','بيانات كل عميل منفصلة','قاعدة بيانات مستقلة لكل عميل، صلاحيات لكل مستخدم، وسجل تدقيق لكل تعديل بعد الإرسال.']];
 const LP58_Q=[['هل نحتاج أجهزة خاصة؟','لا. المشرف يعمل من جواله عبر المتصفح، والإدارة من أي حاسب. طباعة الملصقات من أي طابعة ملصقات أو ورق A4.'],
  ['هل تعمل المنصة في المواقع التي لا يتوفر فيها إنترنت؟','نعم. تُنزَّل بيانات المبنى مسبقاً، ويُحفظ كل ما يُسجَّل على الجهاز ثم يُرسل تلقائياً عند عودة الاتصال.'],
