@@ -7,7 +7,7 @@ async function clientAction(action,values={}) {
  if(!data?.ok)throw Error(data?.error||'تعذّر تنفيذ الإجراء');return data;
 }
 async function vClients(){
- if(!isSys())return go('#admin');adminShell('clients','العملاء والاشتراكات',`<div id="clientBox">${skel(220)}</div>`);
+ if(!platOn())return go('#admin');adminShell('clients','العملاء والاشتراكات',`<div id="clientBox">${skel(220)}</div>`);
  let list;try{list=Cloud.chk(await (await Cloud.sb()).rpc('nv_clients_list'))||[]}catch(e){const box=$('#clientBox');if(box)box.innerHTML=`<div class="alert alert-danger">${esc(e.message)} — يلزم نشر ترقية NV35 ودالة client-manager.</div>`;return}
  if(!$('#clientBox'))return;
  const input=(id,label,value='',type='text',extra='')=>`<div class="col-md-4"><label class="form-label small fw-bold" for="cl_${id}">${label}</label><input class="form-control" id="cl_${id}" type="${type}" value="${esc(value??'')}" ${extra}></div>`;

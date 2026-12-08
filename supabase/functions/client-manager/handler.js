@@ -24,7 +24,9 @@ Deno.serve(async req=>{
   else{
    const sb=createClient(url,Deno.env.get('SUPABASE_ANON_KEY'),{global:{headers:{Authorization:req.headers.get('Authorization')||''}},auth:{persistSession:false}});
    const user=checked(await sb.auth.getUser());if(!user?.user)return json({error:'not allowed'},403);
-   const me=checked(await sb.rpc('nv_me'));if(!me?.sys)return json({error:'only the system administrator'},403);actor=user.user.id;actorEmail=user.user.email;
+   const me=checked(await sb.rpc('nv_me'));
+   // NV77: companies belong to the platform owner (an Admin with the platform flag); a provider database before 059 has no flag: any Admin, as before
+   if(!me?.sys||me.platform===false)return json({error:me?.sys?'only the platform owner':'only the system administrator'},403);actor=user.user.id;actorEmail=user.user.email;
   }
   const audit=async(op,id,details={})=>checked(await central.from('nv_audit').insert({actor,table_name:'nv_clients',operation:op,row_id:id,new_data:details}));
   const mail=async(to,cc,subject,html)=>{
@@ -42,12 +44,16 @@ Deno.serve(async req=>{
     await audit('WELCOME_SENT',c.id,{to:c.email,cc:c.cc});return {sent:true};
    }catch(e){checked(await central.from('nv_clients').update({mail_status:'error',last_error:clean(e)}).eq('id',c.id));return {sent:false,error:clean(e)}}
   };
-  const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,max_projects:c.max_projects??null,modules:c.modules??null,updated_at:new Date().toISOString(),updated_by:'provider'});
+  const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,max_projects:c.max_projects??null,modules:c.modules??null,max_client:c.max_client??null,signoff:!!c.signoff,updated_at:new Date().toISOString(),updated_by:'provider'});
   // an older client database (before NV75) has no modules / max_projects: write the rest and say so
   const subWrite=async(sb,row)=>{
    const r=await sb.from('nv_subscription').update(row).eq('id',1);if(!r.error)return null;
-   if(!/modules|max_projects/.test(r.error.message||''))throw Error(r.error.message);
-   const {modules,max_projects,...rest}=row;checked(await sb.from('nv_subscription').update(rest).eq('id',1));
+   if(!/modules|max_projects|max_client|signoff/.test(r.error.message||''))throw Error(r.error.message);
+   // retry without the newest columns: first those of 059, then those of 056 / 057
+   const {max_client,signoff,...r1}=row;const r2=await sb.from('nv_subscription').update(r1).eq('id',1);
+   if(!r2.error)return 'قاعدة العميل قبل ترقية 059: لم يُطبَّق عدد حسابات العميل ولا اعتماد التسليم — شغّل solvix_setup.sql المحدَّث فيها.';
+   if(!/modules|max_projects/.test(r2.error.message||''))throw Error(r2.error.message);
+   const {modules,max_projects,...rest}=r1;checked(await sb.from('nv_subscription').update(rest).eq('id',1));
    return 'قاعدة العميل قديمة: شغّل migrations/056_projects.sql و 057_modules_usage.sql فيها حتى تُطبَّق الأجزاء وحد المشاريع.';
   };
   // usage numbers of one client (counts only), kept on the provider's list for the owner dashboard
@@ -122,7 +128,7 @@ Deno.serve(async req=>{
   else if(body.action==='contract_activate'){
    try{
     const t=contract.terms||{},day=(d,end)=>d?new Date(d+(end?'T23:59:59+03:00':'T00:00:00+03:00')).toISOString():null;
-    const changes={plan:t.plan,starts_at:day(t.starts_at,false),ends_at:day(t.ends_at,true),grace_days:t.grace_days??c.grace_days,max_schools:t.max_schools??null,max_field:t.max_field??null,max_staff:t.max_staff??null,max_assets:t.max_assets??null,max_projects:t.max_projects??null,modules:t.modules??null,contract_id:contract.id};
+    const changes={plan:t.plan,starts_at:day(t.starts_at,false),ends_at:day(t.ends_at,true),grace_days:t.grace_days??c.grace_days,max_schools:t.max_schools??null,max_field:t.max_field??null,max_staff:t.max_staff??null,max_assets:t.max_assets??null,max_projects:t.max_projects??null,modules:t.modules??null,max_client:t.portal_users??null,signoff:!!t.signoff,contract_id:contract.id};
     checked(await central.from('nv_clients').update({...changes,updated_at:new Date().toISOString()}).eq('id',c.id));const next={...c,...changes};
     if(!c.provisioned_at)result=await provision(next);
     else{const sb=await remote(next),w=await subWrite(sb,subscription(next));await usage(next);result={saved:true,...(w?{warning:w}:{})}}

@@ -2,6 +2,8 @@
 \set ON_ERROR_STOP 1
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000058a1','sys58@x.com'),('00000000-0000-0000-0000-0000000058a2','own58@x.com') on conflict do nothing;
 insert into nv_staff(user_id,email,role) values ('00000000-0000-0000-0000-0000000058a1','sys58@x.com','sysadmin'),('00000000-0000-0000-0000-0000000058a2','own58@x.com','owner') on conflict do nothing;
+-- NV77: companies, contracts and client requests belong to the platform owner (an Admin with the platform flag)
+update nv_staff set platform=true where user_id='00000000-0000-0000-0000-0000000058a1';
 insert into nv_settings(id,data) values (1,'{}') on conflict do nothing;
 delete from nv_leads;
 create or replace function pg_temp.ok(c boolean,m text) returns void language plpgsql as $$ begin if c is not true then raise exception 'FAIL %',m; end if; raise notice 'PASS %',m; end $$;
@@ -21,7 +23,7 @@ select pg_temp.ok((select count(*) from nv_leads)=3 and not exists(select 1 from
 select pg_temp.ok((select email='salem@test.com' and phone='+966501234567' and buildings=12 and assets=3000 from nv_leads where company='شركة الاختبار'),'e-mail lower case, phone cleaned, numbers kept');
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000058a2',false);
-select pg_temp.ok(pg_temp.fails($q$select public.nv_leads_list()$q$,'only the system Admin'),'the owner cannot read the requests');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_leads_list()$q$,'only the platform owner'),'the owner cannot read the requests');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000058a1',false);
 select pg_temp.ok(jsonb_array_length(public.nv_leads_list())=3,'the system Admin lists the requests');
 select public.nv_lead_set((select (x->>'id')::uuid from jsonb_array_elements(public.nv_leads_list()) x where x->>'company'='شركة الاختبار'),'contacted','اتصلنا به');

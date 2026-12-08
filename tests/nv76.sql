@@ -2,6 +2,8 @@
 \set ON_ERROR_STOP 1
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000076a1','sys76@x.com'),('00000000-0000-0000-0000-0000000076a2','own76@x.com') on conflict do nothing;
 insert into nv_staff(user_id,email,role) values ('00000000-0000-0000-0000-0000000076a1','sys76@x.com','sysadmin'),('00000000-0000-0000-0000-0000000076a2','own76@x.com','owner') on conflict do nothing;
+-- NV77: companies, contracts and client requests belong to the platform owner (an Admin with the platform flag)
+update nv_staff set platform=true where user_id='00000000-0000-0000-0000-0000000076a1';
 delete from nv_contracts where client_id in (select id from nv_clients where project_url like 'https://t76-%');
 delete from nv_clients where project_url like 'https://t76-%';
 delete from nv_contracts where client_id is null;delete from nv_contract_templates where code='licence' and version>1;update nv_contract_templates set active=true where code='licence' and version=1;
@@ -13,7 +15,7 @@ create temp table ct(k text primary key, v jsonb); grant all on ct to public;
 select pg_temp.ok((select count(distinct code) from nv_contract_templates where code in('licence','service'))=2,'two starter templates (licence, managed service)');
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000076a2',false);
-select pg_temp.ok(pg_temp.fails($q$select public.nv_contract_tpl_list()$q$,'only the system administrator'),'a client owner cannot read the templates');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_contract_tpl_list()$q$,'only the platform owner'),'a client owner cannot read the templates');
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000076a1',false);
 select pg_temp.ok((public.nv_contract_tpl_save('{"code":"licence","kind":"licence","title":"ترخيص v2","body_ar":"عقد {{no}} مع {{customer}} الإجمالي {{total}}","body_en":"Agreement {{no}} with {{customer}}, total {{total}}"}')->>'version')='2','saving a template makes a new version');
 reset role;
@@ -81,7 +83,7 @@ select pg_temp.ok((public.nv_contract_view((select v->>'token' from ct where k='
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000076a1',false);
-select pg_temp.ok((public.nv_schema_level()->>'latest')='058','the database status card knows 058');
+select pg_temp.ok((public.nv_schema_level()->>'latest')>='058','the database status card knows 058');
 reset role;
 delete from nv_contracts where client_id='00000000-0000-0000-0000-00000000c076';delete from nv_clients where id='00000000-0000-0000-0000-00000000c076';
 delete from nv_contract_templates where code='licence' and version>1;update nv_contract_templates set active=true where code='licence' and version=1;

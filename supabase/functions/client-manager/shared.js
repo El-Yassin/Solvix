@@ -37,8 +37,9 @@ export function clientInput(raw,create=false) {
  for(const k of ['starts_at','ends_at']){x[k]=raw[k]?new Date(raw[k]).toISOString():null}
  if(x.starts_at&&x.ends_at&&x.ends_at<x.starts_at)throw Error('تاريخ انتهاء الاشتراك يسبق بدايته.');
  x.grace_days=Number(raw.grace_days??7);if(!Number.isInteger(x.grace_days)||x.grace_days<0||x.grace_days>90)throw Error('أيام السماح من 0 إلى 90.');
- for(const k of ['max_schools','max_field','max_staff','max_assets','max_projects']){x[k]=raw[k]===''||raw[k]==null?null:Number(raw[k]);if(x[k]!=null&&(!Number.isSafeInteger(x[k])||x[k]<0))throw Error('الحدود يجب أن تكون أعداداً صحيحة غير سالبة.');}
+ for(const k of ['max_schools','max_field','max_staff','max_assets','max_projects','max_client']){x[k]=raw[k]===''||raw[k]==null?null:Number(raw[k]);if(x[k]!=null&&(!Number.isSafeInteger(x[k])||x[k]<0))throw Error('الحدود يجب أن تكون أعداداً صحيحة غير سالبة.');}
  x.modules=modulesInput(raw.modules);
+ x.signoff=raw.signoff===true;
  if(create){x.project_url=projectUrl(raw.project_url);x.publishable_key=String(raw.publishable_key||'').trim();if(!isPublicKey(x.publishable_key))throw Error('مفتاح الربط العام غير صحيح؛ لا تضع المفتاح السري في حقل المفتاح العام.');if(x.max_staff===0)throw Error('يلزم حساب إدارة واحد على الأقل لمالك العميل.');}
  return x;
 }

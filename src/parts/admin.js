@@ -32,11 +32,13 @@ let aflash=null;const charts=[];function destroyCharts(){while(charts.length){tr
 const chart=(el,o)=>{if(!el||!el.isConnected)return;o.chart=Object.assign({animations:{enabled:false},redrawOnParentResize:false,redrawOnWindowResize:false},o.chart);el.innerHTML='';const c=new ApexCharts(el,o);charts.push(c);c.render()};const setAFlash=(m,k='success')=>{aflash={m,k}};
 const isAuthed=()=>Cloud.on?(Cloud.role==='admin'||Cloud.role==='reader'):isAdmin();
 /* NV10 roles: owner (مالك المشروع) / manager (مدير المشروع) / coordinator (منسق المشروع) sign in by e-mail; field supervisors (مشرف ميدان) are employees */
-const ROLE_L={sysadmin:'Admin',owner:'مالك المشروع',manager:'مدير المشروع',coordinator:'منسق المشروع',reader:'قراءة فقط',field:'مشرف ميدان'};
+const ROLE_L={sysadmin:'Admin',owner:'مالك المشروع',manager:'مدير المشروع',coordinator:'منسق المشروع',reader:'قراءة فقط',client:'ممثل العميل',field:'مشرف ميدان'};
 const staffRole=()=>Cloud.on?(Cloud.staffRole||(Cloud.role==='admin'?'owner':Cloud.role==='reader'?'reader':null)):'owner';
 const canUsers=()=>can('users');
 const isOwnerRole=()=>['owner','sysadmin'].includes(staffRole());
 const isSys=()=>!!(Cloud.on&&Cloud.sys);
+/* NV77: companies, subscriptions, contracts and client requests — only the platform owner and the Admins he delegates (server: nv_platform; a database before 059 has no flag: any Admin, as before) */
+const platOn=()=>isSys()&&Cloud.platform!==false;
 
 /* ---------- layout (admin/layouts/app.blade.php) ---------- */
 function applyTheme(){const th=lsGet('bsTheme','auto');const dark=th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-bs-theme',dark?'dark':'light');return th}
@@ -108,9 +110,10 @@ function adminShell(active,title,content){
       navItem('#admin/reports','bi-file-earmark-bar-graph','التقارير',A('reports')),
       navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics')),
       can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''])}
+    ${platOn()?navGrp('plat','','إدارة المنصة',active,[
+      navItem('#admin/clients','bi-buildings','الشركات والاشتراكات والعقود',A('clients')),
+      Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'']):''}
     ${navGrp('sys','','النظام',active,[
-      isSys()?navItem('#admin/clients','bi-buildings','العملاء والاشتراكات',A('clients')):'',
-      isSys()&&Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'',
       isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):'',
       isSys()||can('settings')?navItem(isSys()?'#admin/system':'#admin/settings','bi-gear','الإعدادات',A('settings')||A('system')||A('subscription')):'',
       docAllowed45('guide')?navItem('#admin/guide','bi-book','دليل المنصة',A('guide')):'',
@@ -137,7 +140,7 @@ document.addEventListener('click',e=>{
 });
 /* NV10 — the reference lists live under «الإعدادات» as tabs */
 function settingsTabs(active){const k=active.split('.')[0]==='asset-categories'?'asset-types':active.split('.')[0];if(k!=='settings'&&k!=='label'&&k!=='system'&&k!=='clients'&&k!=='releases'&&k!=='usage'&&k!=='guide'&&k!=='subscription'&&k!=='room-templates'&&k!=='approval-path'&&k!=='site-form'&&!LK[k])return '';
-  const T=[...(isSys()?[['system','bi-shield-lock','إدارة النظام (Admin)'],['clients','bi-buildings','العملاء والاشتراكات'],['usage','bi-person-lines-fill','نشاط المستخدمين']]:Cloud.on?[['subscription','bi-patch-check','الاشتراك والاستخدام']]:[]),...(docAllowed45('guide')?[['guide','bi-book','دليل المنصة']]:[]),...(docAllowed45('releases')?[['releases','bi-clock-history','الإصدارات والفحص']]:[]),...(can('settings')?[['settings','bi-sliders','الإعدادات العامة'],['label','bi-qr-code','إعدادات الملصق']]:[]),['asset-types','bi-diagram-3','دليل الأصول'],['room-names','bi-door-open','أسماء الغرف'],...(can('settings')?[['site-form','bi-building-gear','نموذج بيانات المباني'],['room-templates','bi-ui-checks-grid','قوالب الغرف'],['approval-path','bi-signpost-split','مسار الاعتماد']]:[]),['asset-conditions','bi-shield-check','حالات الأصول']];
+  const T=[...(isSys()?[['system','bi-shield-lock','إدارة النظام (Admin)'],...(platOn()?[['clients','bi-buildings','الشركات والاشتراكات']]:[]),['usage','bi-person-lines-fill','نشاط المستخدمين']]:Cloud.on?[['subscription','bi-patch-check','الاشتراك والاستخدام']]:[]),...(docAllowed45('guide')?[['guide','bi-book','دليل المنصة']]:[]),...(docAllowed45('releases')?[['releases','bi-clock-history','الإصدارات والفحص']]:[]),...(can('settings')?[['settings','bi-sliders','الإعدادات العامة'],['label','bi-qr-code','إعدادات الملصق']]:[]),['asset-types','bi-diagram-3','دليل الأصول'],['room-names','bi-door-open','أسماء الغرف'],...(can('settings')?[['site-form','bi-building-gear','نموذج بيانات المباني'],['room-templates','bi-ui-checks-grid','قوالب الغرف'],['approval-path','bi-signpost-split','مسار الاعتماد']]:[]),['asset-conditions','bi-shield-check','حالات الأصول']];
   return `<ul class="nav nav-pills nv-set-tabs flex-nowrap overflow-auto gap-1 mb-3 pb-1">${T.map(([id,ic,l])=>`<li class="nav-item"><a class="nav-link text-nowrap ${k===id?'active':''}" href="#admin/${id}"><i class="bi ${ic} me-1"></i>${l}</a></li>`).join('')}</ul>`}
 const iconBtn=(href,icon,title)=>`<a href="${href}" class="btn btn-icon btn-sm btn-light border shadow-sm rounded-circle"${title?` title="${title}"`:''}><i class="bi ${icon}"></i></a>`;
 
@@ -472,7 +475,7 @@ function readOfflineDb(){return new Promise((res,rej)=>{const r=indexedDB.open('
 function vUsers(){go('#admin/employees')}
 /* NV10 — «إضافة مستخدم»: one form for the four roles */
 function addUserCard(){const staff=Cloud.on&&canUsers();
-  const roles=[['field',ROLE_L.field],...(staff?[['coordinator',ROLE_L.coordinator],['manager',ROLE_L.manager],...(isOwnerRole()?[['owner',ROLE_L.owner]]:[]),...(isSys()?[['sysadmin',ROLE_L.sysadmin]]:[])]:[])];
+  const roles=[['field',ROLE_L.field],...(staff?[['coordinator',ROLE_L.coordinator],['manager',ROLE_L.manager],...(isOwnerRole()?[['owner',ROLE_L.owner]]:[]),...(isSys()?[['sysadmin',ROLE_L.sysadmin]]:[]),...(Cloud.on?[['client',ROLE_L.client]]:[])]:[])];
   return `<div class="card shadow-sm border-0 mb-4 ${qp().get('add')?'':'d-none'}" id="addUser"><div class="card-header bg-white py-3 d-flex justify-content-between align-items-center"><h3 class="card-title fw-bold mb-0"><i class="bi bi-person-plus me-2 text-primary"></i>إضافة مستخدم</h3><button type="button" class="btn-close" data-adduser aria-label="إغلاق"></button></div>
   <form id="fu" class="card-body"><div class="row g-3">
    <div class="col-md-3"><label class="form-label fw-bold small">الدور</label><select class="form-select" id="u_role">${roles.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></div>
@@ -484,7 +487,7 @@ function addUserCard(){const staff=Cloud.on&&canUsers();
 function bindAddUser(){const card=$('#addUser');if(!card)return;
   $$('[data-adduser]').forEach(b=>b.onclick=()=>{card.classList.toggle('d-none');if(!card.classList.contains('d-none'))$('#u_name').focus()});
   if($('#u_pw'))$('#u_pw').value=genPw();
-  const HINT={field:'مشرف الميدان يدخل تطبيق الجرد على الجوال ببريده الإلكتروني وكلمة المرور، ويرى أعماله فقط.',coordinator:'منسق المشروع يدخل لوحة الإدارة بالبريد: يعدّل المباني والجرد والقوائم وينقل الأعمال، ولا يدير المستخدمين ولا الإعدادات العامة.',manager:'مدير المشروع: كل الصلاحيات، ومنها إدارة المستخدمين، عدا تعديل حسابات المالكين.',owner:'مالك المشروع: كل الصلاحيات.'};
+  const HINT={field:'مشرف الميدان يدخل تطبيق الجرد على الجوال ببريده الإلكتروني وكلمة المرور، ويرى أعماله فقط.',coordinator:'منسق المشروع يدخل لوحة الإدارة بالبريد: يعدّل المباني والجرد والقوائم وينقل الأعمال، ولا يدير المستخدمين ولا الإعدادات العامة.',manager:'مدير المشروع: كل الصلاحيات، ومنها إدارة المستخدمين، عدا تعديل حسابات المالكين.',owner:'مالك المشروع: كل الصلاحيات.',client:'ممثل العميل: يرى فقط مباني مشاريعه المحددة له (التقدم، الأصول المرسلة، الصور، التقارير) للقراءة فقط، ويعتمد تسليم المباني والمشاريع إذا نص العقد على ذلك. حدّد مشاريعه بعد الإضافة من زر «المشاريع» في جدول حسابات الإدارة.',sysadmin:'Admin: كل الصلاحيات.'};
   const sync=()=>{const v=$('#u_role').value,f=v==='field';$$('[data-for="field"]').forEach(x=>x.classList.toggle('d-none',!f));$$('[data-for="staff"]').forEach(x=>x.classList.toggle('d-none',f));$('#u_num').required=f;$('#u_email').required=!f||Cloud.on;$('#u_hint').textContent=HINT[v]+(Cloud.on?'':' (هذا الجهاز غير متصل بقاعدة البيانات: يُضاف مشرف الميدان بدون حساب دخول.)')};
   $('#u_role').onchange=sync;sync();
   $('#fu').onsubmit=async e=>{e.preventDefault();const role=$('#u_role').value,name=$('#u_name').value.trim(),pw=$('#u_pw')?$('#u_pw').value:'';const btn=e.submitter||$('#fu button');
@@ -502,7 +505,7 @@ async function loadStaff(){const box=$('#staffBox');if(!box)return;let list=[],e
   if(!$('#staffBox'))return;const me=Cloud.user&&Cloud.user.id;const own=isOwnerRole();const R=r=>r==='admin'?'owner':r;
   box.innerHTML=`${err?`<div class="alert alert-danger">${esc(err)}</div>`:''}<div class="card shadow-sm border-0 mb-4"><div class="card-header bg-white py-3"><h3 class="card-title fw-bold mb-0 text-dark"><i class="bi bi-person-lock me-2 text-primary"></i>حسابات الإدارة <span class="badge text-bg-light border fw-normal">${list.length}</span></h3><small class="text-muted d-block">يدخلون لوحة الإدارة بالبريد الإلكتروني</small></div>
   <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead class="bg-light"><tr><th class="ps-3">الاسم</th><th>البريد</th><th>الدور</th><th>نشط</th><th class="text-end pe-3">إجراءات</th></tr></thead><tbody>
-  ${list.map(u=>{const lock=u.user_id===me||(!own&&R(u.role)==='owner')||(u.role==='sysadmin'&&!isSys());const opts=[...(isSys()||u.role==='sysadmin'?[['sysadmin',ROLE_L.sysadmin]]:[]),['owner',ROLE_L.owner],['manager',ROLE_L.manager],['coordinator',ROLE_L.coordinator],...(u.role==='reader'?[['reader',ROLE_L.reader]]:[])].filter(([v])=>own||v!=='owner'||R(u.role)==='owner');
+  ${list.map(u=>{const lock=u.user_id===me||(!own&&R(u.role)==='owner')||(u.role==='sysadmin'&&!isSys());const opts=[...(isSys()||u.role==='sysadmin'?[['sysadmin',ROLE_L.sysadmin]]:[]),['owner',ROLE_L.owner],['manager',ROLE_L.manager],['coordinator',ROLE_L.coordinator],...(u.role==='reader'?[['reader',ROLE_L.reader]]:[]),['client',ROLE_L.client]].filter(([v])=>own||v!=='owner'||R(u.role)==='owner');
    return `<tr><td class="ps-3 fw-medium">${esc(u.name)}${u.user_id===me?' <span class="badge text-bg-light border">أنت</span>':''}</td><td class="small" dir="ltr">${esc(u.email)}</td>
    <td><select class="form-select form-select-sm" data-role="${esc(u.user_id)}" ${lock?'disabled':''} style="width:auto">${opts.map(([v,l])=>`<option value="${v}" ${R(u.role)===v?'selected':''}>${l}</option>`).join('')}</select></td>
    <td><div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-act="${esc(u.user_id)}" ${u.active?'checked':''} ${lock?'disabled':''}></div></td>
@@ -1227,7 +1230,7 @@ async function renewRequest(){const note=prompt('طلب تجديد الاشتر�
   catch(e){const m=String(e.message||e);toast(/12 hours/.test(m)?'أُرسل طلب تجديد خلال آخر 12 ساعة — يكفي طلب واحد.':'لم يُرسل الطلب: '+m,6000)}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-renew]')){e.preventDefault();renewRequest()}});
 /* once a day, any management account that opens the platform lets the server check the subscription reminders (it sends each one only once) */
-function subReminderPing(){if(!Cloud.on||!Cloud.role||Cloud.role==='tech')return;if(isSys()){clientAction('reminders').catch(()=>{});return}if(!Cloud.sub||!Cloud.sub.ends_at)return;const d=new Date().toISOString().slice(0,10);const key='nv_subrem_'+new URL(Cloud.cfg().url).hostname;if(lsGet(key,'')===d)return;lsSet(key,d);
+function subReminderPing(){if(!Cloud.on||!Cloud.role||Cloud.role==='tech')return;if(isSys()){if(platOn())clientAction('reminders').catch(()=>{});return}if(!Cloud.sub||!Cloud.sub.ends_at)return;const d=new Date().toISOString().slice(0,10);const key='nv_subrem_'+new URL(Cloud.cfg().url).hostname;if(lsGet(key,'')===d)return;lsSet(key,d);
   Cloud.sb().then(c=>c.functions.invoke('solvix-mail',{body:{kind:'sub_reminder'}})).catch(()=>{})}
 setTimeout(subReminderPing,6000);
 /* limit check before adding many rows (the database refuses anyway; this stops before anything is sent) */

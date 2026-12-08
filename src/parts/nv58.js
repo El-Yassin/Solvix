@@ -384,10 +384,10 @@ function done58(p){const w=wa58(lead58Text(p)),c=contact58();
     if(Object.values(n).some(Boolean)||S.settings.contact)S.settings.contact=n;return prev.call(f,e)};return r}}
 /* «طلبات العملاء» (#admin/leads, system Admin) */
 const L58={rows:null,st:'',q:'',t:0};const LST58={new:['جديد','primary'],contacted:['تم التواصل','warning'],won:['تم التعاقد','success'],lost:['غير مهتم','secondary']};
-function leads58Badge(){const n=L58.rows?L58.rows.filter(x=>x.status==='new').length:0;if(isSys()&&Cloud.on&&Date.now()-L58.t>300000){L58.t=Date.now();setTimeout(leads58Load,1500)}return n?` <span class="badge text-bg-primary ms-1" data-l58n>${n}</span>`:'<span data-l58n></span>'}
+function leads58Badge(){const n=L58.rows?L58.rows.filter(x=>x.status==='new').length:0;if(platOn()&&Cloud.on&&Date.now()-L58.t>300000){L58.t=Date.now();setTimeout(leads58Load,1500)}return n?` <span class="badge text-bg-primary ms-1" data-l58n>${n}</span>`:'<span data-l58n></span>'}
 async function leads58Load(){try{const c=await Cloud.sb();L58.rows=Cloud.chk(await c.rpc('nv_leads_list'))||[];L58.err='';L58.t=Date.now()}catch(e){L58.err=e.message;return}
   const n=L58.rows.filter(x=>x.status==='new').length;$$('[data-l58n]').forEach(el=>{el.textContent=n||'';el.className=n?'badge text-bg-primary ms-1':''})}
-async function vLeads58(){if(!isSys())return go('#admin');const h=location.hash;
+async function vLeads58(){if(!platOn())return go('#admin');const h=location.hash;
   adminShell('leads','طلبات العملاء',`<div class="card shadow-sm border-0"><div class="card-body" id="l58Body">${skel(220)}</div></div>`);
   if(!Cloud.on){$('#l58Body').innerHTML=emptyBox('bi-cloud-slash','يحتاج الاتصال بقاعدة البيانات','طلبات العملاء تُحفظ في قاعدة بيانات Solvix.');return}
   await leads58Load();if(location.hash!==h)return;
