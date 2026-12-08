@@ -112,6 +112,7 @@ function adminShell(active,title,content){
       can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''])}
     ${platOn()?navGrp('plat','','إدارة المنصة',active,[
       navItem('#admin/clients','bi-buildings','الشركات والاشتراكات والعقود',A('clients')),
+      Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'',
       Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'']):''}
     ${navGrp('sys','','النظام',active,[
       isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):'',

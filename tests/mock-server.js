@@ -18,7 +18,8 @@ module.exports=function(){
  const match=(r,f)=>f.every(([op,k,v])=>op==='eq'?String(r[k])===String(v):v.map(String).includes(String(r[k])));
  const open=(sid,me)=>{const s=db.nv_schools.find(x=>x.id===sid);return s&&s.status==='active'&&!s.completed_at&&!db.nv_collections.some(c=>c.school_id===sid&&c.employee_id!==me.emp.id)};
  const LOGK=['category_id','type_id','condition_id','quantity','price','status','brand','serial','notes','floor','room_number','room_name_id','employee_id','asset_image'];
- const handle=s=>{const me=who(s.user);const t=s.table;
+ const b78=require('./mock78.js')({clients,mails,err,ct});
+ const handle=s=>{const me=who(s.user);const t=s.table;{const r78=b78(s,me);if(r78)return r78}
   if(s.op==='fn'&&s.name==='client-manager'){if(!me.sys)return err('only the system administrator');const b=s.body||{};mails.push({fn:s.name,body:b,role:me.role});
    if(b.action==='usage'){for(const c of clients)if(c.status==='active'){c.usage=c.__usage||null;c.usage_at=new Date().toISOString();c.usage_error=c.__usage?null:'قاعدة العميل قبل NV75'}return {data:{ok:true,checked:clients.filter(c=>c.status==='active').length,results:clients.map(c=>c.__usage?{id:c.id,ok:true}:{id:c.id,error:'x'})},error:null}}
    if(b.action==='save'){const c=clients.find(x=>x.id===b.client_id);if(!c)return err('invalid client id');Object.assign(c,b.client);for(const k of ['max_schools','max_field','max_staff','max_assets','max_projects','grace_days'])if(k in b.client)c[k]=b.client[k]===''?null:+b.client[k];return {data:{ok:true,saved:true},error:null}}
@@ -110,5 +111,5 @@ module.exports=function(){
   return err('bad op')};
  const upd=(t,r,p,me)=>{if(t==='nv_collections'&&r.submitted_at){const ch={};for(const k of LOGK)if(k in p&&JSON.stringify(r[k]??null)!==JSON.stringify(p[k]??null))ch[k]={old:r[k]??null,new:p[k]??null};if(Object.keys(ch).length)db.nv_log.unshift({id:'l'+Math.random(),at:new Date().toISOString(),by:me.role==='admin'?'admin':'emp:'+me.emp.id,coll:r.id,school:r.school_id,emp:r.employee_id,changes:ch})}
    Object.assign(r,p);if(t==='nv_collections')r.updated_at=new Date().toISOString()};
- return {db,files,users,resets,mails,noCols,sub,clients,ct,plat77,so77,handle:j=>JSON.stringify(handle(JSON.parse(j)))};
+ return {db,files,users,resets,mails,noCols,sub,clients,ct,plat77,so77,bill:b78.bill,handle:j=>JSON.stringify(handle(JSON.parse(j)))};
 };

@@ -13,8 +13,10 @@ Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});if(req.method!=='POST')return json({error:'POST only'},405);
  let central,clientId=null,lock=null,contract=null;
  try{
-  if(Number(req.headers.get('content-length')||0)>24000)return json({error:'request too large'},413);
-  const raw=await req.text();if(raw.length>24000)return json({error:'request too large'},413);const body=JSON.parse(raw);
+  // NV78: a buildings file of the onboarding wizard is sent in chunks of up to 500 rows; every other request stays small
+  if(Number(req.headers.get('content-length')||0)>400000)return json({error:'request too large'},413);
+  const raw=await req.text();if(raw.length>400000)return json({error:'request too large'},413);const body=JSON.parse(raw);
+  if(raw.length>24000&&body.action!=='schools_import')return json({error:'request too large'},413);
   const url=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),encryption=Deno.env.get('CLIENTS_ENCRYPTION_KEY');
   if(!encryption)throw Error('CLIENTS_ENCRYPTION_KEY is not configured');
   central=adminClient(url,service);
@@ -153,6 +155,48 @@ Deno.serve(async req=>{
    const sb=await remote(c);result=checked(await sb.rpc('nv_delete_user',{p_user:body.user_id,p_emp:null}));
    if(body.user_id===c.remote_user_id)checked(await central.from('nv_clients').update({remote_user_id:null,mail_status:'owner_deleted'}).eq('id',c.id));
    await audit('REMOTE_USER_DELETED',c.id,{user_id:body.user_id});
+  }else if(body.action==='onboard_check'){
+   // NV78 onboarding wizard: what the new client database already has (counts and its setup level, no business data)
+   const sb=await remote(c);let schema=null,level=null,warn=null;
+   try{schema=checked(await sb.rpc('nv_public_settings'))?.schema_version??null}catch(e){warn=clean(e)}
+   try{level=checked(await sb.rpc('nv_usage_snapshot'))?.schema??null}catch(e){level=null}
+   let projects=[];try{projects=checked(await sb.from('nv_projects').select('id,code,name,status').order('created_at'))||[]}catch(e){projects=null}
+   const staff=(checked(await sb.from('nv_staff').select('user_id,role'))||[]).filter(x=>x.role!=='sysadmin').length;
+   const schools=(checked(await sb.from('nv_schools').select('id'))||[]).length;
+   await usage(c);result={schema,level,projects,staff,schools,...(warn?{warning:warn}:{})};
+  }else if(body.action==='project_create'){
+   const p=body.project||{},code=String(p.code||'').trim(),name=String(p.name||'').trim();
+   if(!code||code.length>40||!name||name.length>160)throw Error('رمز المشروع واسمه مطلوبان.');
+   if(p.starts_on&&p.ends_on&&String(p.ends_on)<String(p.starts_on))throw Error('نهاية المشروع قبل بدايته.');
+   const sb=await remote(c),list=checked(await sb.from('nv_projects').select('id,code,status'))||[];
+   if(list.some(x=>String(x.code).trim().toLowerCase()===code.toLowerCase()))throw Error('رمز المشروع مستخدم في قاعدة العميل.');
+   const sub=(checked(await sb.from('nv_subscription').select('max_projects').eq('id',1))||[])[0]||{};
+   if(sub.max_projects!=null&&list.filter(x=>x.status!=='closed').length+1>sub.max_projects)throw Error(`وصل العميل إلى حد المشاريع المفتوحة في اشتراكه (${sub.max_projects}).`);
+   const row={code,name,client:String(p.client||c.name).slice(0,160),status:'active',starts_on:p.starts_on||null,ends_on:p.ends_on||null,notes:'',updated_by:actorEmail||'provider'};
+   const made=checked(await sb.from('nv_projects').insert(row).select('id,code,name,status'));
+   await audit('ONBOARD_PROJECT',c.id,{code,name});await usage(c);result={project:Array.isArray(made)?made[0]:made};
+  }else if(body.action==='schools_import'){
+   const rows=Array.isArray(body.rows)?body.rows:[];if(!rows.length||rows.length>500)throw Error('أرسل من 1 إلى 500 مبنى في كل دفعة.');
+   const sb=await remote(c),pid=body.project_id?String(body.project_id):null;
+   if(pid&&!(checked(await sb.from('nv_projects').select('id').eq('id',pid))||[]).length)throw Error('المشروع غير موجود في قاعدة العميل.');
+   const T=(v,n)=>String(v??'').trim().slice(0,n),N=(v,lo,hi)=>{const x=Number(String(v??'').trim());return String(v??'').trim()!==''&&Number.isFinite(x)&&x>=lo&&x<=hi?x:null};
+   const clean2=[],errors=[],seen=new Set();
+   rows.forEach((r,i)=>{const ident=T(r.ident||r.moe,60);if(!ident){errors.push({row:r.row??i+1,error:'رقم المبنى مطلوب'});return}
+    const k=ident.toLowerCase();if(seen.has(k)){errors.push({row:r.row??i+1,error:'رقم مكرر في الملف'});return}seen.add(k);
+    clean2.push({row:r.row??i+1,ident,name:T(r.name,200),moe:T(r.moe,60),site:T(r.site,120),district:T(r.district,120),city:T(r.city,120),description:T(r.description,500),lat:N(r.lat,-90,90),lng:N(r.lng,-180,180)})});
+   const all=checked(await sb.from('nv_schools').select('id,ident'))||[],have=new Map(all.map(x=>[String(x.ident).toLowerCase(),x.id]));
+   const fresh=clean2.filter(x=>!have.has(x.ident.toLowerCase())),old=clean2.filter(x=>have.has(x.ident.toLowerCase()));
+   for(const x of fresh)if(!x.name)errors.push({row:x.row,error:'اسم المبنى مطلوب لمبنى جديد'});
+   const add=fresh.filter(x=>x.name);
+   const sub=(checked(await sb.from('nv_subscription').select('max_schools').eq('id',1))||[])[0]||{};
+   if(sub.max_schools!=null&&all.length+add.length>sub.max_schools)throw Error(`الملف يتجاوز حد المباني في اشتراك العميل (${sub.max_schools}؛ الموجود ${all.length}، الجديد ${add.length}).`);
+   const hex=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join('');
+   if(add.length)checked(await sb.from('nv_schools').insert(add.map(({row,...x})=>({id:'w'+hex(),...x,status:'active',...(pid?{project_id:pid}:{})}))));
+   let updated=0;
+   for(const x of old){const {row,ident,...f}=x,ch=Object.fromEntries(Object.entries(f).filter(([,v])=>v!==''&&v!=null));if(pid)ch.project_id=pid;if(!Object.keys(ch).length)continue;
+    checked(await sb.from('nv_schools').update(ch).eq('id',have.get(ident.toLowerCase())));updated++}
+   await audit('ONBOARD_SCHOOLS',c.id,{added:add.length,updated,errors:errors.length});
+   result={added:add.length,updated,errors};
   }else throw Error('unknown action');
   return json({ok:true,client_id:clientId,...result});
  }catch(e){

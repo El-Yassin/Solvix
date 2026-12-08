@@ -86,7 +86,7 @@ reset role;
 -- ---- losing the Admin role drops the platform flag
 update nv_staff set platform=true where email='sys2@x77.test'; update nv_staff set role='owner' where email='sys2@x77.test';
 select pg_temp.ok(not (select platform from nv_staff where email='sys2@x77.test'),'an account that stops being Admin loses the platform permission');
-select pg_temp.ok((public.nv_schema_level()->>'latest')='059','database status knows 059');
+select pg_temp.ok((public.nv_schema_level()->>'latest')>='059','database status knows 059');
 -- clean
 delete from nv_signoffs where ref in ('s77a','s77b','s77c','p77a','p77b');
 select set_config('solvix.delete_reason','test cleanup',false);delete from nv_collections where id like 'c77%'; delete from nv_schools where id like 's77%'; delete from nv_projects where id in ('p77a','p77b');

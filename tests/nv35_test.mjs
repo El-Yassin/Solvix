@@ -99,5 +99,23 @@ try{
   const source=fs.readFileSync(new URL('../src/parts/core.js',import.meta.url),'utf8').split('\n').find(x=>x.startsWith('async function readXlsx('));const sandbox={needXLSX:async()=>{},XLSX:{read:()=>({Sheets:{first:{}},SheetNames:['first']}),utils:{sheet_to_json:()=>[{'MOE Number':'100','اسم المدرسة':'موقع تجريبي','school_identifier':'B-1'}]}}};vm.createContext(sandbox);vm.runInContext(source,sandbox);
   const [r]=await sandbox.readXlsx({arrayBuffer:async()=>new ArrayBuffer(0)});assert.equal(r['Building Number'],'100');assert.equal(r['اسم المبنى'],'موقع تجريبي');assert.equal(r.building_identifier,'B-1');
  });
+ // ---- NV78: onboarding wizard actions on the client database ----
+ await test('NV78: onboarding check reads the setup level and counts of the client database',async()=>{const r=await call('onboard_check',{client_id:first});assert.equal(r.ok,true);assert.equal(r.schema,38);assert.equal(r.level,'057');assert.deepEqual(r.projects,[]);assert.equal(r.schools,0)});
+ await test('NV78: the platform owner creates the first project; a duplicate code and the project limit are refused',async()=>{const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_projects=1;
+  const r=await call('project_create',{client_id:first,project:{code:'P1',name:'المشروع الأول',starts_on:'2027-01-01'}});assert.equal(r.ok,true);assert.equal(be.tables.nv_projects.length,1);assert.equal(be.tables.nv_projects[0].client,'عميل a');
+  assert.match((await call('project_create',{client_id:first,project:{code:'p1',name:'آخر'}})).error,/مستخدم/);
+  assert.match((await call('project_create',{client_id:first,project:{code:'P2',name:'ثانٍ'}})).error,/حد المشاريع/);
+  assert.equal((await call('project_create',{client_id:first,project:{code:'P3',name:'x'}},'admin2')).status,403);
+  be.tables.nv_projects[0].id='proj-1'});
+ await test('NV78: buildings import adds new ones to the project, reports bad rows and fills only non-empty fields of existing ones',async()=>{const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_schools=null;
+  const r=await call('schools_import',{client_id:first,project_id:'proj-1',rows:[{row:2,ident:'B-1',name:'مدرسة 1',city:'بريدة',lat:'26.3',lng:'43.9'},{row:3,ident:'',name:'بلا رقم'},{row:4,ident:'b-1',name:'مكرر'},{row:5,ident:'B-2'},{row:6,ident:'B-3',name:'مدرسة 3',lat:'999'}]});
+  assert.equal(r.ok,true);assert.equal(r.added,2);assert.equal(r.errors.length,3);assert.equal(be.tables.nv_schools.length,2);
+  const b1=be.tables.nv_schools.find(x=>x.ident==='B-1');assert.equal(b1.project_id,'proj-1');assert.equal(b1.lat,26.3);assert.match(b1.id,/^w[0-9a-f]{12}$/);assert.equal(be.tables.nv_schools.find(x=>x.ident==='B-3').lat,null);
+  const u=await call('schools_import',{client_id:first,rows:[{ident:'B-1',name:'',district:'الريان'}]});assert.equal(u.updated,1);assert.equal(b1.name,'مدرسة 1');assert.equal(b1.district,'الريان')});
+ await test('NV78: a buildings file over the subscription limit is refused whole',async()=>{const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_schools=3;
+  const r=await call('schools_import',{client_id:first,rows:[{ident:'B-8',name:'8'},{ident:'B-9',name:'9'}]});assert.equal(r.ok,false);assert.match(r.error,/حد المباني/);assert.equal(be.tables.nv_schools.length,2)});
+ await test('NV78: only a buildings chunk may be large',async()=>{const big='x'.repeat(30000);assert.equal((await call('save',{client_id:first,client:{...make(),pad:big}})).status,413);
+  const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_schools=null;const rows=Array.from({length:400},(_,i)=>({ident:'Z-'+i,name:'مبنى '+i,description:'و'.repeat(40)}));
+  const r=await call('schools_import',{client_id:first,rows});assert.equal(r.ok,true);assert.equal(r.added,400);assert.equal((await call('schools_import',{client_id:first,rows:[...rows,...rows]})).ok,false)});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}
