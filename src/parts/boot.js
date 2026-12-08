@@ -5,6 +5,8 @@ function route(){
   if(/[#&]cfg=/.test(location.hash)){/* a connection link opened in a tab that was already open */try{const m=location.hash.match(/[#&]cfg=([^&]+)/);const o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));if(cfgOk(o))localStorage.setItem(NV_CFG_KEY,JSON.stringify({url:o.url.replace(/\/+$/,''),key:o.key}))}catch(e){}location.replace(location.pathname+location.search+'#login');location.reload();return}
   const path=decodeURIComponent(location.hash.replace(/^#/,'').split('?')[0]);const seg=path.split('/');window.scrollTo(0,0);
   if(Cloud.on&&seg[0]==='forgot'){destroyCharts();const ae=Cloud.authErr;Cloud.authErr=null;return vForgot('',ae?'رابط الاستعادة غير صالح أو انتهت صلاحيته — اطلب رابطاً جديداً.':'')}if(Cloud.on&&seg[0]==='reset-password'){destroyCharts();return vResetPw()}
+  /* NV76: a contract link opens its public page for anyone, signed in or not */
+  if(seg[0]==='contract'&&window.vContract76)return vContract76(seg[1]||'');
   if(seg[0]==='inventory44'){if(!curEmp()&&!Cloud.role)return go('#login');return seg[1]?vCycle44(seg[1]):vInventory44()}
   if(seg[0]==='tasks'){if(!curEmp()&&!Cloud.role)return go('#login');return vMyTasks()}
   if(seg[0]==='releases'){if(!curEmp()&&!Cloud.role)return go('#login');return vReleases()}

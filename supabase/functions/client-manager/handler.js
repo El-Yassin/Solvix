@@ -11,7 +11,7 @@ const clean=e=>String(e?.message||e).replace(/sb_secret_[A-Za-z0-9_-]+/g,'[secre
 const adminClient=(url,key)=>createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers:cors});if(req.method!=='POST')return json({error:'POST only'},405);
- let central,clientId=null,lock=null;
+ let central,clientId=null,lock=null,contract=null;
  try{
   if(Number(req.headers.get('content-length')||0)>24000)return json({error:'request too large'},413);
   const raw=await req.text();if(raw.length>24000)return json({error:'request too large'},413);const body=JSON.parse(raw);
@@ -20,7 +20,7 @@ Deno.serve(async req=>{
   central=adminClient(url,service);
   const cron=!!Deno.env.get('CRON_SECRET')&&req.headers.get('x-cron-secret')===Deno.env.get('CRON_SECRET');
   let actor=null,actorEmail=null;
-  if(cron){if(!['reminders','usage'].includes(body.action))return json({error:'not allowed'},403)}
+  if(cron){if(!['reminders','usage','contract_activate'].includes(body.action))return json({error:'not allowed'},403)}
   else{
    const sb=createClient(url,Deno.env.get('SUPABASE_ANON_KEY'),{global:{headers:{Authorization:req.headers.get('Authorization')||''}},auth:{persistSession:false}});
    const user=checked(await sb.auth.getUser());if(!user?.user)return json({error:'not allowed'},403);
@@ -109,13 +109,28 @@ Deno.serve(async req=>{
   if(body.action==='create'){
    const c=clientInput(body.client,true);if(c.project_url===new URL(url).origin)throw Error('لا يمكن استخدام مشروع الإدارة المركزية كقاعدة عميل.');
    const secret=String(body.service_key||'').trim();if(!isServiceKey(secret))throw Error('مفتاح service_role أو secret لمشروع العميل مطلوب.');
-   clientId=crypto.randomUUID();c.id=clientId;c.credential_cipher=await encryptCredential(secret,encryption,c.id);
+   clientId=crypto.randomUUID();c.id=clientId;c.credential_cipher=await encryptCredential(secret,encryption,c.id);if(body.defer)c.status='contract';
    checked(await central.from('nv_clients').insert(c));await audit('CREATED',c.id,{name:c.name,email:c.email,project_url:c.project_url});
+  }else if(body.action==='contract_activate'){
+   // NV76: an accepted contract activates the subscription (called by solvix-contract with the cron secret, or by the system admin to retry)
+   contract=checked(await central.rpc('nv_contract_get',{p_id:String(body.contract_id||'')}));if(!contract||contract.status!=='accepted')throw Error('contract not accepted');clientId=contract.client_id;
   }else clientId=String(body.client_id||'');
   if(!/^[0-9a-f-]{36}$/i.test(clientId))throw Error('invalid client id');
   lock=crypto.randomUUID();const c=checked(await central.rpc('nv_client_lock',{p_id:clientId,p_token:lock}));if(!c)throw Error('يوجد إجراء جارٍ لهذا العميل. حاول بعد اكتماله.');
   let result={};
-  if(body.action==='create'||body.action==='provision')result=await provision(c);
+  if(body.action==='create'&&body.defer){result={deferred:true};await audit('AWAITING_CONTRACT',c.id,{})}
+  else if(body.action==='contract_activate'){
+   try{
+    const t=contract.terms||{},day=(d,end)=>d?new Date(d+(end?'T23:59:59+03:00':'T00:00:00+03:00')).toISOString():null;
+    const changes={plan:t.plan,starts_at:day(t.starts_at,false),ends_at:day(t.ends_at,true),grace_days:t.grace_days??c.grace_days,max_schools:t.max_schools??null,max_field:t.max_field??null,max_staff:t.max_staff??null,max_assets:t.max_assets??null,max_projects:t.max_projects??null,modules:t.modules??null,contract_id:contract.id};
+    checked(await central.from('nv_clients').update({...changes,updated_at:new Date().toISOString()}).eq('id',c.id));const next={...c,...changes};
+    if(!c.provisioned_at)result=await provision(next);
+    else{const sb=await remote(next),w=await subWrite(sb,subscription(next));await usage(next);result={saved:true,...(w?{warning:w}:{})}}
+    checked(await central.rpc('nv_contract_activated',{p_id:contract.id,p_error:null}));await audit('CONTRACT_ACTIVATED',c.id,{contract:contract.no});result.activated=true;
+   }catch(e){await central.rpc('nv_contract_activated',{p_id:contract.id,p_error:clean(e)});throw e}
+  }
+  else if(body.action==='provision'&&c.status==='contract'&&!c.contract_id&&!body.force)throw Error('العميل بانتظار قبول العقد؛ يُجهَّز الحساب تلقائياً عند القبول.');
+  else if(body.action==='create'||body.action==='provision')result=await provision(c);
   else if(body.action==='save'){
    const changes=clientInput(body.client);if(changes.email!==c.email)throw Error('بريد حساب العميل ثابت؛ عدّل الحساب من إدارة المستخدمين أولاً.');
    const next={...c,...changes};let credential=null;

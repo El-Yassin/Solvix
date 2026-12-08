@@ -40,5 +40,5 @@ select pg_temp.ok(exists(select 1 from information_schema.columns where table_na
 update nv_subscription set modules=null where id=1;delete from nv_inventory_cycles where plan_id='00000000-0000-0000-0000-00000000075f';delete from nv_inventory_plans where id='00000000-0000-0000-0000-00000000075f';delete from nv_projects where code='P75';delete from nv_ai_usage;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000075a1',false);
-select pg_temp.ok((public.nv_schema_level()->>'latest')='057','the database status card knows 057');
+select pg_temp.ok((public.nv_schema_level()->>'latest')>='057','the database status card knows 057');
 reset role;
