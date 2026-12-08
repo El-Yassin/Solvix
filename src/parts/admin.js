@@ -45,9 +45,19 @@ function navItem(href,icon,label,active){return `<li class="nav-item"><a href="$
 function navTree(icon,label,open,items){return `<li class="nav-item ${open?'menu-open':''}"><a href="javascript:void 0" class="nav-link" data-nv-tree><i class="nav-icon bi ${icon}"></i><p>${label}<i class="nav-arrow bi bi-chevron-down"></i></p></a><ul class="nav nav-treeview" style="display:${open?'block':'none'}">${items.join('')}</ul></li>`}
 /* NV72 — the sidebar follows the project phases: 1 preparation, 2 survey and audit, 3 delivery, then the system.
    A group folds by clicking its header (folded keys in localStorage nv72_nav); the group of the open page always stays open. */
-function navGrp(key,no,label,active,items){items=items.filter(Boolean);if(!items.length)return '';const tagged=items.map(h=>h.replace(/^<li class="nav-item/,`<li data-g="${key}" class="nav-item`));
-  const on=tagged.some(h=>/class="nav-link active"|menu-open/.test(h));const shut=!on&&(lsGet('nv72_nav',[])||[]).includes(key);
-  return `<li class="nav-header nv72-h ${shut?'shut':''}" data-nv72="${key}" role="button" tabindex="0" aria-expanded="${!shut}">${no?`<span class="nv72-n">${no}</span>`:''}${label}<i class="bi bi-chevron-down"></i></li>${shut?'':tagged.join('')}`}
+/* NV73 — what waits in each phase (a red counter on the group header) and a green ✓ on a finished phase */
+function nav73(){const C=siteCfg(),sub=S.collections.filter(c=>c.submitted_at&&c.type_id);
+  const missing=S.schools.filter(s=>siteMissing(s,C).length).length,rp=reviewPending(),review=typeof rp==='number'?rp:999,labels=sub.filter(c=>!c.label_at&&c.label_check!=='fail').length,conflicts=Object.keys((window.Cloud&&Cloud.conflicts)||{}).length;
+  const act=S.schools.filter(s=>(s.status||'active')!=='inactive');
+  return {missing,review,labels,conflicts,
+    prep:{n:missing,tip:missing?nf(missing)+' مبنى ينقصه بيانات مطلوبة':'',done:!!(S.schools.length&&S.employees.length&&S.types.length&&!missing),doneTip:'التحضير مكتمل: المباني والمستخدمون ودليل الأصول جاهزة'},
+    work:{n:review+labels+conflicts,tip:[review&&nf(review)+' صورة بانتظار المراجعة',labels&&nf(labels)+' ملصق لم يتأكد لصقه',conflicts&&nf(conflicts)+' تعارض مزامنة'].filter(Boolean).join(' · '),done:!!(act.length&&act.every(s=>s.completed_at)&&!review&&!conflicts),doneTip:'الحصر والتدقيق مكتمل: كل المباني مكتملة ومراجعة'}}}
+const nav73B=(n,t)=>n?` <span class="badge rounded-pill text-bg-danger ms-1 nv73-b" title="${esc(t||'')}">${n>999?'999+':nf(n)}</span>`:'';
+function navGrp(key,no,label,active,items,meta){items=items.filter(Boolean);if(!items.length)return '';const tagged=items.map(h=>h.replace(/^<li class="nav-item/,`<li data-g="${key}" class="nav-item`));
+  const on=tagged.some(h=>/class="nav-link active"|menu-open/.test(h));const shut=!on&&(lsGet('nv72_nav',[])||[]).includes(key);const m=meta||{};
+  const num=no?(m.done?`<span class="nv72-n nv73-ok" title="${esc(m.doneTip||'مكتملة')}">✓</span>`:`<span class="nv72-n">${no}</span>`):'';
+  const cnt=m.n?`<span class="nv73-c" title="${esc(m.tip||'')}" data-nv73="${key}">${m.n>999?'999+':nf(m.n)}</span>`:'';
+  return `<li class="nav-header nv72-h ${shut?'shut':''}${m.done?' nv73-done':''}" data-nv72="${key}" role="button" tabindex="0" aria-expanded="${!shut}">${num}${label}${cnt}<i class="bi bi-chevron-down"></i></li>${shut?'':tagged.join('')}`}
 document.addEventListener('click',e=>{const h=e.target.closest('[data-nv72]');if(!h)return;const k=h.dataset.nv72,L=lsGet('nv72_nav',[])||[];lsSet('nv72_nav',L.includes(k)?L.filter(x=>x!==k):L.concat(k));route()});
 document.addEventListener('keydown',e=>{const h=e.target.closest&&e.target.closest('[data-nv72]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();h.click()}});
 function adminShell(active,title,content){
@@ -57,7 +67,7 @@ function adminShell(active,title,content){
   const keep=document.body.classList.contains('sidebar-collapse');
   document.body.className='layout-fixed sidebar-expand-lg bg-body-tertiary app-loaded'+(keep?' sidebar-collapse':'');app().className='';
   const A=k=>active===k;const adm=Cloud.on?{email:(Cloud.user&&Cloud.user.email)||''}:(S.settings.admin_login||{});
-  const fl=aflash;aflash=null;
+  const fl=aflash;aflash=null;const N73=nav73();
   app().innerHTML=`<div class="app-wrapper">
   <nav class="app-header navbar navbar-expand bg-body"><div class="container-fluid">
    <ul class="navbar-nav"><li class="nav-item"><a class="nav-link" data-nv-sidebar href="javascript:void 0" role="button"><i class="bi bi-list"></i></a></li><li class="nav-item d-none d-md-block"><a href="#admin" class="nav-link">لوحة التحكم</a></li>${Cloud.on?'<li class="nav-item"><a href="#admin/data" class="nav-link" data-nv-sync></a></li>':''}</ul>
@@ -78,20 +88,20 @@ function adminShell(active,title,content){
     ${navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard'))}
     ${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
     ${navGrp('prep','1','التحضير للمشروع',active,[
-      navTree('bi-building','المباني',A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
+      navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
       navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users')),
       navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('label')||A('room-templates')||A('approval-path')),
-      navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))])}
+      navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))],N73.prep)}
     ${navGrp('work','2','الحصر والتدقيق',active,[
       navItem('#admin/live','bi-broadcast','المتابعة المباشرة',A('live')),
       navItem('#admin/collections','bi-collection','أعمال الجرد',A('collections')),
       navItem('#admin/production','bi-bar-chart-steps','الإنتاج اليومي والغرف',A('production')),
       !can('review')?'':navItem('#admin/review','bi-images','مراجعة الصور'+(reviewPending()?` <span class="badge text-bg-warning ms-1" data-nv-revn>${reviewPending()}</span>`:''),A('review')&&!/st=nolabel/.test(location.hash)),
-      !can('review')?'':navItem('#admin/review?st=nolabel','bi-qr-code','ملصقات QR',A('review')&&/st=nolabel/.test(location.hash)),
+      !can('review')?'':navItem('#admin/review?st=nolabel','bi-qr-code','ملصقات QR'+nav73B(N73.labels,'ملصقات لم يتأكد لصقها'),A('review')&&/st=nolabel/.test(location.hash)),
       navItem('#admin/quality','bi-clipboard-check','جودة البيانات',A('quality')),
       navItem('#admin/exceptions','bi-exclamation-octagon','سجل الاستثناءات',A('exceptions')),
-      navItem('#admin/conflicts','bi-intersect','تعارضات المزامنة',A('conflicts')),
-      navItem('#admin/approvals','bi-patch-check','اعتماد الجرد',A('approvals'))])}
+      navItem('#admin/conflicts','bi-intersect','تعارضات المزامنة'+nav73B(N73.conflicts,'تعارضات تحتاج قراراً'),A('conflicts')),
+      navItem('#admin/approvals','bi-patch-check','اعتماد الجرد',A('approvals'))],N73.work)}
     ${navGrp('deliver','3','التسليم',active,[
       navItem('#admin/reports','bi-file-earmark-bar-graph','التقارير',A('reports')),
       navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics')),
