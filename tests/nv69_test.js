@@ -13,9 +13,10 @@ const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message))
  const t=await p.textContent('.lp58');
  ok(['Assessor','Team Leader','Supervisor','Technical Assurance','System Admin','Logistics Responsible'].every(x=>t.includes(x)),'all six roles named in English');
  ok(await p.$$eval('.tm-card',x=>x.length)===6&&await p.$$eval('.tm-card',x=>x.every(c=>c.querySelectorAll('li').length>=4&&c.querySelector('.gv')&&c.querySelector('.mis'))),'six cards with mission, responsibilities and a governance rule');
- ok(await p.$$eval('.tm-org .tm-node',x=>x.length)===6&&!!await p.$('.tm-node.lead[data-tm="tl"]'),'org chart: six nodes, team leader at the top');
- ok(await p.$$eval('.tm-raci tbody tr',x=>x.length)===8&&await p.$$eval('.tm-raci tbody tr',rows=>rows.every(r=>r.querySelector('.k.a'))),'matrix: 8 activities, each with an accountable role');
+ ok(await p.$$eval('.tm-org .tm-node',x=>x.length)===8&&!!await p.$('.tm-node.lead[data-tm="sup"]')&&await p.$$eval('.tm-node[data-tm="tl"]',x=>x.length)===3,'org chart: supervisor at the top over three team leaders');
+ ok(await p.$$eval('.tm-raci tbody tr',x=>x.length)===9&&await p.$$eval('.tm-raci tbody tr',rows=>rows.every(r=>r.querySelector('.k.a'))),'matrix: 9 activities, each with an accountable role');
  ok(await p.$$eval('.tm-pr div',x=>x.length)===5&&t.includes('فصل المهام'),'governance principles');
+ ok(await p.$eval('#tm-sup',e=>e.textContent.includes('Audit Visits')&&e.textContent.includes('مجموعة من الفرق')),'supervisor: group of teams + audit visits');
  await p.click('.tm-node[data-tm="lg"]');await p.waitForTimeout(800);ok(await p.$eval('#tm-lg',e=>{const r=e.getBoundingClientRect();return r.top>=-5&&r.top<innerHeight/2}),'a role in the chart scrolls to its card');
  await p.screenshot({path:B+'/shots/69-team.png',fullPage:true});
  const v=await mk({width:390,height:844});await v.goto(U+'#home/team');await v.waitForSelector('.tm-card');
