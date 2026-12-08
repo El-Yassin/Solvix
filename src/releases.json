@@ -15,22 +15,22 @@
       "checks": [
         {
           "name": "قاعدة البيانات",
-          "status": "pending",
+          "status": "passed",
           "detail": "tests/nv78.sql: الصلاحيات، الرقم الضريبي والآيبان، حساب الضريبة والتقريب، الترقيم، QR، البصمة المتسلسلة، الإشعار الدائن، الدفعات وإلغاؤها، خطط الدفع، دفعات البوابة مرة واحدة، الصفحة العامة."
         },
         {
           "name": "دالة solvix-pay",
-          "status": "pending",
+          "status": "passed",
           "detail": "tests/nv78_fn_test.mjs: صفحة الدفع بالهللات، إعادة استخدامها، التحقق من البوابة، Webhook بسر خاطئ، إرسال البريد لمالك المنصة فقط."
         },
         {
           "name": "دالة client-manager",
-          "status": "pending",
+          "status": "passed",
           "detail": "tests/nv35_test.mjs: فحص التهيئة، المشروع الأول وحده، استيراد المباني وحد الاشتراك."
         },
         {
           "name": "الواجهة",
-          "status": "pending",
+          "status": "passed",
           "detail": "tests/nv78_test.js والاختبارات السابقة كاملة."
         }
       ],
