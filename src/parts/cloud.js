@@ -12,7 +12,7 @@ const NV_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd
 const NV_T={categories:'nv_categories',conditions:'nv_conditions',rooms:'nv_rooms',types:'nv_types',employees:'nv_employees',schools:'nv_schools',collections:'nv_collections'};
 const NV_ORDER=['categories','conditions','rooms','types','employees','schools','collections'];
 const NV_COLS={categories:['id','ar','en'],conditions:['id','ar','en'],rooms:['id','en','ar'],types:['id','cat','ar','en','l2','l3','code','critical'],employees:['id','number','name','email','created_at'],
-  schools:['id','moe','ident','site','name','district','city','description','status','completed_at','completed_by','created_at','lat','lng','extra'],
+  schools:['id','moe','ident','site','name','district','city','description','status','completed_at','completed_by','created_at','lat','lng','extra','project_id'],
   collections:['id','employee_id','school_id','school_image','floor','room_number','room_name_id','notes','category_id','type_id','condition_id','quantity','price','status',
     'manufacturer','brand','model','capacity','serial','agency','warranty','install_date','asad_country','lat','lng','asset_image','asset_image2','extra_images','parent_child','tag','submitted_at','created_at','geo_dist','review_status','review_note','reviewed_at','reviewed_by','label_photo','label_at','label_by','label_check','label_printed_at','zone','exc_kind','exc_reason','exc_photo','label_note']};
 /* NV51: columns of migration 048, synced only once this project's database has them (Cloud.c51Ok) */
@@ -27,7 +27,7 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
   async sb(){if(this.client)return this.client;if(!(window.supabase&&window.supabase.createClient))await loadScript(NV_LIB);const c=this.cfg();
     this.client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:c.url===SOLVIX_CFG.url?'solvix-auth':'solvix-auth-'+new URL(c.url).hostname}});return this.client},
   chk({data,error}){if(error)throw new Error(error.message||String(error));return data},
-  canon(t,r){const o={};for(const k of NV_COLS[t]){if(this.skip.has(t+'.'+k))continue;if(k==='extra'&&!this.extraOk())continue;if(t==='collections'&&NV51C.has(k)&&!this.c51Ok())continue;if(t==='collections'&&this.role==='tech'&&/^label_/.test(k))continue;let v=r[k];if(v===undefined||v==='')v=NV_TEXT0.has(k)?'':null;if(v!=null&&/(_at)$/.test(k))v=tsNorm(v);if(v!=null&&(k==='lat'||k==='lng'||k==='price'))v=Number(v);if(k==='quantity')v=Math.max(0,Math.round(Number(v)||0));if(k==='room_number'&&v!=null)v=String(v);if(k==='critical')v=!!v;if(k==='extra')v=r.extra&&typeof r.extra==='object'&&!Array.isArray(r.extra)?r.extra:{};if(k==='extra_images')v=Array.isArray(v)?v.filter(Boolean):[];if(k==='geo_dist'&&v!=null)v=Math.round(Number(v));o[k]=v}return o},
+  canon(t,r){const o={};for(const k of NV_COLS[t]){if(this.skip.has(t+'.'+k))continue;if(k==='extra'&&!this.extraOk())continue;if(k==='project_id'&&!this.p74Ok())continue;if(t==='collections'&&NV51C.has(k)&&!this.c51Ok())continue;if(t==='collections'&&this.role==='tech'&&/^label_/.test(k))continue;let v=r[k];if(v===undefined||v==='')v=NV_TEXT0.has(k)?'':null;if(v!=null&&/(_at)$/.test(k))v=tsNorm(v);if(v!=null&&(k==='lat'||k==='lng'||k==='price'))v=Number(v);if(k==='quantity')v=Math.max(0,Math.round(Number(v)||0));if(k==='room_number'&&v!=null)v=String(v);if(k==='critical')v=!!v;if(k==='extra')v=r.extra&&typeof r.extra==='object'&&!Array.isArray(r.extra)?r.extra:{};if(k==='extra_images')v=Array.isArray(v)?v.filter(Boolean):[];if(k==='geo_dist'&&v!=null)v=Math.round(Number(v));o[k]=v}return o},
   key(t,r){return JSON.stringify(this.canon(t,r))},
   /* NV46: nv_schools.extra (custom building fields) is synced only once this project's database has the column (migration 046).
      The flag is kept per project, so a device never compares rows with and without the column. Old snapshots get extra:{} added
@@ -36,6 +36,11 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
   async detectExtra(rows){let has;if(rows&&rows.length)has='extra' in rows[0];else{try{const {error}=await (await this.sb()).from('nv_schools').select('extra').limit(1);has=!error}catch(e){has=false}}
     try{localStorage.setItem('nv_extra_ok_'+this.scope(),has?'1':'0')}catch(e){}this.dbOld=(this.dbOld||[]).filter(x=>x!=='nv_schools.extra');if(!has)this.dbOld.push('nv_schools.extra');
     if(has){const snap=this.snap.schools||{};for(const id in snap)if(snap[id].indexOf('"extra":')<0){const o=JSON.parse(snap[id]);o.extra={};snap[id]=JSON.stringify(o)}}},
+  /* NV74: nv_schools.project_id (migration 056), same rule */
+  p74Ok(){try{return localStorage.getItem('nv74_ok_'+this.scope())==='1'}catch(e){return false}},
+  async detect74(rows){let has;if(rows&&rows.length)has='project_id' in rows[0];else{try{const {error}=await (await this.sb()).from('nv_schools').select('project_id').limit(1);has=!error}catch(e){has=false}}
+    try{localStorage.setItem('nv74_ok_'+this.scope(),has?'1':'0')}catch(e){}this.dbOld=(this.dbOld||[]).filter(x=>x!=='nv_schools.project_id');if(!has)this.dbOld.push('nv_schools.project_id');
+    if(has){const snap=this.snap.schools||{};for(const id in snap)if(snap[id].indexOf('"project_id":')<0){const o=JSON.parse(snap[id]);o.project_id=null;snap[id]=JSON.stringify(o)}}},
   /* NV51: the same for the collection columns of migration 048 (zone, exceptions, label note); old snapshots get the server default (null) */
   c51Ok(){try{return localStorage.getItem('nv51_ok_'+this.scope())==='1'}catch(e){return false}},
   async detect51(rows){let has;if(rows&&rows.length)has='exc_kind' in rows[0];else{try{const {error}=await (await this.sb()).from('nv_collections').select('exc_kind').limit(1);has=!error}catch(e){has=false}}
@@ -105,7 +110,7 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
     if(!this.on||!this.role)return;
     const tabs=this.role==='tech'?['categories','conditions','rooms','types','employees','schools','collections']:NV_ORDER;
     for(const t of tabs){let rows=await this.fetchAll(NV_T[t],t==='collections'?r=>r.order('no'):null);
-      if(t==='employees')rows=rows.map(r=>{const o=Object.assign({},r);delete o.user_id;return o});if(t==='schools')await this.detectExtra(rows);if(t==='collections')await this.detect51(rows);
+      if(t==='employees')rows=rows.map(r=>{const o=Object.assign({},r);delete o.user_id;return o});if(t==='schools'){await this.detectExtra(rows);await this.detect74(rows)}if(t==='collections')await this.detect51(rows);
       const snap=this.snap[t],local=new Map(S[t].map(r=>[r.id,r])),cloudIds=new Set(rows.map(r=>r.id)),next=[],ns={};
       for(const r of rows){if(!discard&&!local.has(r.id)&&snap[r.id]!==undefined){ns[r.id]=snap[r.id];continue}const l=local.get(r.id);const pending=!discard&&l&&snap[r.id]!==undefined&&snap[r.id]!==this.key(t,l);
         ns[r.id]=pending?snap[r.id]:this.key(t,r);if(pending){if(t==='collections')l.no=r.no;next.push(l)}else{const o=Object.assign({},r);for(const k of ['lat','lng','price'])if(o[k]!=null)o[k]=Number(o[k]);next.push(o)}}
@@ -115,6 +120,7 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
     if(this.role!=='tech'){S.log=(await this.fetchAll('nv_log',r=>r.order('at',{ascending:false}).limit(3000))).slice(0,3000)}else S.log=[];
     const st=this.chk(await (await this.sb()).rpc('nv_client_settings'));if(st&&st.data&&!(this.snap.settings.data&&!discard&&this.snap.settings.data!==JSON.stringify(this.settingsRow()))){const d=st.data;Object.assign(S.settings,this.settingsOf(d),{site:d.site||null,ops:d.ops||null,ai:d.ai||null,contact:d.contact||null,report:d.report||null});this.snap.settings.data=JSON.stringify(this.settingsRow())}
     if(this.role==='tech'){try{this.busy=new Set(this.chk(await (await this.sb()).rpc('nv_busy_schools'))||[])}catch(e){}}
+    if(window.P74)await P74.load();
     reindex();await saveAll();await this.persistSnap();this.lastPull=Date.now();this.badge();
   },
   async loadPublicSettings(){try{const c=await this.sb();const st=this.chk(await c.rpc('nv_public_settings'));if(st&&st.data){Object.assign(S.settings,{app_name:st.data.app_name||S.settings.app_name,logo:st.data.logo||S.settings.logo});if(st.data.contact)S.settings.contact=st.data.contact;this.pubLeads=!!st.leads;await saveNow('settings')}}catch(e){}},

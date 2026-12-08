@@ -100,7 +100,7 @@ function vSchool(err){
   <h2 class="text-2xl font-bold text-center mb-6">${t('Select Building')}</h2>
   <p class="text-gray-500 text-center mb-8">${t('Please search by building name, building number or identifier and select a building from the list')}</p>
   <div class="relative mb-8"><label class="block text-sm font-medium text-gray-700 mb-2">${t('Search Building')}</label>
-   <div class="grid grid-cols-2 gap-3 mb-3"><select id="fcity" class="${INPUT}"><option value="">${tx('كل المحافظات','All cities')}</option>${[...new Set(S.schools.filter(s=>s.status==='active').map(s=>s.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+   <div class="grid grid-cols-2 gap-3 mb-3"><select id="fcity" class="${INPUT}"><option value="">${tx('كل المحافظات','All cities')}</option>${[...new Set(S.schools.filter(s=>fieldOpen74(s)).map(s=>s.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
     <select id="fdist" class="${INPUT}"><option value="">${tx('كل الأحياء / المكاتب','All districts')}</option></select></div>
    <label class="flex items-center gap-2 mb-3 text-sm text-gray-600"><input type="checkbox" id="favail" checked class="w-4 h-4"> ${tx('المباني المتاحة فقط (غير المحجوزة)','Available buildings only (not claimed)')}</label>
    <input type="text" id="q" autocomplete="off" class="${INPUT}" placeholder="${esc(t('Search by Name, Building Number or ID (2+ characters)...'))}">
@@ -120,10 +120,10 @@ function vSchool(err){
   const q=$('#q'),res=$('#res'),hint=$('#hint');
   /* NV12 — directory filters: city, district, available only */
   const fc=$('#fcity'),fd=$('#fdist'),fa=$('#favail');
-  fc.onchange=()=>{fd.innerHTML=`<option value="">${tx('كل الأحياء / المكاتب','All districts')}</option>`+[...new Set(S.schools.filter(s=>s.status==='active'&&(!fc.value||s.city===fc.value)).map(s=>s.district).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(d=>`<option>${esc(d)}</option>`).join('');search()};
+  fc.onchange=()=>{fd.innerHTML=`<option value="">${tx('كل الأحياء / المكاتب','All districts')}</option>`+[...new Set(S.schools.filter(s=>fieldOpen74(s)&&(!fc.value||s.city===fc.value)).map(s=>s.district).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(d=>`<option>${esc(d)}</option>`).join('');search()};
   fd.onchange=()=>search();fa.onchange=()=>search();
   const search=()=>{const v=q.value.trim();const flt=fc.value||fd.value;hint.style.display=v.length>0&&v.length<2&&!flt?'':'none';if(v.length<2&&!flt){res.style.display='none';return}
-    const n=v.length>=2?norm(v):'';const other=fa.checked?new Set(S.collections.filter(c=>c.employee_id!==e.id).map(c=>c.school_id)):null;const list=S.schools.filter(s=>s.status==='active'&&(!fc.value||s.city===fc.value)&&(!fd.value||s.district===fd.value)&&(!other||!(s.completed_at||other.has(s.id)||(Cloud.on&&Cloud.busy.has(s.id))))&&(!n||norm(s.moe).includes(n)||norm(s.ident).includes(n)||norm(s.name).includes(n))).slice(0,60);
+    const n=v.length>=2?norm(v):'';const other=fa.checked?new Set(S.collections.filter(c=>c.employee_id!==e.id).map(c=>c.school_id)):null;const list=S.schools.filter(s=>fieldOpen74(s)&&(!fc.value||s.city===fc.value)&&(!fd.value||s.district===fd.value)&&(!other||!(s.completed_at||other.has(s.id)||(Cloud.on&&Cloud.busy.has(s.id))))&&(!n||norm(s.moe).includes(n)||norm(s.ident).includes(n)||norm(s.name).includes(n))).slice(0,60);
     res.innerHTML=list.map((s,i)=>`<li data-i="${i}" class="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors border-b border-gray-50 last:border-0"><div class="font-bold text-gray-800">${esc(s.name)}</div><div class="text-xs text-gray-500">${t('Building Number')}: ${esc(s.moe)} | ${t('ID')}: ${esc(s.ident)}</div><div class="text-xs text-gray-400">${esc(s.city)} - ${esc(s.district)}</div></li>`).join('');
     res.style.display=list.length?'':'none';res.onclick=ev=>{const li=ev.target.closest('[data-i]');if(li)select(list[+li.dataset.i])}};
   q.addEventListener('input',()=>{clearTimeout(timer);hint.style.display=q.value.length>0&&q.value.length<2?'':'none';timer=setTimeout(search,300)});

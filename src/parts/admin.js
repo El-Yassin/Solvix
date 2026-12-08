@@ -46,11 +46,11 @@ function navTree(icon,label,open,items){return `<li class="nav-item ${open?'menu
 /* NV72 — the sidebar follows the project phases: 1 preparation, 2 survey and audit, 3 delivery, then the system.
    A group folds by clicking its header (folded keys in localStorage nv72_nav); the group of the open page always stays open. */
 /* NV73 — what waits in each phase (a red counter on the group header) and a green ✓ on a finished phase */
-function nav73(){const C=siteCfg(),sub=S.collections.filter(c=>c.submitted_at&&c.type_id);
-  const missing=S.schools.filter(s=>siteMissing(s,C).length).length,rp=reviewPending(),review=typeof rp==='number'?rp:999,labels=sub.filter(c=>!c.label_at&&c.label_check!=='fail').length,conflicts=Object.keys((window.Cloud&&Cloud.conflicts)||{}).length;
-  const act=S.schools.filter(s=>(s.status||'active')!=='inactive');
+function nav73(){const C=siteCfg(),sub=P74.coll().filter(c=>c.submitted_at&&c.type_id);
+  const SS=P74.sch(),missing=SS.filter(s=>siteMissing(s,C).length).length,rp=reviewPending(),review=typeof rp==='number'?rp:999,labels=sub.filter(c=>!c.label_at&&c.label_check!=='fail').length,conflicts=Object.keys((window.Cloud&&Cloud.conflicts)||{}).length;
+  const act=SS.filter(s=>(s.status||'active')!=='inactive');
   return {missing,review,labels,conflicts,
-    prep:{n:missing,tip:missing?nf(missing)+' مبنى ينقصه بيانات مطلوبة':'',done:!!(S.schools.length&&S.employees.length&&S.types.length&&!missing),doneTip:'التحضير مكتمل: المباني والمستخدمون ودليل الأصول جاهزة'},
+    prep:{n:missing,tip:missing?nf(missing)+' مبنى ينقصه بيانات مطلوبة':'',done:!!(SS.length&&S.employees.length&&S.types.length&&!missing),doneTip:'التحضير مكتمل: المباني والمستخدمون ودليل الأصول جاهزة'},
     work:{n:review+labels+conflicts,tip:[review&&nf(review)+' صورة بانتظار المراجعة',labels&&nf(labels)+' ملصق لم يتأكد لصقه',conflicts&&nf(conflicts)+' تعارض مزامنة'].filter(Boolean).join(' · '),done:!!(act.length&&act.every(s=>s.completed_at)&&!review&&!conflicts),doneTip:'الحصر والتدقيق مكتمل: كل المباني مكتملة ومراجعة'}}}
 const nav73B=(n,t)=>n?` <span class="badge rounded-pill text-bg-danger ms-1 nv73-b" title="${esc(t||'')}">${n>999?'999+':nf(n)}</span>`:'';
 function navGrp(key,no,label,active,items,meta){items=items.filter(Boolean);if(!items.length)return '';const tagged=items.map(h=>h.replace(/^<li class="nav-item/,`<li data-g="${key}" class="nav-item`));
@@ -72,6 +72,7 @@ function adminShell(active,title,content){
   <nav class="app-header navbar navbar-expand bg-body"><div class="container-fluid">
    <ul class="navbar-nav"><li class="nav-item"><a class="nav-link" data-nv-sidebar href="javascript:void 0" role="button"><i class="bi bi-list"></i></a></li><li class="nav-item d-none d-md-block"><a href="#admin" class="nav-link">لوحة التحكم</a></li>${Cloud.on?'<li class="nav-item"><a href="#admin/data" class="nav-link" data-nv-sync></a></li>':''}</ul>
    <form class="d-none d-sm-flex align-items-center ms-2" data-nv-tagq role="search"><div class="input-group input-group-sm" style="width:230px"><span class="input-group-text"><i class="bi bi-upc-scan"></i></span><input class="form-control" name="tag" autocapitalize="characters" placeholder="بحث برقم الأصل (Tag Number)" aria-label="بحث برقم الأصل"></div></form>
+   ${window.p74Switch?p74Switch():''}
    <ul class="navbar-nav ms-auto">
     ${typeof ai55On==='function'&&ai55On()?'<li class="nav-item"><a class="nav-link nv72-ai" href="javascript:void 0" data-ai55-open title="مساعدك الذكي"><span aria-hidden="true">🤖</span><span class="d-none d-lg-inline"> مساعدك الذكي</span></a></li>':''}
     ${notifBell()}
@@ -88,6 +89,7 @@ function adminShell(active,title,content){
     ${navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard'))}
     ${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
     ${navGrp('prep','1','التحضير للمشروع',active,[
+      navItem('#admin/projects','bi-kanban','المشاريع',A('projects')),
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
       navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users')),
       navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('label')||A('room-templates')||A('approval-path')),
@@ -264,13 +266,14 @@ function vSchoolForm(id){const isNew=!id;const s=isNew?{status:'active'}:get('sc
   const fields=[{k:'ident',l:F.ident.l,req:1},{k:'name',l:F.name.l,req:1}];
   for(const k of ['moe','site','district','city'])if(F[k].on)fields.push({k,l:F[k].l});
   fields.push({k:'status',l:'الحالة',req:1,type:'select',opts:[['active','نشطة'],['inactive','غير نشطة']]});
+  if(P74.all().length)fields.push({k:'project_id',l:'المشروع',type:'select',blank:'— بدون مشروع —',opts:P74.all().map(p=>[p.id,p.code+' — '+p.name+(p.status==='closed'?' (مغلق)':'')])});
   if(F.geo.on)fields.push({k:'geo',l:F.geo.l+' (خط العرض، خط الطول) — انسخها من خرائط Google، مثل: 26.3301, 43.9712'});
   for(const x of C.extra)fields.push({k:'x_'+x.k,l:x.l,req:x.req?1:0,type:x.t==='select'?'select':x.t==='number'||x.t==='date'?x.t:undefined,blank:x.t==='select'?'—':undefined,
     opts:x.t==='select'?[...new Set(siteOpts(x).concat(siteVal(s,x)?[siteVal(s,x)]:[]))].map(o=>[o,o]):undefined});
   if(F.description.on)fields.push({k:'description',l:F.description.l,type:'textarea'});
-  const rec=Object.assign({},s,{geo:s.lat!=null&&s.lat!==''?`${s.lat}, ${s.lng}`:''});for(const x of C.extra)rec['x_'+x.k]=siteVal(s,x);
+  const rec=Object.assign({},s,{geo:s.lat!=null&&s.lat!==''?`${s.lat}, ${s.lng}`:'',project_id:s.project_id||(isNew&&P74.cur()&&P74.cur()!=='none'?P74.cur():'')});for(const x of C.extra)rec['x_'+x.k]=siteVal(s,x);
   crudForm(isNew?'schools.create':'schools.edit',isNew?'إضافة مبنى':'تعديل مبنى',fields,rec,v=>{
-    if(S.schools.some(x=>x.ident===v.ident&&x!==s))return ['ident','هذا المعرّف مستخدم لمبنى آخر.'];
+    if(S.schools.some(x=>x.ident===v.ident&&x!==s))return ['ident','هذا المعرّف مستخدم لمبنى آخر.'];if('project_id' in v)v.project_id=v.project_id||null;
     if('geo' in v){const g=parseGeo(v.geo);delete v.geo;if(g===false)return ['geo','اكتب خط العرض ثم خط الطول مفصولين بفاصلة، مثل 26.3301, 43.9712'];v.lat=g?g[0]:null;v.lng=g?g[1]:null}
     const nx=Object.assign({},s.extra||{});for(const x of C.extra){const val=v['x_'+x.k];delete v['x_'+x.k];if(x.t==='number'&&val!==''&&isNaN(+val))return ['x_'+x.k,'اكتب رقماً.'];if(val==='')delete nx[x.k];else nx[x.k]=x.t==='number'?String(+val):val}v.extra=nx;
     Object.assign(s,v);if(isNew){Object.assign(s,{id:nextId('schools','s'),completed_at:null,completed_by:null,created_at:now()});S.schools.push(s)}reindex();save('schools');setAFlash(isNew?'تمت إضافة المبنى.':'تم تحديث المبنى.');go('#admin/schools')},'#admin/schools')}
@@ -785,11 +788,11 @@ const SCH_ST={completed:'مكتملة',in_progress:'قيد التنفيذ',not_s
 function vSchools(){const sst=schoolStats();const x48u=new Map();for(const c of S.collections){if(!c.type_id||!c.submitted_at)continue;const u=x48u.get(c.school_id)||{q:0,v:0};u.q+=num(c.quantity);u.v+=c.price!=null&&c.price!==''?num(c.quantity)*Number(c.price):0;x48u.set(c.school_id,u)}const lastEmp=new Map();for(const c of S.collections){const x=lastEmp.get(c.school_id);if(!x||(c.submitted_at||'')>(x.submitted_at||''))lastEmp.set(c.school_id,c)}
   const T=nvTable({key:'schools',title:'المباني',icon:'bi-building',empty:'لا توجد مباني بعد',emptyHint:'أضف مبنى أو استورد ملف Excel بالمباني.',minW:1000,sort:'name',actW:'140px',
     init:st=>{const s=qp().get('status');if(s&&SCH_ST[s])st.f.work=SCH_ST[s];else if(s==='active'||s==='inactive')st.f.status=s==='active'?'نشطة':'غير نشطة';const q=qp().get('search');if(q)st.f.q=q;if(qp().get('missing')==='1'){st.f.miss='ناقصة';st.hidden.delete('miss')}},
-    rows:()=>S.schools.map(s=>{const x=sst.get(s.id);const le=lastEmp.get(s.id);return {id:s.id,s,no:num(dispId(s.id))||0,moe:s.moe||'',ident:s.ident||'',name:s.name||'',city:s.city||'',district:s.district||'',site:s.site||'',...Object.fromEntries(siteCfg().extra.map(x=>['x_'+x.k,siteVal(s,x)])),miss:siteMissing(s),units:(x48u.get(s.id)||{}).q||0,value:(x48u.get(s.id)||{}).v||0,
+    rows:()=>P74.sch().map(s=>{const x=sst.get(s.id);const le=lastEmp.get(s.id);return {id:s.id,s,no:num(dispId(s.id))||0,moe:s.moe||'',ident:s.ident||'',name:s.name||'',proj:P74.name(s.project_id)||(P74.all().length?'(بدون مشروع)':''),city:s.city||'',district:s.district||'',site:s.site||'',...Object.fromEntries(siteCfg().extra.map(x=>['x_'+x.k,siteVal(s,x)])),miss:siteMissing(s),units:(x48u.get(s.id)||{}).q||0,value:(x48u.get(s.id)||{}).v||0,
       emp:s.completed_by?empName(s.completed_by):le?empName(le.employee_id):'',work:SCH_ST[schoolState(s,x)],status:s.status==='active'?'نشطة':'غير نشطة',recs:x?x.any:0,created:fmtYmd(s.created_at)}}),
     cols:siteTable([{k:'no',l:'#',w:'60px',cls:'text-muted small',hide:1},{k:'moe',l:'رقم المبنى',w:'95px'},{k:'ident',l:'المعرّف',w:'150px',cls:'small',html:r=>`<code class="text-primary">${esc(r.ident)}</code>`},
       {k:'name',l:'اسم المبنى',html:r=>{const rel=r.s.completed_by||(lastEmp.get(r.id)||{}).employee_id;return `<a class="fw-bold link-primary" href="${rel?`#admin/collections/view/${encodeURIComponent(rel)}/${encodeURIComponent(r.id)}`:`#admin/collections?school_id=${encodeURIComponent(r.id)}`}">${esc(r.name)}</a>`}},
-      {k:'city',l:'المحافظة',w:'95px',filter:'select',resets:['district']},{k:'district',l:'الحي / المكتب',w:'105px',filter:'select',dep:['city']},{k:'site',l:'الموقع',w:'120px',hide:1},{k:'emp',l:'مشرف الميدان',w:'120px',filter:'select'},
+      ...(P74.all().length?[{k:'proj',l:'المشروع',w:'140px',filter:'select'}]:[]),{k:'city',l:'المحافظة',w:'95px',filter:'select',resets:['district']},{k:'district',l:'الحي / المكتب',w:'105px',filter:'select',dep:['city']},{k:'site',l:'الموقع',w:'120px',hide:1},{k:'emp',l:'مشرف الميدان',w:'120px',filter:'select'},
       {k:'work',l:'حالة الجرد',w:'96px',filter:'select',html:r=>`<span class="badge rounded-pill ${r.work==='مكتملة'?'bg-success-subtle text-success border border-success-subtle':r.work==='قيد التنفيذ'?'bg-info-subtle text-info border border-info-subtle':'bg-secondary-subtle text-secondary border border-secondary-subtle'}">${r.work}</span>`},
       {k:'status',l:'الحالة',w:'82px',filter:'select'},{k:'recs',l:'السجلات',w:'72px',filter:false,cls:'text-center',html:r=>r.recs?`<span class="badge bg-info-subtle text-info border border-info-subtle">${r.recs}</span>`:'<span class="text-muted">—</span>'},{k:'created',l:'تاريخ الإضافة',w:'100px',cls:'small text-muted',hide:1}]),
     actions:r=>`${iconBtn('#admin/collections/building/'+encodeURIComponent(r.id),'bi-building-check text-primary','فحص جميع أصول المبنى')} ${iconBtn('#admin/schools/'+encodeURIComponent(r.id)+'/edit','bi-pencil text-warning','تعديل')} <button type="button" class="btn btn-icon btn-sm btn-light border shadow-sm rounded-circle" data-delschool="${esc(r.id)}" title="حذف"><i class="bi bi-trash text-danger"></i></button>`,
@@ -799,6 +802,7 @@ function vSchools(){const sst=schoolStats();const x48u=new Map();for(const c of 
     onImport:()=>importSchoolsFile(()=>vSchools()),
     bulk:[{id:'complete',label:'<i class="bi bi-check-circle"></i> اعتماد كمكتملة',cls:'btn-success',run:async ids=>{if(!confirm(`اعتماد ${ids.length} مبنى كمكتملة؟`))return;for(const id of ids){const s=get('schools',id);if(s)Object.assign(s,{completed_at:s.completed_at||now(),status:'inactive'})}save('schools');setAFlash('تم اعتماد المباني المحددة كمكتملة.');vSchools()}},
       ...(siteCfg().extra.length&&can('edit')?[{id:'fill',label:'<i class="bi bi-input-cursor-text"></i> تعبئة حقل',cls:'btn-outline-primary',run:async ids=>siteFill(ids)}]:[]),
+      ...(P74.all().length&&can('edit')?[{id:'proj',label:'<i class="bi bi-kanban"></i> نقل إلى مشروع',cls:'btn-outline-primary',run:async ids=>{if(await p74Move(ids))vSchools()}}]:[]),
       {id:'full',label:'<i class="bi bi-images"></i> Excel كامل بالصور',cls:'btn-outline-success',run:async ids=>{const set=new Set(ids);exportFull(S.collections.filter(c=>set.has(c.school_id)),'schools-full-'+stampDash())}},
       {id:'reassign',label:'<i class="bi bi-person-gear"></i> نقل لمشرف آخر',cls:'btn-primary',run:async ids=>{NVT.schools.reIds=ids;bootstrap.Modal.getOrCreateInstance($('#reassignModal')).show()}},
       {id:'delwork',label:'<i class="bi bi-eraser"></i> حذف أعمال الجرد',cls:'btn-outline-danger',run:async ids=>{const set=new Set(ids);const n=S.collections.filter(c=>set.has(c.school_id)).length;if(!n)return alert('لا توجد أعمال جرد في المباني المحددة.');if(!confirm(`حذف ${n} سجل جرد من ${ids.length} مبنى؟ تبقى المباني نفسها.`))return;if(!await removeCollections(S.collections.filter(c=>set.has(c.school_id))))return;setAFlash('تم حذف أعمال المباني المحددة.');vSchools()}},
@@ -934,7 +938,7 @@ const sar=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});
 const isWeak=id=>/ضعيف|صيانة|تالف|سيئ|عطل/.test((get('conditions',id)||{}).ar||'');
 function vDashboard(){
   const F=DASH,since=F.days?Date.now()-F.days*864e5:0;
-  const schools=S.schools.filter(s=>!F.city||s.city===F.city);const schSet=new Set(schools.map(s=>s.id));
+  const schools=P74.sch().filter(s=>!F.city||s.city===F.city);const schSet=new Set(schools.map(s=>s.id));
   const coll=S.collections.filter(c=>schSet.has(c.school_id)&&(!F.emp||c.employee_id===F.emp));
   const st=new Map();for(const c of coll){let x=st.get(c.school_id);if(!x){x={any:0};st.set(c.school_id,x)}x.any++}
   const scope=F.emp?schools.filter(s=>st.has(s.id)||s.completed_by===F.emp):schools;
@@ -1089,7 +1093,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closes
 /* NV26 — «مراجعة الصور»: the management approves each asset's two on-site photos or returns the asset to its field supervisor with a note.
    review_status null = waiting, 'ok' = approved, 'returned' = sent back (the server lets only the management set it; a supervisor's edit clears it). */
 PAGE_META.review=['bi-images','اعتماد صور الأصول أو إرجاعها لمشرف الميدان مع ملاحظة'];
-const reviewable=()=>S.collections.filter(c=>c.submitted_at&&c.type_id);
+const reviewable=()=>P74.coll().filter(c=>c.submitted_at&&c.type_id);
 function reviewPending(){let n=0;for(const c of S.collections)if(c.submitted_at&&c.type_id&&!c.review_status)n++;return n>999?'999+':n}
 function parseGeo(v){v=String(v||'').trim();if(!v)return null;const m=v.match(/(-?\d{1,2}(?:\.\d+)?)\s*[,،\s]\s*(-?\d{1,3}(?:\.\d+)?)/);if(!m)return false;const a=+m[1],b=+m[2];
   if(!(a>=-90&&a<=90&&b>=-180&&b<=180))return false;return [Math.round(a*1e7)/1e7,Math.round(b*1e7)/1e7]}
@@ -1175,7 +1179,7 @@ async function vSystem(){if(!isSys())return go(can('settings')?'#admin/settings'
     <div class="col-md-2"><label class="form-label small fw-bold" for="s_end">تاريخ الانتهاء</label><input type="date" class="form-control" id="s_end" value="${dIn(sub.ends_at)}"></div>
     <div class="col-md-2"><label class="form-label small fw-bold" for="s_grace">أيام السماح</label><input type="number" min="0" max="90" class="form-control" id="s_grace" value="${sub.grace_days??7}"></div>
     <div class="col-12"><h6 class="fw-bold mt-2 mb-0"><i class="bi bi-sliders me-1"></i>الحدود <small class="text-muted fw-normal">(اتركها فارغة = بلا حد؛ لا تنطبق على Admin)</small></h6></div>
-    ${lim('schools','عدد المباني',U.schools||0)}${lim('field','مشرفو الميدان',U.field||0)}${lim('staff','حسابات الإدارة',U.staff||0)}${lim('assets','عدد الأصول',U.assets||0)}
+    ${lim('schools','عدد المباني',U.schools||0)}${lim('field','مشرفو الميدان',U.field||0)}${lim('staff','حسابات الإدارة',U.staff||0)}${lim('assets','عدد الأصول',U.assets||0)}${lim('projects','عدد المشاريع المفتوحة',U.projects||0)}
     <div class="col-12"><label class="form-label small fw-bold" for="s_notes">ملاحظات</label><textarea class="form-control" id="s_notes" rows="2">${esc(sub.notes||'')}</textarea></div>
     <div class="col-12 d-flex gap-2"><button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>حفظ الاشتراك والحدود</button><button type="button" class="btn btn-outline-danger ms-auto" id="subEnd"><i class="bi bi-lock me-1"></i>إنهاء الاشتراك الآن (قراءة فقط)</button></div>
     <div class="col-12 small text-muted">عند الانتهاء: بعد تاريخ الانتهاء + أيام السماح يصبح النظام للقراءة فقط لكل المستخدمين ومشرفي الميدان (العرض والتصدير متاحان، ولا يُحذف شيء). أنت (Admin) غير مقيّد.</div></form></div></div>
@@ -1195,7 +1199,7 @@ async function vSystem(){if(!isSys())return go(can('settings')?'#admin/settings'
   const day=v=>v?new Date(v+'T23:59:59').toISOString():'';
   $('#subF').onsubmit=e=>{e.preventDefault();const s=$('#s_start').value,en=$('#s_end').value;if(s&&en&&en<s)return alert('تاريخ الانتهاء قبل تاريخ البداية.');
     const p={customer:$('#s_customer').value.trim(),plan:$('#s_plan').value,starts_at:s?new Date(s+'T00:00:00').toISOString():'',ends_at:day(en),grace_days:Math.max(0,Math.min(90,+$('#s_grace').value||0))};
-    for(const k of ['schools','field','staff','assets']){const v=$('#s_'+k).value.trim();p['max_'+k]=v===''?'':String(Math.max(0,Math.round(+v)))}p.notes=$('#s_notes').value;save(p,'edit','تم حفظ الاشتراك والحدود.')};
+    for(const k of ['schools','field','staff','assets','projects']){const el=$('#s_'+k);if(!el)continue;const v=el.value.trim();p['max_'+k]=v===''?'':String(Math.max(0,Math.round(+v)))}p.notes=$('#s_notes').value;save(p,'edit','تم حفظ الاشتراك والحدود.')};
   $$('[data-ext]').forEach(b=>b.onclick=()=>{const m=+b.dataset.ext;const base=new Date(Math.max(Date.now(),end||0));base.setMonth(base.getMonth()+m);
     if(!confirm(`تمديد الاشتراك ${b.textContent.trim()} حتى ${fmt(base)}؟`))return;save({ends_at:base.toISOString(),...(sub.starts_at?{}:{starts_at:new Date().toISOString()})},`renew +${m}m`,`تم التمديد حتى ${fmt(base)}.`)});
   $('#subEnd').onclick=()=>{if(prompt('سيصبح النظام للقراءة فقط فوراً لكل المستخدمين (بدون فترة سماح). اكتب «إنهاء» للتأكيد:')!=='إنهاء')return;save({ends_at:new Date(Date.now()-6e4).toISOString(),grace_days:0},'end','تم إنهاء الاشتراك — النظام للقراءة فقط.')};
@@ -1216,7 +1220,7 @@ async function vSystem(){if(!isSys())return go(can('settings')?'#admin/settings'
 /* NV29 — «الاشتراك والاستخدام» for the management (usage against the plan's limits, «طلب تجديد»), the daily reminder trigger,
    the limit check before an import, and Arabic messages for the database's limit errors. */
 PAGE_META.subscription=['bi-patch-check','حالة الاشتراك واستخدامك مقابل حدود الباقة'];
-const LIM_L={schools:'المباني',field:'مشرفو الميدان',staff:'حسابات الإدارة',assets:'الأصول'};
+const LIM_L={schools:'المباني',field:'مشرفو الميدان',staff:'حسابات الإدارة',assets:'الأصول',projects:'المشاريع المفتوحة'};
 async function subGet(){const c=await Cloud.sb();return Cloud.chk(await c.rpc('nv_sub_get'))}
 async function renewRequest(){const note=prompt('طلب تجديد الاشتراك — يُرسل إلى مزوّد الخدمة. اكتب ملاحظة إن أردت (المدة المطلوبة، زيادة الحدود…):','');if(note==null)return;
   try{const c=await Cloud.sb();const {data,error}=await c.functions.invoke('solvix-mail',{body:{kind:'renew_request',note}});if(error)throw error;if(data&&data.error)throw new Error(data.error);toast('تم إرسال طلب التجديد. سيتواصل معك مزوّد الخدمة.',5000)}
@@ -1240,7 +1244,7 @@ async function vSubscription(){if(!Cloud.on)return go('#admin');if(isSys())retur
   const U=s.usage||{};const card=k=>{const used=+(U[k]||0),max=s['max_'+k];const pc=max?Math.min(100,Math.round(used/max*100)):0,tone=!max?'#2a78d6':pc>=100?'#d03b3b':pc>=85?'#eda100':'#0ca30c';
     return `<div class="col-md-6 col-xl-3"><div class="nvk card h-100" data-kpi="use-${k}" data-val="${used}"><div class="card-body"><div class="nvk-l mb-1">${LIM_L[k]}</div><div class="nvk-v">${nf(used)}${max?` <span class="fs-6 text-muted fw-normal">من ${nf(max)}</span>`:''}</div>
      ${max?`<div class="nvk-bar"><i style="width:${pc}%;background:${tone}"></i></div><div class="nvk-s mt-1">${pc>=100?'<span class="down">بلغت الحد — لا يمكن الإضافة</span>':pc>=85?`<span class="down">قريب من الحد (${pc}%) — المتبقي ${nf(max-used)}</span>`:`المتبقي ${nf(max-used)} (${100-pc}%)`}</div>`:'<div class="nvk-s mt-2">بلا حد في باقتك</div>'}</div></div></div>`};
-  const near=['schools','field','staff','assets'].filter(k=>s['max_'+k]&&(+(U[k]||0))/s['max_'+k]>=.85);
+  const near=['schools','field','staff','assets','projects'].filter(k=>s['max_'+k]&&(+(U[k]||0))/s['max_'+k]>=.85);
   $('#subBox').innerHTML=`<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-4 align-items-center">
     <div><div class="small text-muted">الجهة</div><div class="fw-bold fs-5">${esc(s.customer||'—')}</div></div>
     <div><div class="small text-muted">الباقة</div><div class="fw-bold fs-5">${esc(PLAN_L[s.plan]||s.plan||'—')}</div></div>
@@ -1248,7 +1252,7 @@ async function vSubscription(){if(!Cloud.on)return go('#admin');if(isSys())retur
     <span class="badge text-bg-${st[0]} fs-6" data-sub-state>${st[1]}</span>
     <button type="button" class="btn btn-primary ms-auto" data-renew><i class="bi bi-send me-1"></i>طلب تجديد / زيادة الحدود</button></div></div>
    ${near.length?`<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>اقتربت من حد: ${near.map(k=>LIM_L[k]).join('، ')}. اطلب ترقية الباقة قبل أن تتوقف الإضافة.</div>`:''}
-   <div class="row g-3">${['schools','field','staff','assets'].map(card).join('')}</div>
+   <div class="row g-3">${['schools','field','staff','assets','projects'].map(card).join('')}</div>
    <p class="small text-muted mt-3 mb-0">بعد تاريخ الانتهاء وفترة السماح (${esc(s.grace_days)} أيام) يصبح النظام للقراءة فقط: يبقى العرض والتصدير، ولا يُحذف أي شيء، ويعود كل شيء فور التجديد. تصلك رسالة تذكير بالبريد قبل الانتهاء بأربعة عشر يوماً، ثم بسبعة أيام، ثم بيوم واحد.</p>`}
 </script>
 <script id="nv-nv30">
@@ -1314,7 +1318,7 @@ function vDashboard(){
   /* NV47: the customer's own select fields filter the dashboard too */
   const SC=siteCfg(),XS=SC.extra.filter(x=>x.t==='select');F.x=F.x||{};for(const k in F.x)if(!XS.some(x=>x.k===k))delete F.x[k];
   if(G.loc&&G.loc.startsWith('x:')&&!SC.extra.some(x=>'x:'+x.k===G.loc))G.loc='city';
-  const schools=S.schools.filter(s=>(!F.city||s.city===F.city)&&Object.entries(F.x).every(([k,v])=>!v||siteVal(s,{k})===v));const schSet=new Set(schools.map(s=>s.id));
+  const schools=P74.sch().filter(s=>(!F.city||s.city===F.city)&&Object.entries(F.x).every(([k,v])=>!v||siteVal(s,{k})===v));const schSet=new Set(schools.map(s=>s.id));
   const coll=S.collections.filter(c=>schSet.has(c.school_id)&&(!F.emp||c.employee_id===F.emp));
   const st=new Map();for(const c of coll){let x=st.get(c.school_id);if(!x){x={any:0};st.set(c.school_id,x)}x.any++}
   const scope=F.emp?schools.filter(s=>st.has(s.id)||s.completed_by===F.emp):schools;

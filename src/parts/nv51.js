@@ -123,7 +123,7 @@ const day51=iso=>{if(!iso)return '';const d=new Date(iso);return d.getFullYear()
 const pctBar51=(p,col)=>`<span class="p51-bar"><i style="width:${Math.max(0,Math.min(100,p))}%;background:${col||(p>=100?'#16a34a':p>=60?'#2563eb':'#f59e0b')}"></i></span>`;
 function prodRows51(){const T=opsCfg().target,F=P51;const m=new Map(),get2=(d,e)=>{const k=d+'|'+e;let r=m.get(k);if(!r){r={day:d,emp:e,assets:0,units:0,labels:0,photos:0,rooms:new Set(),missing:0,exc:0,mp:0,ms:0,ml:0};m.set(k,r)}return r};
   const inR=d=>d&&(!F.from||d>=F.from)&&(!F.to||d<=F.to);
-  for(const c of S.collections){if(F.emp&&c.employee_id!==F.emp)continue;if(F.school&&c.school_id!==F.school)continue;
+  for(const c of P74.coll()){if(F.emp&&c.employee_id!==F.emp)continue;if(F.school&&c.school_id!==F.school)continue;
     const d=day51(c.submitted_at);if(c.type_id&&c.submitted_at&&inR(d)){const r=get2(d,c.employee_id);r.assets++;r.units+=num(c.quantity);r.rooms.add(RD.key(c));
       r.photos+=[c.asset_image,c.asset_image2,c.exc_photo].filter(Boolean).length+(Array.isArray(c.extra_images)?c.extra_images.filter(Boolean).length:0);if(hasExc(c))r.exc++;
       const mp=c.exc_kind==='access'?!c.exc_photo:!c.asset_image,ms=NV36.serialMissing(c.serial),ml=!lbl51(c);if(mp)r.mp++;if(ms)r.ms++;if(ml)r.ml++;if(mp||ms||ml)r.missing++}
@@ -133,7 +133,7 @@ function prodRows51(){const T=opsCfg().target,F=P51;const m=new Map(),get2=(d,e)
 async function vProd51(){if(Cloud.on&&!can('view'))return go('#admin');const F=P51,q=qp();if(q.get('tab'))F.tab=q.get('tab')==='rooms'?'rooms':'daily';
   if(!F.from&&!F.to){const t=new Date();F.to=day51(t.toISOString());F.from=day51(new Date(t.getTime()-13*864e5).toISOString())}
   const emps=S.employees.filter(e=>!e.archived||S.collections.some(c=>c.employee_id===e.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
-  const schools=S.schools.filter(s=>S.collections.some(c=>c.school_id===s.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+  const schools=P74.sch().filter(s=>S.collections.some(c=>c.school_id===s.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
   const tabs=`<div class="p51-tabs" role="tablist"><a href="#admin/production?tab=daily" class="${F.tab==='daily'?'on':''}" role="tab" aria-selected="${F.tab==='daily'}">📈 الإنتاج اليومي</a><a href="#admin/production?tab=rooms" class="${F.tab==='rooms'?'on':''}" role="tab" aria-selected="${F.tab==='rooms'}">🚪 اكتمال الغرف</a></div>`;
   const selE=`<select class="form-select form-select-sm" style="width:auto" id="p51Emp" aria-label="مشرف الميدان"><option value="">كل مشرفي الميدان</option>${emps.map(e=>`<option value="${esc(e.id)}" ${F.emp===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select>`;
   const selS=`<select class="form-select form-select-sm" style="width:auto" id="p51Sch" aria-label="المبنى"><option value="">كل المباني</option>${schools.map(s=>`<option value="${esc(s.id)}" ${F.school===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`;
@@ -157,10 +157,10 @@ async function vProd51(){if(Cloud.on&&!can('view'))return go('#admin');const F=P
   $('#p51X').onclick=()=>writeXlsx([['الإنتاج اليومي',[['اليوم','مشرف الميدان','الأصول','الهدف','النسبة %','الوحدات','الملصقات','الصور','الغرف','النواقص','نقص الصورة','نقص التسلسلي','نقص الملصق','الاستثناءات'],...rows.map(r=>[r.day,empName(r.emp),r.assets,T,r.pct,r.units,r.labels,r.photos,r.rooms,r.missing,r.mp,r.ms,r.ml,r.exc])]],
     ['ملخص المشرفين',[['مشرف الميدان','أيام العمل','الأصول','المتوسط اليومي','أفضل يوم','أيام حققت الهدف','الملصقات','النواقص','الاستثناءات'],...pers.map(p=>[empName(p.emp),p.days,p.assets,Math.round(p.assets/p.days),p.best,p.hit,p.labels,p.missing,p.exc])]]],'solvix-production-'+stamp()+'.xlsx')}
 async function vRooms51(tabs,selE,selS){const F=P51;if(Cloud.on&&!RD._busy){RD._busy=1;RD.pull().then(ch=>{RD._busy=0;if(ch&&location.hash.startsWith('#admin/production')&&P51.tab==='rooms')vProd51()})}
-  let rs=rooms51(S.collections.filter(c=>(!F.school||c.school_id===F.school)&&(!F.emp||c.employee_id===F.emp)));const zones=[...new Set(rs.map(r=>r.zone).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  let rs=rooms51(P74.coll().filter(c=>(!F.school||c.school_id===F.school)&&(!F.emp||c.employee_id===F.emp)));const zones=[...new Set(rs.map(r=>r.zone).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   if(F.zone)rs=rs.filter(r=>r.zone===F.zone);const all=rs.length,done=rs.filter(r=>r.done).length;if(F.st)rs=rs.filter(r=>F.st==='done'?r.done:F.st==='full'?!r.done&&r.pct===100:!r.done);
   rs.sort((a,b)=>String((get('schools',a.school_id)||{}).name||'').localeCompare(String((get('schools',b.school_id)||{}).name||''),'ar')||String(a.zone).localeCompare(String(b.zone),'ar')||String(a.floor).localeCompare(String(b.floor),'ar',{numeric:true})||String(a.room_number).localeCompare(String(b.room_number),'ar',{numeric:true}));
-  const avg=all?Math.round(rooms51(S.collections.filter(c=>(!F.school||c.school_id===F.school)&&(!F.emp||c.employee_id===F.emp))).filter(r=>!F.zone||r.zone===F.zone).reduce((a,r)=>a+r.pct,0)/all):0;const edit=can('edit')&&!(Cloud.on&&RD.old);
+  const avg=all?Math.round(rooms51(P74.coll().filter(c=>(!F.school||c.school_id===F.school)&&(!F.emp||c.employee_id===F.emp))).filter(r=>!F.zone||r.zone===F.zone).reduce((a,r)=>a+r.pct,0)/all):0;const edit=can('edit')&&!(Cloud.on&&RD.old);
   const st=r=>r.closed?'<span class="badge text-bg-secondary">🔒 غرفة مغلقة</span>':r.mark?`<span class="badge text-bg-success">✅ مكتملة</span><small class="d-block text-muted">${esc(ymdhms(r.mark.done_at))}${r.mark.done_by?' · '+esc(String(r.mark.done_by).startsWith('emp:')?empName(String(r.mark.done_by).slice(4)):r.mark.done_by):''}</small>`:r.pct===100?'<span class="badge text-bg-info">جاهزة للتعليم</span>':'<span class="badge text-bg-warning">⏳ جارية</span>';
   adminShell('production','الإنتاج اليومي والغرف',`<div class="p51">${tabs}<div class="card"><div class="card-body">
    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">${selS}${selE}${zones.length?`<select class="form-select form-select-sm" style="width:auto" id="p51Zone" aria-label="${esc(opsCfg().zone.l)}"><option value="">كل ${esc(opsCfg().zone.l)}</option>${zones.map(z=>`<option ${F.zone===z?'selected':''}>${esc(z)}</option>`).join('')}</select>`:''}
@@ -178,7 +178,7 @@ async function vRooms51(tabs,selE,selS){const F=P51;if(Cloud.on&&!RD._busy){RD._
 /* ---- admin: «سجل الاستثناءات» (#admin/exceptions) */
 const X51={k:'',emp:'',school:''};
 function vExc51(){if(Cloud.on&&!can('view'))return go('#admin');const F=X51,q=qp();if(q.has('k'))F.k=q.get('k');if(q.has('emp'))F.emp=q.get('emp');
-  const base=S.collections.filter(c=>c.type_id&&c.submitted_at&&hasExc(c));
+  const base=P74.coll().filter(c=>c.type_id&&c.submitted_at&&hasExc(c));
   const list=base.filter(c=>(!F.k||(F.k==='access'?c.exc_kind==='access':c.label_check==='fail'))&&(!F.emp||c.employee_id===F.emp)&&(!F.school||c.school_id===F.school)).sort((a,b)=>((b.label_check==='fail'&&b.label_at)||b.submitted_at||'')<((a.label_check==='fail'&&a.label_at)||a.submitted_at||'')?-1:1);
   const na=base.filter(c=>c.exc_kind==='access').length,nl=base.filter(c=>c.label_check==='fail').length;
   const emps=[...new Set(base.map(c=>c.employee_id))].map(id=>get('employees',id)).filter(Boolean),schools=[...new Set(base.map(c=>c.school_id))].map(id=>get('schools',id)).filter(Boolean);

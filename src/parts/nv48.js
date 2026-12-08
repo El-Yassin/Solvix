@@ -21,7 +21,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-xl-lang]')
 PAGE_META.map=['bi-geo-alt','مواقع المباني على الخريطة بحالة الجرد — اضغط المبنى لفتح بياناته'];
 const MAP48={st:'',city:'',x:{}};
 function map48Points(){const C=siteCfg(),sst=schoolStats(),F=MAP48;const out=[],none=[];
-  for(const s of S.schools){if(F.city&&s.city!==F.city)continue;if(Object.entries(F.x).some(([k,v])=>v&&siteVal(s,{k})!==v))continue;
+  for(const s of P74.sch()){if(F.city&&s.city!==F.city)continue;if(Object.entries(F.x).some(([k,v])=>v&&siteVal(s,{k})!==v))continue;
     const k=schoolState(s,sst.get(s.id));if(F.st&&k!==F.st)continue;const ref=schoolRef(s.id);if(!ref){none.push(s);continue}
     out.push({s,k,p:ref.p,approx:ref.src!=='school',recs:(sst.get(s.id)||{}).any||0})}
   return {C,out,none}}

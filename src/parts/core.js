@@ -1,7 +1,7 @@
 <script id="nv-core">
 /* Solvix (formerly Novaro) asset collection — single-file app. Data lives on this device (IndexedDB). */
 'use strict';
-const NV={version:'NV73',date:'2026-12-07'};
+const NV={version:'NV74',date:'2026-12-08'};
 const FLOORS=['الأرضي','الأول','الثاني','الثالث','الرابع','الملعب','المقصف'];
 const ROOM_NUMBERS=Array.from({length:20},(_,i)=>String(i+1));
 const TABLES=['schools','employees','categories','types','conditions','rooms','collections','log','settings','approval_paths','approvals','trash'];
@@ -264,4 +264,26 @@ function can(p){if(!window.Cloud||!Cloud.on)return true;if(Cloud.sys)return true
 /* subscription status for the banners: null when no end date */
 function subInfo(){const s=window.Cloud&&Cloud.on&&Cloud.sub;if(!s||!s.ends_at)return null;const end=new Date(s.ends_at).getTime(),g=(+s.grace_days||0)*864e5,now=Date.now();
   return {end,days:Math.ceil((end-now)/864e5),graceEnd:end+g,ok:s.ok!==false,state:s.ok===false?'over':now>=end?'grace':(end-now)<=14*864e5?'soon':'ok'}}
+
+/* NV74 — projects inside the client's database. P74.all() = the projects (cloud: nv_projects, cached; offline: S.settings.projects74);
+   the chosen project (per project database and account, localStorage) narrows the buildings and assets the admin pages read:
+   P74.sch() / P74.coll(list). '' = all projects, 'none' = buildings without a project. */
+const P74={old:false,_loading:null,
+  key(){return 'nv74_cur_'+(window.Cloud&&Cloud.on?Cloud.scope()+'_'+((Cloud.user&&Cloud.user.id)||''):'local')},
+  all(){if(window.Cloud&&Cloud.on){if(S.projects===undefined&&!this._loading)this.load();return S.projects||[]}return (S.settings&&S.settings.projects74)||[]},
+  get(id){return this.all().find(p=>p.id===id)||null},
+  cur(){const v=lsGet(this.key(),'');return v==='none'||this.get(v)?v:''},
+  set(v){lsSet(this.key(),v||'')},
+  inP(s,c){return c==='none'?!s.project_id:s.project_id===c},
+  ids(){const c=this.cur();if(!c)return null;return new Set(S.schools.filter(s=>this.inP(s,c)).map(s=>s.id))},
+  sch(){const c=this.cur();return c?S.schools.filter(s=>this.inP(s,c)):S.schools},
+  coll(L){L=L||S.collections;const I=this.ids();return I?L.filter(c=>I.has(c.school_id)):L},
+  name(id){const p=this.get(id);return p?p.code+' — '+p.name:''},
+  async load(){if(!(window.Cloud&&Cloud.on))return;if(this._loading)return this._loading;
+    this._loading=(async()=>{if(S.projects===undefined){const c=await IDB.get('kv','nv74_projects').catch(()=>null);if(c&&S.projects===undefined)S.projects=c}
+      try{const rows=await Cloud.fetchAll('nv_projects',r=>r.order('code'));S.projects=rows;this.old=false;await IDB.put('kv','nv74_projects',rows).catch(()=>{})}
+      catch(e){if(/nv_projects|schema cache|does not exist|relation/i.test(e.message||'')){this.old=true;S.projects=[]}else if(S.projects===undefined)S.projects=[]}})();
+    try{await this._loading}finally{this._loading=null}}};
+/* field app: a building is offered when it is active and its project is not paused / closed */
+function fieldOpen74(s){if(s.status!=='active')return false;if(!s.project_id)return true;const p=P74.get(s.project_id);return !p||p.status==='active'}
 </script>

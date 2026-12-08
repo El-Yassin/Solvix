@@ -52,7 +52,7 @@ const r68Match=(v,f)=>!f||(f===R68_NONE?v==='':v===f);
 /* the buildings and assets the filters select */
 function r68Scope(){const sst=schoolStats(),byS=new Map();for(const c of S.collections){let l=byS.get(c.school_id);if(!l){l=[];byS.set(c.school_id,l)}l.push(c)}
   const FL=r68Fields(),q=norm(R68.q);
-  const L=S.schools.filter(s=>{for(const f of FL){const want=f.k.startsWith('x:')?R68.x[f.x.k]:R68[f.k];if(want&&!r68Match(f.v(s),want))return false}
+  const L=P74.sch().filter(s=>{for(const f of FL){const want=f.k.startsWith('x:')?R68.x[f.x.k]:R68[f.k];if(want&&!r68Match(f.v(s),want))return false}
     if(R68.st&&schoolState(s,sst.get(s.id))!==R68.st)return false;if(R68.act&&(s.status||'active')!==R68.act)return false;
     if(R68.emp&&!(byS.get(s.id)||[]).some(c=>c.employee_id===R68.emp))return false;
     if(q&&!norm([s.name,s.ident,s.moe].join(' ')).includes(q))return false;return true}).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));
@@ -67,7 +67,7 @@ function r68Bld(s,sc){const all=(sc.byS.get(s.id)||[]).filter(c=>!R68.emp||c.emp
 const r68Pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
 const r68Date=iso=>iso?fmtYmd(iso):'';
 /* the filter text written at the top of every report */
-function r68ScopeText(sc){const t=[];for(const f of sc.FL){const w=f.k.startsWith('x:')?R68.x[f.x.k]:R68[f.k];if(w)t.push(f.l+': '+(w===R68_NONE?'(بدون)':w))}
+function r68ScopeText(sc){const t=[];const pc=P74.cur();if(pc)t.push('المشروع: '+(pc==='none'?'بدون مشروع':P74.name(pc)));for(const f of sc.FL){const w=f.k.startsWith('x:')?R68.x[f.x.k]:R68[f.k];if(w)t.push(f.l+': '+(w===R68_NONE?'(بدون)':w))}
   if(R68.st)t.push('حالة الجرد: '+SCH_ST[R68.st]);if(R68.act)t.push('حالة المبنى: '+(R68.act==='active'?'نشطة':'غير نشطة'));if(R68.emp)t.push('مشرف الميدان: '+empName(R68.emp));if(R68.q)t.push('بحث: '+R68.q);
   return t.length?t.join(' · '):'كل المباني المسجلة'}
 
@@ -160,7 +160,7 @@ function vReports68(){if(Cloud.on&&!can('view'))return go('#admin');const FL=r68
      ${sel('r68-act','حالة المبنى',`<option value="">الكل</option><option value="active" ${R68.act==='active'?'selected':''}>نشطة</option><option value="inactive" ${R68.act==='inactive'?'selected':''}>غير نشطة</option>`)}
      ${sel('r68-emp','مشرف الميدان',`<option value="">الكل</option>${emps.map(([id,n])=>`<option value="${esc(id)}" ${R68.emp===id?'selected':''}>${esc(n)}</option>`).join('')}`)}
      <div class="col-12 col-md-4 col-xl-2"><label for="r68-q">بحث بالاسم أو الرقم</label><input class="form-control form-control-sm" id="r68-q" value="${esc(R68.q)}" placeholder="اسم المبنى، المعرّف، الرقم"></div></div>
-    <div class="r68-cnt" data-kpi="r68scope" data-val="${sc0.L.length},${sc0.sub.length}"><span>النطاق: <b>${nf(sc0.L.length)}</b> مبنى من ${nf(S.schools.length)}</span><span>أصول مرسلة: <b>${nf(sc0.sub.length)}</b></span><span class="text-secondary">${esc(r68ScopeText(sc0))}</span></div></div>
+    <div class="r68-cnt" data-kpi="r68scope" data-val="${sc0.L.length},${sc0.sub.length}"><span>النطاق: <b>${nf(sc0.L.length)}</b> مبنى من ${nf(P74.sch().length)}</span><span>أصول مرسلة: <b>${nf(sc0.sub.length)}</b></span><span class="text-secondary">${esc(r68ScopeText(sc0))}</span></div></div>
    <div class="r68-grid">
     <div class="r68-card big" id="r68Bld"><h3><i class="bi bi-building"></i>تقرير مبنى معيّن — بكامل الصور و QR</h3><p>اختر مبنى من النطاق: التقرير الشامل يضم كل أصل ببياناته وصورته ولوحة البيانات و QR الملصق كما يُطبع وصورة الملصق بعد اللصق.</p>
      <div class="row g-2 align-items-end"><div class="col-12 col-md-6"><label class="small text-secondary" for="r68-b">المبنى (${nf(sc0.L.length)})</label><select class="form-select form-select-sm" id="r68-b"><option value="">— اختر المبنى —</option>${bOpts}</select></div>
