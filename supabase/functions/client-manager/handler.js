@@ -20,7 +20,7 @@ Deno.serve(async req=>{
   central=adminClient(url,service);
   const cron=!!Deno.env.get('CRON_SECRET')&&req.headers.get('x-cron-secret')===Deno.env.get('CRON_SECRET');
   let actor=null,actorEmail=null;
-  if(cron){if(body.action!=='reminders')return json({error:'not allowed'},403)}
+  if(cron){if(!['reminders','usage'].includes(body.action))return json({error:'not allowed'},403)}
   else{
    const sb=createClient(url,Deno.env.get('SUPABASE_ANON_KEY'),{global:{headers:{Authorization:req.headers.get('Authorization')||''}},auth:{persistSession:false}});
    const user=checked(await sb.auth.getUser());if(!user?.user)return json({error:'not allowed'},403);
@@ -42,7 +42,19 @@ Deno.serve(async req=>{
     await audit('WELCOME_SENT',c.id,{to:c.email,cc:c.cc});return {sent:true};
    }catch(e){checked(await central.from('nv_clients').update({mail_status:'error',last_error:clean(e)}).eq('id',c.id));return {sent:false,error:clean(e)}}
   };
-  const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,updated_at:new Date().toISOString(),updated_by:'provider'});
+  const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,max_projects:c.max_projects??null,modules:c.modules??null,updated_at:new Date().toISOString(),updated_by:'provider'});
+  // an older client database (before NV75) has no modules / max_projects: write the rest and say so
+  const subWrite=async(sb,row)=>{
+   const r=await sb.from('nv_subscription').update(row).eq('id',1);if(!r.error)return null;
+   if(!/modules|max_projects/.test(r.error.message||''))throw Error(r.error.message);
+   const {modules,max_projects,...rest}=row;checked(await sb.from('nv_subscription').update(rest).eq('id',1));
+   return 'قاعدة العميل قديمة: شغّل migrations/056_projects.sql و 057_modules_usage.sql فيها حتى تُطبَّق الأجزاء وحد المشاريع.';
+  };
+  // usage numbers of one client (counts only), kept on the provider's list for the owner dashboard
+  const usage=async c=>{
+   try{const sb=await remote(c),u=checked(await sb.rpc('nv_usage_snapshot'));checked(await central.from('nv_clients').update({usage:u,usage_at:new Date().toISOString(),usage_error:null}).eq('id',c.id));return {id:c.id,ok:true}}
+   catch(e){const m=/nv_usage_snapshot/.test(String(e?.message||e))?'قاعدة العميل قبل NV75: شغّل 057_modules_usage.sql فيها':clean(e);await central.from('nv_clients').update({usage_error:m,usage_at:new Date().toISOString()}).eq('id',c.id);return {id:c.id,error:m}}
+  };
   const provision=async c=>{
    const sb=await remote(c);const branding=checked(await sb.rpc('nv_public_settings'));if(branding?.schema_version!==38)throw Error('حدّث قاعدة العميل إلى NV38 أولاً.');
    // Never attach an already populated customer backend to a different client.
@@ -63,11 +75,11 @@ Deno.serve(async req=>{
    }
    checked(await central.from('nv_clients').update({remote_user_id:uid}).eq('id',c.id));
    checked(await sb.from('nv_staff').upsert({user_id:uid,email:c.email,name:c.contact_name,role:'owner',active:true},{onConflict:'user_id'}));
-   checked(await sb.from('nv_subscription').update(subscription(c)).eq('id',1));
+   const subWarn=await subWrite(sb,subscription(c));
    const currentSettings=checked(await sb.from('nv_settings').select('data').eq('id',1));
    checked(await sb.from('nv_settings').update({data:{...(currentSettings?.[0]?.data||{}),app_name:'Solvix — '+c.name}}).eq('id',1));
    checked(await central.from('nv_clients').update({status:'active',remote_user_id:uid,provisioned_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString()}).eq('id',c.id));
-   await audit('PROVISIONED',c.id,{email:c.email,project_url:c.project_url});return {user_id:uid,...await welcome(c,pw)};
+   await audit('PROVISIONED',c.id,{email:c.email,project_url:c.project_url});await usage(c);return {user_id:uid,...(subWarn?{warning:subWarn}:{}),...await welcome(c,pw)};
   };
   if(body.action==='reminders'){
    const cutoff=new Date(Date.now()-12*3600e3).toISOString();
@@ -84,7 +96,15 @@ Deno.serve(async req=>{
      checked(await sb.rpc('nv_sub_reminder_mark',{p_stage:due.stage,p_ends_at:due.ends_at,p_to:to.concat(cc)}));
      checked(await central.from('nv_clients').update({reminder_error:null}).eq('id',c.id));results.push({id:c.id,sent:true});
     }catch(e){await central.from('nv_clients').update({reminder_error:clean(e)}).eq('id',c.id);results.push({id:c.id,error:clean(e)})}
-   }));return json({ok:true,checked:rows.length,results});
+   }));
+   for(let offset=0;offset<rows.length;offset+=4)await Promise.all(rows.slice(offset,offset+4).map(usage));
+   return json({ok:true,checked:rows.length,results});
+  }
+  if(body.action==='usage'){
+   let q=central.from('nv_clients').select('*').eq('status','active');if(body.client_id)q=q.eq('id',String(body.client_id));
+   const rows=checked(await q.order('created_at',{ascending:false}).limit(200))||[],results=[];
+   for(let offset=0;offset<rows.length;offset+=4)results.push(...await Promise.all(rows.slice(offset,offset+4).map(usage)));
+   return json({ok:true,checked:rows.length,results});
   }
   if(body.action==='create'){
    const c=clientInput(body.client,true);if(c.project_url===new URL(url).origin)throw Error('لا يمكن استخدام مشروع الإدارة المركزية كقاعدة عميل.');
@@ -100,9 +120,9 @@ Deno.serve(async req=>{
    const changes=clientInput(body.client);if(changes.email!==c.email)throw Error('بريد حساب العميل ثابت؛ عدّل الحساب من إدارة المستخدمين أولاً.');
    const next={...c,...changes};let credential=null;
    if(body.service_key){if(!isServiceKey(String(body.service_key)))throw Error('المفتاح السري الجديد غير صحيح.');credential=await encryptCredential(String(body.service_key),encryption,c.id);next.credential_cipher=credential;}
-   const sb=await remote(next);checked(await sb.from('nv_subscription').update(subscription(next)).eq('id',1));
+   const sb=await remote(next);const subWarn=await subWrite(sb,subscription(next));
    if(c.remote_user_id&&changes.contact_name!==c.contact_name){checked(await sb.auth.admin.updateUserById(c.remote_user_id,{user_metadata:{full_name:changes.contact_name}}));checked(await sb.from('nv_staff').update({name:changes.contact_name}).eq('user_id',c.remote_user_id));}
-   checked(await central.from('nv_clients').update({...changes,...(credential?{credential_cipher:credential}:{}),updated_at:new Date().toISOString(),last_error:null,last_reminder_check:null,reminder_error:null}).eq('id',c.id));await audit('SUBSCRIPTION_UPDATED',c.id,changes);result={saved:true};
+   checked(await central.from('nv_clients').update({...changes,...(credential?{credential_cipher:credential}:{}),updated_at:new Date().toISOString(),last_error:null,last_reminder_check:null,reminder_error:null}).eq('id',c.id));await audit('SUBSCRIPTION_UPDATED',c.id,changes);await usage(next);result={saved:true,...(subWarn?{warning:subWarn}:{})};
   }else if(body.action==='resend'){
    if(!c.remote_user_id)throw Error('أكمل تجهيز العميل أولاً.');const sb=await remote(c),pw=password();
    checked(await sb.auth.admin.updateUserById(c.remote_user_id,{password:pw}));result=await welcome(c,pw);

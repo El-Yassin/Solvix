@@ -36,6 +36,6 @@ select public.nv_sub_save('{"max_projects":""}');
 select pg_temp.ok((public.nv_sub_get()->>'max_projects') is null,'the system Admin removes the limit');
 select public.nv_project_delete((select id from nv_projects where code='JED-1'));
 select pg_temp.ok(not exists(select 1 from nv_projects where code='JED-1'),'an empty project can be deleted');
-select pg_temp.ok((public.nv_schema_level()->>'latest')='056' and exists(select 1 from jsonb_array_elements(public.nv_schema_level()->'items') x where x->>'m'='056' and (x->>'ok')::boolean),'the database status card knows 056');
+select pg_temp.ok((public.nv_schema_level()->>'latest')>='056' and exists(select 1 from jsonb_array_elements(public.nv_schema_level()->'items') x where x->>'m'='056' and (x->>'ok')::boolean),'the database status card knows 056');
 reset role;
 update nv_schools set project_id=null where id in('s74a','s74b');delete from nv_schools where id in('s74a','s74b');delete from nv_projects;update nv_subscription set max_projects=null where id=1;

@@ -1,7 +1,7 @@
 <script id="nv-core">
 /* Solvix (formerly Novaro) asset collection — single-file app. Data lives on this device (IndexedDB). */
 'use strict';
-const NV={version:'NV74',date:'2026-12-08'};
+const NV={version:'NV75',date:'2026-12-08'};
 const FLOORS=['الأرضي','الأول','الثاني','الثالث','الرابع','الملعب','المقصف'];
 const ROOM_NUMBERS=Array.from({length:20},(_,i)=>String(i+1));
 const TABLES=['schools','employees','categories','types','conditions','rooms','collections','log','settings','approval_paths','approvals','trash'];
@@ -285,5 +285,8 @@ const P74={old:false,_loading:null,
       catch(e){if(/nv_projects|schema cache|does not exist|relation/i.test(e.message||'')){this.old=true;S.projects=[]}else if(S.projects===undefined)S.projects=[]}})();
     try{await this._loading}finally{this._loading=null}}};
 /* field app: a building is offered when it is active and its project is not paused / closed */
+/* NV75 — parts of the platform the client bought (nv_subscription.modules via nv_me.sub). null / offline = every part. */
+const MOD75={ai:'المساعد الذكي',recon:'مطابقة الحصر مع سجل الأصول',live:'المتابعة المباشرة',reports:'التقارير',analytics:'تحليل الأصول',map:'خريطة المباني',projects:'المشاريع'};
+function modOn(k){const m=window.Cloud&&Cloud.on&&Cloud.sub&&Cloud.sub.modules;return !m||m[k]===true}
 function fieldOpen74(s){if(s.status!=='active')return false;if(!s.project_id)return true;const p=P74.get(s.project_id);return !p||p.status==='active'}
 </script>

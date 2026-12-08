@@ -41,7 +41,7 @@ body.app-loaded #ai55Btn{display:none!important}body.app-loaded #ai55Panel{top:6
    1) the floating button #ai55Btn → chat window #ai55Panel (questions about the platform or the user's own work, with an optional photo);
    2) «🤖 املأ البيانات من الصورة» #aiFill in the asset form → ai55Asset(photos, setType) fills only the empty fields. */
 const aiCfg=()=>{const a=S.settings.ai||{};return {on:!!a.on,daily:Math.max(1,Math.min(1000,Math.round(+a.daily||50)))}};
-const ai55On=()=>!!(window.Cloud&&Cloud.on&&Cloud.role&&aiCfg().on&&navigator.onLine!==false);
+const ai55On=()=>!!(window.Cloud&&Cloud.on&&Cloud.role&&aiCfg().on&&modOn('ai')&&navigator.onLine!==false);
 const AI55={busy:false,img:null};
 const ai55Key=()=>'ai55_hist_'+(Cloud.on?Cloud.scope()+'_'+(Cloud.user&&Cloud.user.id||''):'local');
 const ai55Hist=()=>{try{return JSON.parse(sessionStorage.getItem(ai55Key())||'[]')}catch(e){return []}};

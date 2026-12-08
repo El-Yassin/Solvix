@@ -23,6 +23,12 @@ export function isServiceKey(key) {
  if(/^sb_secret_[A-Za-z0-9_-]+$/.test(key))return true;
  try{return JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role==='service_role'}catch{return false}
 }
+// parts of the platform a client may buy (NV75). null = every part (older clients); an object = only the keys set to true.
+export const MODULES=['ai','recon','live','reports','analytics','map','projects'];
+export function modulesInput(raw){
+ if(raw==null||raw==='')return null;if(typeof raw!=='object'||Array.isArray(raw))throw Error('أجزاء المنصة غير صحيحة.');
+ const x={};for(const k of MODULES)if(k in raw)x[k]=raw[k]===true;return x;
+}
 export function clientInput(raw,create=false) {
  const x={};for(const k of ['name','contact_name','email','plan'])x[k]=String(raw[k]||'').trim();x.email=x.email.toLowerCase();
  if(!x.name||!x.contact_name||x.name.length>200||x.contact_name.length>200||!isMail(x.email))throw Error('اسم العميل والمسؤول والبريد الصحيح مطلوبة.');
@@ -31,7 +37,8 @@ export function clientInput(raw,create=false) {
  for(const k of ['starts_at','ends_at']){x[k]=raw[k]?new Date(raw[k]).toISOString():null}
  if(x.starts_at&&x.ends_at&&x.ends_at<x.starts_at)throw Error('تاريخ انتهاء الاشتراك يسبق بدايته.');
  x.grace_days=Number(raw.grace_days??7);if(!Number.isInteger(x.grace_days)||x.grace_days<0||x.grace_days>90)throw Error('أيام السماح من 0 إلى 90.');
- for(const k of ['max_schools','max_field','max_staff','max_assets']){x[k]=raw[k]===''||raw[k]==null?null:Number(raw[k]);if(x[k]!=null&&(!Number.isSafeInteger(x[k])||x[k]<0))throw Error('الحدود يجب أن تكون أعداداً صحيحة غير سالبة.');}
+ for(const k of ['max_schools','max_field','max_staff','max_assets','max_projects']){x[k]=raw[k]===''||raw[k]==null?null:Number(raw[k]);if(x[k]!=null&&(!Number.isSafeInteger(x[k])||x[k]<0))throw Error('الحدود يجب أن تكون أعداداً صحيحة غير سالبة.');}
+ x.modules=modulesInput(raw.modules);
  if(create){x.project_url=projectUrl(raw.project_url);x.publishable_key=String(raw.publishable_key||'').trim();if(!isPublicKey(x.publishable_key))throw Error('مفتاح الربط العام غير صحيح؛ لا تضع المفتاح السري في حقل المفتاح العام.');if(x.max_staff===0)throw Error('يلزم حساب إدارة واحد على الأقل لمالك العميل.');}
  return x;
 }
