@@ -88,8 +88,11 @@ function adminShell(active,title,content){
   <aside class="app-sidebar nv-rkz shadow-sm">
    <div class="sidebar-brand bg-white p-2" style="height: auto; min-height: 80px; display: flex; align-items: center; justify-content: center; overflow: hidden;"><a href="#admin" class="brand-link p-0 w-100 h-100 d-flex align-items-center justify-content-center"><img src="${esc(logoURL())}" alt="Logo" class="w-100 h-auto" style="max-height: 70px; object-fit: contain;"><span class="brand-text d-none">${esc(appName())}</span></a></div>
    <div class="sidebar-wrapper" style="overflow-y:auto"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" role="menu" data-accordion="false">
-    ${navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard'))}
-    ${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
+    ${platOn()?navGrp('plat','٠','البيع وإنشاء المشاريع',active,[
+      Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'',
+      navItem('#admin/clients','bi-buildings','العملاء وإنشاء مشاريعهم',A('clients')&&!/ct=tpl/.test(location.hash)),
+      window.ct76Templates?navItem('#admin/clients?ct=tpl','bi-file-earmark-text','العقود وقوالبها',A('clients')&&/ct=tpl/.test(location.hash)):'',
+      Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'']):''}
     ${navGrp('prep','1','التحضير للمشروع',active,[
       navItem('#admin/projects','bi-kanban','المشاريع',A('projects')),
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
@@ -97,6 +100,8 @@ function adminShell(active,title,content){
       navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('label')||A('room-templates')||A('approval-path')),
       navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))],N73.prep)}
     ${navGrp('work','2','الحصر والتدقيق',active,[
+      navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard')),
+      navItem('#admin/tasks','bi-list-check','مهامي',A('tasks')),
       navItem('#admin/live','bi-broadcast','المتابعة المباشرة',A('live')),
       navItem('#admin/collections','bi-collection','أعمال الجرد',A('collections')),
       navItem('#admin/production','bi-bar-chart-steps','الإنتاج اليومي والغرف',A('production')),
@@ -110,10 +115,6 @@ function adminShell(active,title,content){
       navItem('#admin/reports','bi-file-earmark-bar-graph','التقارير',A('reports')),
       navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics')),
       can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''])}
-    ${platOn()?navGrp('plat','','إدارة المنصة',active,[
-      navItem('#admin/clients','bi-buildings','الشركات والاشتراكات والعقود',A('clients')),
-      Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'',
-      Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'']):''}
     ${navGrp('sys','','النظام',active,[
       isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):'',
       isSys()||can('settings')?navItem(isSys()?'#admin/system':'#admin/settings','bi-gear','الإعدادات',A('settings')||A('system')||A('subscription')):'',
@@ -140,8 +141,8 @@ document.addEventListener('click',e=>{
   const nl=e.target.closest('.app-sidebar a.nav-link[href^="#"]');if(nl&&window.innerWidth<992)document.body.classList.remove('sidebar-open');
 });
 /* NV10 — the reference lists live under «الإعدادات» as tabs */
-function settingsTabs(active){const k=active.split('.')[0]==='asset-categories'?'asset-types':active.split('.')[0];if(k!=='settings'&&k!=='label'&&k!=='system'&&k!=='clients'&&k!=='releases'&&k!=='usage'&&k!=='guide'&&k!=='subscription'&&k!=='room-templates'&&k!=='approval-path'&&k!=='site-form'&&!LK[k])return '';
-  const T=[...(isSys()?[['system','bi-shield-lock','إدارة النظام (Admin)'],...(platOn()?[['clients','bi-buildings','الشركات والاشتراكات']]:[]),['usage','bi-person-lines-fill','نشاط المستخدمين']]:Cloud.on?[['subscription','bi-patch-check','الاشتراك والاستخدام']]:[]),...(docAllowed45('guide')?[['guide','bi-book','دليل المنصة']]:[]),...(docAllowed45('releases')?[['releases','bi-clock-history','الإصدارات والفحص']]:[]),...(can('settings')?[['settings','bi-sliders','الإعدادات العامة'],['label','bi-qr-code','إعدادات الملصق']]:[]),['asset-types','bi-diagram-3','دليل الأصول'],['room-names','bi-door-open','أسماء الغرف'],...(can('settings')?[['site-form','bi-building-gear','نموذج بيانات المباني'],['room-templates','bi-ui-checks-grid','قوالب الغرف'],['approval-path','bi-signpost-split','مسار الاعتماد']]:[]),['asset-conditions','bi-shield-check','حالات الأصول']];
+function settingsTabs(active){const k=active.split('.')[0]==='asset-categories'?'asset-types':active.split('.')[0];if(k!=='settings'&&k!=='label'&&k!=='system'&&k!=='releases'&&k!=='usage'&&k!=='guide'&&k!=='subscription'&&k!=='room-templates'&&k!=='approval-path'&&k!=='site-form'&&!LK[k])return '';
+  const T=[...(isSys()?[['system','bi-shield-lock','إدارة النظام (Admin)'],['usage','bi-person-lines-fill','نشاط المستخدمين']]:Cloud.on?[['subscription','bi-patch-check','الاشتراك والاستخدام']]:[]),...(docAllowed45('guide')?[['guide','bi-book','دليل المنصة']]:[]),...(docAllowed45('releases')?[['releases','bi-clock-history','الإصدارات والفحص']]:[]),...(can('settings')?[['settings','bi-sliders','الإعدادات العامة'],['label','bi-qr-code','إعدادات الملصق']]:[]),['asset-types','bi-diagram-3','دليل الأصول'],['room-names','bi-door-open','أسماء الغرف'],...(can('settings')?[['site-form','bi-building-gear','نموذج بيانات المباني'],['room-templates','bi-ui-checks-grid','قوالب الغرف'],['approval-path','bi-signpost-split','مسار الاعتماد']]:[]),['asset-conditions','bi-shield-check','حالات الأصول']];
   return `<ul class="nav nav-pills nv-set-tabs flex-nowrap overflow-auto gap-1 mb-3 pb-1">${T.map(([id,ic,l])=>`<li class="nav-item"><a class="nav-link text-nowrap ${k===id?'active':''}" href="#admin/${id}"><i class="bi ${ic} me-1"></i>${l}</a></li>`).join('')}</ul>`}
 const iconBtn=(href,icon,title)=>`<a href="${href}" class="btn btn-icon btn-sm btn-light border shadow-sm rounded-circle"${title?` title="${title}"`:''}><i class="bi ${icon}"></i></a>`;
 

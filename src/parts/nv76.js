@@ -192,6 +192,7 @@ async function ct76Templates(){const {el}=ct76Modal('ct76Tpl','📄 قوالب �
   const save=$('#clientSave');if(save&&!$('#cl_defer'))save.parentElement.insertAdjacentHTML('beforebegin',`<div class="col-12"><label class="small"><input type="checkbox" id="cl_defer"> انتظار قبول العقد قبل التجهيز — يُحفظ العميل ولا يُنشأ حسابه ولا يُرسل الترحيب حتى يقبل العقد إلكترونياً، فيُفعَّل تلقائياً بشروط العقد.</label></div>`);
   const head=$('#clientReminders');if(head&&!$('#ct76TplBtn'))head.insertAdjacentHTML('beforebegin',`<button type="button" class="btn btn-outline-secondary btn-sm ms-auto me-2" id="ct76TplBtn">📄 قوالب العقود</button>`);
   const tb=$('#ct76TplBtn');if(tb)tb.onclick=()=>ct76Templates();
+  if(/ct=tpl/.test(location.hash)&&!document.getElementById('ct76Tpl'))ct76Templates();
   for(const c of list){const eb=document.querySelector(`[data-client-edit="${c.id}"]`);if(!eb||eb.parentElement.querySelector('[data-ct76]'))continue;
     eb.insertAdjacentHTML('beforebegin',`<button type="button" class="btn btn-sm btn-outline-dark" data-ct76="${esc(c.id)}">📝 العقود</button>`);
     const k=c.contract,line=k?`العقد ${esc(k.no)}: <span class="ct76a-chip ${esc(k.status)}">${esc(CT76_ST[k.status]||k.status)}</span>${k.accepted_at?` — قُبل ${esc(fmtYmd(k.accepted_at))}`:''}${k.activate_error?` <span class="text-danger">تعذّر التفعيل: ${esc(k.activate_error)}</span>`:''}`
