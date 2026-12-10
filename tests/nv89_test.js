@@ -1,0 +1,31 @@
+// NV89: public front page «أنواع المشاريع» (#home/projects) — the three project types, chooser, comparison, shared rules, home strip, FAQ
+const {chromium}=(()=>{try{return require('playwright')}catch(e){return require('/opt/node-tools/node_modules/playwright')}})();require('fs').mkdirSync(__dirname+'/shots',{recursive:true});
+const B=__dirname,U='http://localhost:8766/index.html';
+(async()=>{
+ const br=await chromium.launch();const errs=[];const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+ const mk=async vp=>{const ctx=await br.newContext({viewport:vp});await ctx.route(/^https:\/\/(cdnjs|cdn\.jsdelivr|fonts)/,async r=>{try{const res=await fetch(r.request().url());await r.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:{'content-type':res.headers.get('content-type')||'application/octet-stream','access-control-allow-origin':'*'}})}catch(e){await r.abort()}});
+  const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));return p};
+ const p=await mk({width:1366,height:900});await p.goto(U+'#home');await p.waitForSelector('.lp58 h1',{timeout:30000});
+ const nav=await p.$$eval('#lp58Nav a',a=>a.map(x=>x.textContent.trim()));ok(nav[nav.indexOf('كيف يعمل')+1]==='أنواع المشاريع','tab «أنواع المشاريع» right after «كيف يعمل»');
+ ok(await p.$$eval('[data-pt89] .pt-strip a',x=>x.map(a=>a.dataset.pt).join(','))==='baseline,validation,reconciliation','home: a strip with the three project types');
+ ok(!!await p.$('.lp58 .ex[href="#home/projects"]'),'home: «استكشف المنصة» card for the page');
+ await p.click('[data-pt89] .pt-strip a[data-pt=validation]');await p.waitForSelector('#pt-validation');
+ ok(await p.evaluate(()=>location.hash)==='#home/projects'&&await p.$eval('#lp58Nav a.on',a=>a.textContent.trim())==='أنواع المشاريع','a home card opens #home/projects with its tab active');
+ await p.waitForTimeout(700);ok(await p.$eval('#pt-validation',e=>{const r=e.getBoundingClientRect();return r.top>-5&&r.top<innerHeight/2}),'…scrolled to that type');
+ const t=await p.textContent('.lp58');
+ ok(['حصر تأسيسي','تدقيق سجل قائم','مطابقة وتحديث سجل','Baseline Asset Inventory','Asset Register Validation','Register Reconciliation & Update'].every(x=>t.includes(x)),'the three types named in Arabic and English');
+ ok(await p.$$eval('.pt',x=>x.length)===3&&await p.$$eval('.pt',x=>x.every(e=>e.querySelector('.q')&&e.querySelectorAll('li').length>=4&&e.querySelector('.reg')&&e.querySelector('.out'))),'each type: when to choose it, field work, effect on the register, deliverables');
+ ok(await p.$$eval('.pt .reg',x=>x.map(e=>e.className.split(' ')[1]).join(','))==='w,r,a','register effect: creates / never changes / changes after approval');
+ ok(await p.$$eval('.pt-cmp tbody tr',x=>x.length)===6&&await p.$$eval('.pt-cmp thead th',x=>x.length)===4,'comparison table: 6 rows × 3 types');
+ ok(await p.$$eval('.pt-rules div',x=>x.length)===6,'six shared rules');
+ await p.evaluate(()=>scrollTo(0,0));await p.click('.pt-pick a[data-ptgo=reconciliation]');await p.waitForTimeout(800);
+ ok(await p.$eval('#pt-reconciliation',e=>{const r=e.getBoundingClientRect();return r.top>-5&&r.top<innerHeight/2})&&await p.evaluate(()=>location.hash)==='#home/projects','«أي نوع يناسبك؟» scrolls to the type without leaving the page');
+ await p.screenshot({path:B+'/shots/89-projects.png',fullPage:true});
+ await p.click('#lp58Nav a[data-lp58=faq]');await p.waitForSelector('.lp58[data-page=faq]');ok((await p.textContent('.faq')).includes('ما الفرق بين الحصر والتدقيق والمطابقة؟'),'FAQ: the difference between the three types');
+ const v=await mk({width:390,height:844});await v.goto(U+'#home/projects');await v.waitForSelector('.pt-g');
+ ok(await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'phone: no sideways page scroll (the comparison scrolls in its own box)');
+ ok(await v.$$eval('.pt',x=>{const a=x[0].getBoundingClientRect(),b=x[1].getBoundingClientRect();return b.top>=a.bottom-1}),'phone: the type cards are stacked');
+ await v.screenshot({path:B+'/shots/89-projects-phone.png',fullPage:true});
+ ok(!errs.length,'no page errors '+errs.join(' | '));
+ await br.close();
+})().catch(e=>{console.error(e);process.exit(1)});
