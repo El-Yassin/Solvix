@@ -91,11 +91,11 @@ const so77Err=m=>({'sign-off not in contract':'اعتماد التسليم غي�
 function cproj77(u){const all=P74.all(),cur=new Set(u.projects||[]);document.getElementById('cp77')?.remove();
   document.body.insertAdjacentHTML('beforeend',`<div class="modal fade" id="cp77" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">مشاريع ${esc(u.name||'')}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button></div>
    <div class="modal-body"><label class="d-flex gap-2 mb-2 fw-bold"><input type="checkbox" id="cp_all" ${cur.size?'':'checked'}> كل المشاريع (وما يُضاف لاحقاً)</label><div class="h77-grid">${all.map(p=>`<label><input type="checkbox" data-cp="${esc(p.id)}" ${cur.has(p.id)?'checked':''} ${cur.size?'':'disabled'}> ${esc(p.code+' — '+p.name)}</label>`).join('')||'<span class="text-muted small">لا توجد مشاريع؛ سيرى كل المباني.</span>'}</div>
-   <p class="small text-muted mt-2 mb-0">يرى الأصول المرسلة فقط في مباني هذه المشاريع، للقراءة.</p></div><div class="modal-footer"><button class="btn btn-primary" id="cp_save">حفظ</button></div></div></div></div>`);
+   <p class="small text-muted mt-2 mb-0">${u.role==='client'||u.role==='owner_rep'||u.role==='consultant_rep'?'يرى الأصول المرسلة فقط في مباني هذه المشاريع، للقراءة.':'لا يرى ولا يعدّل إلا مباني هذه المشاريع وأصولها.'}</p></div><div class="modal-footer"><button class="btn btn-primary" id="cp_save">حفظ</button></div></div></div></div>`);
   const el=document.getElementById('cp77'),m=bootstrap.Modal.getOrCreateInstance(el);el.addEventListener('hidden.bs.modal',()=>el.remove(),{once:true});
   const all0=el.querySelector('#cp_all');all0.onchange=()=>$$('[data-cp]',el).forEach(x=>{x.disabled=all0.checked;if(all0.checked)x.checked=false});
   el.querySelector('#cp_save').onclick=async()=>{const ids=all0.checked?null:$$('[data-cp]',el).filter(x=>x.checked).map(x=>x.dataset.cp);if(ids&&!ids.length)return toast('اختر مشروعاً واحداً على الأقل، أو «كل المشاريع».',4000);
-    try{Cloud.chk(await (await Cloud.sb()).rpc('nv_staff_projects',{p_user:u.user_id,p_projects:ids}));m.hide();toast('تم حفظ مشاريع ممثل العميل.');vEmployees()}catch(e){toast(e.message,6000)}};m.show()}
+    try{Cloud.chk(await (await Cloud.sb()).rpc('nv_staff_projects',{p_user:u.user_id,p_projects:ids}));m.hide();toast('تم حفظ المشاريع.');vEmployees()}catch(e){toast(e.message,6000)}};m.show()}
 
 /* ---------- «إدارة النظام»: pages per person, and the platform owner switch ---------- */
 {const _v=vSystem;vSystem=async function(){await _v.apply(this,arguments);if(!isSys()||!Cloud.on||!$('[data-pane="staff"]'))return;

@@ -34,7 +34,7 @@ function backend(url){if(!backends.has(url)){const tables={nv_staff:[],nv_subscr
   updateUserById:async(id,p)=>{const u=users.get(id);if(!u)return {error:{message:'user not found'}};Object.assign(u,clone(p));return {data:{user:clone(u)}}}}}}})}return backends.get(url)}
 globalThis.__mockCreateClient=(url,key,options)=>{
  if(url===env.SUPABASE_URL&&key===env.SUPABASE_SERVICE_ROLE_KEY)return {from:t=>query(db,t),rpc:async(fn,a)=>{if(fn==='nv_contract_get')return {data:clone(db.nv_contracts.find(x=>x.id===a.p_id)||null)};if(fn==='nv_contract_activated'){const x=db.nv_contracts.find(x=>x.id===a.p_id);if(x){x.activate_error=a.p_error;if(!a.p_error)x.activated_at=new Date().toISOString()}return {data:null}}assert.equal(fn,'nv_client_lock');const row=db.nv_clients.find(r=>r.id===a.p_id);if(!row||row.lock_token)return {data:null};row.lock_token=a.p_token;row.busy_until=new Date(Date.now()+600000).toISOString();return {data:clone(row)}}};
- if(url===env.SUPABASE_URL){const au=options?.global?.headers.Authorization,sys=au==='Bearer admin'||au==='Bearer admin2';return {auth:{getUser:async()=>({data:{user:{id:sys?'provider-admin':'ordinary-owner'}}})},rpc:async()=>({data:{sys,platform:au==='Bearer admin'}})}}
+ if(url===env.SUPABASE_URL){const au=options?.global?.headers.Authorization,sys=au==='Bearer admin'||au==='Bearer admin2';return {auth:{getUser:async()=>({data:{user:{id:sys?'provider-admin':/team/.test(au||'')?'team-member':'ordinary-owner'}}})},rpc:async()=>({data:au==='Bearer team-view'?{sys:false,plat:{pages:{clients:'view'},clients:null}}:au==='Bearer team-edit'?{sys:false,plat:{pages:{clients:'edit'},clients:globalThis.__team84||null}}:{sys,platform:au==='Bearer admin'}})}}
  return backend(url).client;
 };
 globalThis.Deno={env:{get:k=>env[k]},serve:fn=>{handler=fn}};
@@ -69,6 +69,13 @@ try{
   const sub=backend('https://tenant-k.supabase.co').tables.nv_subscription[0];assert.equal(sub.max_projects,4);assert.deepEqual(sub.modules,{ai:true});assert.equal(backend('https://tenant-k.supabase.co').users.size,1);assert.ok(mail.length>mailsBefore);assert.ok(db.nv_contracts[0].activated_at)});
  await test('NV76: a renewal contract on an existing client updates its subscription only',async()=>{const id=first;const users=backend('https://tenant-a.supabase.co').users.size;db.nv_contracts.push({id:'c-2',no:'CT-2027-0002',client_id:id,status:'accepted',terms:{plan:'half',ends_at:'2028-06-30',max_schools:999}});
   const r=await call('contract_activate',{contract_id:'c-2'});assert.equal(r.ok,true);assert.equal(backend('https://tenant-a.supabase.co').tables.nv_subscription[0].max_schools,999);assert.equal(backend('https://tenant-a.supabase.co').users.size,users)});
+ await test('NV84: a platform team member with «view» reads usage but changes nothing; with «edit» only his clients',async()=>{
+  assert.equal((await call('usage',{},'team-view')).ok,true);
+  const r=await call('save',{client_id:first,client:{name:'x'}},'team-view');assert.equal(r.status,403);assert.match(r.error,/view only/);
+  globalThis.__team84=['00000000-0000-0000-0000-000000000000'];
+  const r2=await call('save',{client_id:first,client:{name:'x'}},'team-edit');assert.equal(r2.status,403);assert.match(r2.error,/client not allowed/);
+  assert.equal((await call('create',{client:make('t84')},'team-edit')).status,403);
+  assert.equal((await call('reminders',{},'team-edit')).status,403);globalThis.__team84=null});
  await test('NV77: an Admin without the platform permission cannot manage companies',async()=>{const r=await call('create',{client:make('z')},'admin2');assert.equal(r.status,403);assert.match(r.error,/platform owner/);assert.equal((await call('usage',{},'admin2')).status,403)});
  await test('NV77: the contract sets the client accounts and the delivery sign-off in the client database',async()=>{const id=first;db.nv_contracts.push({id:'c-3',no:'CT-2027-0003',client_id:id,status:'accepted',terms:{plan:'yearly',ends_at:'2028-12-31',portal_users:3,signoff:true}});
   const r=await call('contract_activate',{contract_id:'c-3'});assert.equal(r.ok,true);const sub=backend('https://tenant-a.supabase.co').tables.nv_subscription[0];assert.equal(sub.max_client,3);assert.equal(sub.signoff,true);

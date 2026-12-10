@@ -32,7 +32,7 @@ select pg_temp.ok((select role from nv_staff where email='cli@x77.test')='client
 select public.nv_staff_projects('00000000-0000-0000-0000-0000000077a4',array['p77a']);
 select pg_temp.ok((select projects from nv_staff where email='cli@x77.test')=array['p77a'],'his projects are set');
 select pg_temp.ok(pg_temp.fails($q$select public.nv_staff_create('cli2@x77.test','password77','ثان','client')$q$,'subscription limit reached: client accounts'),'the contract allows 1 client account: a second is refused');
-select pg_temp.ok(pg_temp.fails($q$select public.nv_staff_projects('00000000-0000-0000-0000-0000000077a2',array['p77a'])$q$,'not a client representative'),'projects only for a client representative');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_staff_projects('00000000-0000-0000-0000-0000000077a1',array['p77a'])$q$,'user not found|own projects'),'no projects for the system Admin (NV84: every other title may have projects)');
 -- ---- the client representative sees only project A
 select pg_temp.as_('00000000-0000-0000-0000-0000000077a4');
 select pg_temp.ok((public.nv_me()->>'role')='client' and (public.nv_me()->'projects')='["p77a"]'::jsonb and not public.nv_can_read(),'nv_me: role client with his projects; not a reader');

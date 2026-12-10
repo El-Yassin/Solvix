@@ -21,14 +21,25 @@ Deno.serve(async req=>{
   if(!encryption)throw Error('CLIENTS_ENCRYPTION_KEY is not configured');
   central=adminClient(url,service);
   const cron=!!Deno.env.get('CRON_SECRET')&&req.headers.get('x-cron-secret')===Deno.env.get('CRON_SECRET');
-  let actor=null,actorEmail=null;
+  let actor=null,actorEmail=null,delegate=null;
   if(cron){if(!['reminders','usage','contract_activate'].includes(body.action))return json({error:'not allowed'},403)}
   else{
    const sb=createClient(url,Deno.env.get('SUPABASE_ANON_KEY'),{global:{headers:{Authorization:req.headers.get('Authorization')||''}},auth:{persistSession:false}});
    const user=checked(await sb.auth.getUser());if(!user?.user)return json({error:'not allowed'},403);
    const me=checked(await sb.rpc('nv_me'));
    // NV77: companies belong to the platform owner (an Admin with the platform flag); a provider database before 059 has no flag: any Admin, as before
-   if(!me?.sys||me.platform===false)return json({error:me?.sys?'only the platform owner':'only the system administrator'},403);actor=user.user.id;actorEmail=user.user.email;
+   // NV84: a member of the platform team (given «العملاء» by the platform owner) works on his clients only
+   const lvl=me?.plat?.pages?.clients;
+   if(!me?.sys||me.platform===false){
+    if(!lvl)return json({error:me?.sys?'only the platform owner':'only the system administrator'},403);
+    const ids=Array.isArray(me.plat.clients)?me.plat.clients.map(String):null,a=body.action;
+    if(['reminders','contract_activate'].includes(a))return json({error:'only the platform owner'},403);
+    if(a!=='usage'&&lvl!=='edit')return json({error:'view only'},403);
+    if(a==='create'&&ids)return json({error:'client not allowed'},403);
+    if(ids&&(a!=='usage'||body.client_id)&&a!=='create'&&!ids.includes(String(body.client_id||'')))return json({error:'client not allowed'},403);
+    if(ids&&a==='usage')delegate=ids;
+   }
+   actor=user.user.id;actorEmail=user.user.email;
   }
   const audit=async(op,id,details={})=>checked(await central.from('nv_audit').insert({actor,table_name:'nv_clients',operation:op,row_id:id,new_data:details}));
   const mail=async(to,cc,subject,html)=>{
@@ -116,7 +127,7 @@ Deno.serve(async req=>{
    return json({ok:true,checked:rows.length,results});
   }
   if(body.action==='usage'){
-   let q=central.from('nv_clients').select('*').eq('status','active');if(body.client_id)q=q.eq('id',String(body.client_id));
+   let q=central.from('nv_clients').select('*').eq('status','active');if(body.client_id)q=q.eq('id',String(body.client_id));if(delegate)q=q.in('id',delegate);
    const rows=checked(await q.order('created_at',{ascending:false}).limit(200))||[],results=[];
    for(let offset=0;offset<rows.length;offset+=4)results.push(...await Promise.all(rows.slice(offset,offset+4).map(usage)));
    return json({ok:true,checked:rows.length,results});
