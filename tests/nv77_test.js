@@ -43,8 +43,8 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await o.evaluate(()=>location.hash='#admin/employees?add=1');await o.waitForSelector('#u_role');await o.selectOption('#u_role','client');
  ok(/ممثل العميل/.test(await o.textContent('#u_hint')),'the role «ممثل العميل» is offered with its explanation');
  await o.fill('#u_name','ممثل الجهة');await o.fill('#u_email','cli@x.com');await o.fill('#u_pw','clientpass1');await o.click('#fu button.btn-primary');
- await o.waitForSelector('[data-cproj]');ok(M.db.nv_staff.some(x=>x.email==='cli@x.com'&&x.role==='client'),'the client representative is created');
- await o.click('[data-cproj]');await o.waitForSelector('#cp77 #cp_all');await o.uncheck('#cp_all');await o.check('#cp77 [data-cp="p1"]');await o.click('#cp_save');await o.waitForFunction(()=>!document.getElementById('cp77'));
+ await o.waitForSelector('[data-cproj="u-cli@x.com"]');ok(M.db.nv_staff.some(x=>x.email==='cli@x.com'&&x.role==='client'),'the client representative is created');
+ await o.click('[data-cproj="u-cli@x.com"]');await o.waitForSelector('#cp77 #cp_all');await o.uncheck('#cp_all');await o.check('#cp77 [data-cp="p1"]');await o.click('#cp_save');await o.waitForFunction(()=>!document.getElementById('cp77'));
  ok(JSON.stringify(M.db.nv_staff.find(x=>x.email==='cli@x.com').projects)==='["p1"]','his project is set to P1');
  // ---- the client representative
  const S5=await mk();const r=S5.p;await signIn(r,'cli@x.com','clientpass1','#p77Box [data-kpi=portal77]');
