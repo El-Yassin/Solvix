@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Solvix — حصر الأصول",
+  "short_name": "Solvix",
+  "description": "حصر الأصول وتوثيقها من الميدان إلى التقرير: صورة وموقع ورقم وملصق QR لكل أصل، ويعمل بلا إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e2c45",
+  "theme_color": "#0f172a",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
