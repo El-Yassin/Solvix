@@ -6,7 +6,7 @@ const B=__dirname,U='http://localhost:8766/index.html';
  const mk=async vp=>{const ctx=await br.newContext({viewport:vp});await ctx.route(/^https:\/\/(cdnjs|cdn\.jsdelivr|fonts)/,async r=>{try{const res=await fetch(r.request().url());await r.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:{'content-type':res.headers.get('content-type')||'application/octet-stream','access-control-allow-origin':'*'}})}catch(e){await r.abort()}});
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));return p};
  const p=await mk({width:1366,height:900});await p.goto(U+'#home');await p.waitForSelector('.lp58 h1',{timeout:30000});
- ok(await p.$$eval('#lp58Nav a',a=>a.map(x=>x.textContent.trim()).join('|'))==='الرئيسية|المميزات|كيف يعمل|جولة في المنصة|لمن|فريق العمل|الأسئلة الشائعة|اطلب عرضاً','tab «فريق العمل» before the FAQ');
+ ok(await p.$$eval('#lp58Nav a',a=>a.map(x=>x.textContent.trim()).join('|'))==='الرئيسية|المميزات|كيف يعمل|أنواع المشاريع|جولة في المنصة|لمن|فريق العمل|الأسئلة الشائعة|اطلب عرضاً','tab «فريق العمل» before the FAQ');
  ok(await p.$$eval('.lp58 .tm-strip a',x=>x.length)===7&&!!await p.$('.lp58 .ex[href="#home/team"]'),'home: team strip with seven roles + explore card');
  await p.click('#lp58Nav a[href="#home/team"]');await p.waitForSelector('.tm-tree');
  ok(await p.evaluate(()=>location.hash)==='#home/team'&&await p.$eval('#lp58Nav a.on',a=>a.textContent.trim())==='فريق العمل','#home/team opens with its tab active');

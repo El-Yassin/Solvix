@@ -23,10 +23,10 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
  const v=await mk({width:390,height:844},true);await v.goto(U);await v.waitForSelector('.lp58 h1',{timeout:30000});
  ok(/مصوَّر ومرقَّم وموثَّق/.test(await v.textContent('.lp58 h1')),'the front page opens at the site address');
  ok(await v.$eval('#lp58Nav a.on',a=>a.textContent.trim()==='الرئيسية'&&a.getAttribute('href')==='#home'),'tab «الرئيسية» is first and active');
- ok(await v.$$eval('#lp58Nav a',a=>a.length===8&&a.slice(0,3).every(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.top<140&&r.left>=0&&r.right<=innerWidth})),'phone: the tab strip is visible under the logo without a menu');
- ok(await v.$$eval('.lp58 .vs li',x=>x.length)===10&&await v.$$eval('.lp58 .ex',x=>x.length)===6,'home: «قبل / بعد» and «استكشف المنصة» cards');
+ ok(await v.$$eval('#lp58Nav a',a=>a.length===9&&a.slice(0,3).every(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.top<140&&r.left>=0&&r.right<=innerWidth})),'phone: the tab strip is visible under the logo without a menu');
+ ok(await v.$$eval('.lp58 .vs li',x=>x.length)===10&&await v.$$eval('.lp58 .ex',x=>x.length)===7,'home: «قبل / بعد» and «استكشف المنصة» cards');
  ok(!(await v.$('.lp58 .f'))&&!(await v.$('.lp58 .steps'))&&!(await v.$('.lp58 .who'))&&!(await v.$('.lp58 details')),'home does not repeat the sub-pages');
- ok(await v.$$eval('.lp58 .ex',a=>a.map(x=>x.getAttribute('href')).join())==='#home/features,#home/how,#home/tour,#home/who,#home/team,#home/faq','explore cards lead to each page');
+ ok(await v.$$eval('.lp58 .ex',a=>a.map(x=>x.getAttribute('href')).join())==='#home/features,#home/how,#home/projects,#home/tour,#home/who,#home/team,#home/faq','explore cards lead to each page');
  const body=await v.$eval('.lp58',e=>e.textContent+' '+e.outerHTML.replace(/data:[^"']+/g,''));ok(!/rakizora|ركيزورا|راكيزورا|شلفا|shalfa/i.test(body+await v.title()),'no mention of any other company');
  ok(await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal scroll at 390 px');
  ok(await v.$$eval('.lp58 img:not(.brand img):not(.fl)',im=>im.length>=2&&im.every(i=>/^data:image\/jpeg/.test(i.src))),'screenshots are inside the page (offline)');
@@ -35,7 +35,7 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
  ok(await tab('how')==='#home/how'&&await v.$$eval('.lp58 .steps li',x=>x.length)===5,'«كيف يعمل» → #home/how');
  ok(await tab('tour')==='#home/tour'&&await v.$$eval('.lp58 .show',x=>x.length)===3,'«جولة في المنصة» → #home/tour');
  ok(await tab('who')==='#home/who'&&await v.$$eval('.lp58 .who article',x=>x.length)===6,'«لمن» → #home/who');
- ok(await tab('faq')==='#home/faq'&&await v.$eval('#lp58Nav a.on',a=>{const r=a.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})&&await v.$$eval('.lp58 details',x=>x.length)===6,'«الأسئلة الشائعة» → #home/faq');
+ ok(await tab('faq')==='#home/faq'&&await v.$eval('#lp58Nav a.on',a=>{const r=a.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})&&await v.$$eval('.lp58 details',x=>x.length)===7,'«الأسئلة الشائعة» → #home/faq');
  await v.goBack();await v.waitForSelector('.lp58[data-page=who]');ok(true,'browser back returns to the previous tab');
  await v.goto(U+'#home/tour');await v.waitForSelector('.lp58[data-page=tour]');ok(/جولة في المنصة/.test(await v.title()),'a tab address opens directly (title follows)');
  ok(await tab('request')==='#home/request','«اطلب عرضاً» → #home/request');
