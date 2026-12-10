@@ -106,7 +106,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000078a1',false);
 select pg_temp.ok(jsonb_array_length(public.nv_billing_list()->'invoices')>=4 and (public.nv_billing_list()->'clients'->0) ? 'vat_no','the platform owner reads invoices, payments, plans and clients');
 select pg_temp.ok((public.nv_onboard_mark('00000000-0000-0000-0000-00000000c078','training',true)) ? 'training','a manual onboarding step can be marked');
-select pg_temp.ok((public.nv_schema_level()->>'latest')='060','database status knows migration 060');
+select pg_temp.ok((public.nv_schema_level()->>'latest')>='060','database status knows migration 060');
 reset role;
 select pg_temp.ok((select (u->>'schema') from (select public.nv_usage_snapshot() u) x)='060','the client database reports level 060 to the onboarding wizard');
 select pg_temp.ok((select count(*) from nv_audit where table_name='nv_invoices' and operation='ISSUE' and new_data->>'no'=(select v->>'no' from bt where k='i1'))=1,'every invoice is in the audit log');

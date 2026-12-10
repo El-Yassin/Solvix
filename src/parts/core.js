@@ -1,7 +1,7 @@
 <script id="nv-core">
 /* Solvix (formerly Novaro) asset collection — single-file app. Data lives on this device (IndexedDB). */
 'use strict';
-const NV={version:'NV85',date:'2026-12-10'};
+const NV={version:'NV86',date:'2026-12-10'};
 const FLOORS=['الأرضي','الأول','الثاني','الثالث','الرابع','الملعب','المقصف'];
 const ROOM_NUMBERS=Array.from({length:20},(_,i)=>String(i+1));
 const TABLES=['schools','employees','categories','types','conditions','rooms','collections','log','settings','approval_paths','approvals','trash'];
@@ -274,14 +274,25 @@ const P74={old:false,_loading:null,
   get(id){return this.all().find(p=>p.id===id)||null},
   cur(){const v=lsGet(this.key(),'');return v==='none'||this.get(v)?v:''},
   set(v){lsSet(this.key(),v||'')},
-  inP(s,c){return c==='none'?!s.project_id:s.project_id===c},
+  /* NV86: a building may belong to several projects (nv_project_buildings); s.project_id = the one project that writes it now */
+  links(){return window.Cloud&&Cloud.on&&Array.isArray(S.plinks)?S.plinks:[]},
+  lk(){const L=this.links();if(this._lkSrc!==L){const m=new Map(),any=new Set();for(const l of L){if(!m.has(l.project_id))m.set(l.project_id,new Set());m.get(l.project_id).add(l.school_id);any.add(l.school_id)}this._lk={m,any};this._lkSrc=L}return this._lk},
+  inP(s,c){if(c==='none')return !s.project_id&&!this.lk().any.has(s.id);return s.project_id===c||!!(this.lk().m.get(c)&&this.lk().m.get(c).has(s.id))},
+  of(s){const o=new Set();if(s.project_id)o.add(s.project_id);for(const [p,set] of this.lk().m)if(set.has(s.id))o.add(p);return [...o]},
   ids(){const c=this.cur();if(!c)return null;return new Set(S.schools.filter(s=>this.inP(s,c)).map(s=>s.id))},
   sch(){const c=this.cur();return c?S.schools.filter(s=>this.inP(s,c)):S.schools},
-  coll(L){L=L||S.collections;const I=this.ids();return I?L.filter(c=>I.has(c.school_id)):L},
+  /* the project an asset was recorded under (server: nv_collections.project_id), else its building's writing project */
+  pj(c){if(c.project_id)return c.project_id;const s=get('schools',c.school_id);return (s&&s.project_id)||''},
+  collOf(id,L){L=L||S.collections;return L.filter(c=>this.pj(c)===(id==='none'?'':id))},
+  coll(L){L=L||S.collections;const c=this.cur();return c?this.collOf(c,L):L},
+  /* NV86: paused / closed projects accept no writes on the buildings they write */
+  lockedId(id){if(!id)return false;const p=this.get(id);return !!p&&p.status!=='active'},
+  lockedSch(sid){const s=get('schools',sid);return !!s&&this.lockedId(s.project_id)},
   name(id){const p=this.get(id);return p?p.code+' — '+p.name:''},
   async load(){if(!(window.Cloud&&Cloud.on))return;if(this._loading)return this._loading;
     this._loading=(async()=>{if(S.projects===undefined){const c=await IDB.get('kv','nv74_projects').catch(()=>null);if(c&&S.projects===undefined)S.projects=c}
-      try{const rows=await Cloud.fetchAll('nv_projects',r=>r.order('code'));S.projects=rows;this.old=false;await IDB.put('kv','nv74_projects',rows).catch(()=>{})}
+      try{const rows=await Cloud.fetchAll('nv_projects',r=>r.order('code'));S.projects=rows;this.old=false;await IDB.put('kv','nv74_projects',rows).catch(()=>{})
+        try{S.plinks=await Cloud.fetchAll('nv_project_buildings',r=>r.order('project_id'));this.old86=false}catch(e){S.plinks=[];this.old86=/nv_project_buildings|schema cache|does not exist|relation/i.test(e.message||'')}}
       catch(e){if(/nv_projects|schema cache|does not exist|relation/i.test(e.message||'')){this.old=true;S.projects=[]}else if(S.projects===undefined)S.projects=[]}})();
     try{await this._loading}finally{this._loading=null}}};
 /* field app: a building is offered when it is active and its project is not paused / closed */
