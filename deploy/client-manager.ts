@@ -58,6 +58,9 @@ function clientInput(raw,create=false) {
  x.modules=modulesInput(raw.modules);
  x.signoff=raw.signoff===true;
  if(raw.logos!==undefined)x.logos=logosInput(raw.logos);
+ // NV83: stage of the project — work / view (read-only rental until ends_at) / closed (handed over)
+ if(raw.stage!==undefined){x.stage=String(raw.stage||'work');if(!['work','view','closed'].includes(x.stage))throw Error('مرحلة المشروع غير صحيحة.');x.closed_note=String(raw.closed_note||'').trim().slice(0,500);
+  if(x.stage==='view'&&!x.ends_at)throw Error('حدد تاريخ انتهاء فترة العرض في «انتهاء الاشتراك».');}
  if(create){x.project_url=projectUrl(raw.project_url);x.publishable_key=String(raw.publishable_key||'').trim();if(!isPublicKey(x.publishable_key))throw Error('مفتاح الربط العام غير صحيح؛ لا تضع المفتاح السري في حقل المفتاح العام.');if(x.max_staff===0)throw Error('يلزم حساب إدارة واحد على الأقل لمالك العميل.');}
  return x;
 }
@@ -129,10 +132,13 @@ Deno.serve(async req=>{
     await audit('WELCOME_SENT',c.id,{to:c.email,cc:c.cc});return {sent:true};
    }catch(e){checked(await central.from('nv_clients').update({mail_status:'error',last_error:clean(e)}).eq('id',c.id));return {sent:false,error:clean(e)}}
   };
-  const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,max_projects:c.max_projects??null,modules:c.modules??null,max_client:c.max_client??null,signoff:!!c.signoff,updated_at:new Date().toISOString(),updated_by:'provider'});
+  const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,max_projects:c.max_projects??null,modules:c.modules??null,max_client:c.max_client??null,signoff:!!c.signoff,stage:c.stage||'work',closed_note:c.closed_note||'',updated_at:new Date().toISOString(),updated_by:'provider'});
   // an older client database (before NV75) has no modules / max_projects: write the rest and say so
   const subWrite=async(sb,row)=>{
-   const r=await sb.from('nv_subscription').update(row).eq('id',1);if(!r.error)return null;
+   const r0=await sb.from('nv_subscription').update(row).eq('id',1);if(!r0.error)return null;
+   // NV83: a client database before 063 has no stage: a work stage is written without it, another stage is refused
+   if(/stage|closed_note/.test(r0.error.message||'')){if(row.stage&&row.stage!=='work')throw Error('قاعدة العميل قبل ترقية 063: شغّل solvix_setup.sql المحدَّث فيها قبل تغيير مرحلة المشروع.');const {stage,closed_note,...r00}=row;row=r00}
+   const r=r0.error&&/stage|closed_note/.test(r0.error.message||'')?await sb.from('nv_subscription').update(row).eq('id',1):r0;if(!r.error)return null;
    if(!/modules|max_projects|max_client|signoff/.test(r.error.message||''))throw Error(r.error.message);
    // retry without the newest columns: first those of 059, then those of 056 / 057
    const {max_client,signoff,...r1}=row;const r2=await sb.from('nv_subscription').update(r1).eq('id',1);

@@ -122,5 +122,11 @@ try{
   assert.equal(st.owner,L.owner);assert.equal(st.names.owner,'وزارة التعليم');assert.equal(st.client,null);assert.equal(db.nv_clients.find(x=>x.id===first).logos.owner,L.owner)});
  await test('NV81: a save without logos keeps the client copy; a bad logo is refused',async()=>{assert.equal((await call('save',{client_id:first,client:make()})).ok,true);assert.equal(backend('https://tenant-a.supabase.co').tables.nv_settings[0].data.logos.names.owner,'وزارة التعليم');
   const r=await call('save',{client_id:first,client:{...make(),logos:{owner:'https://x.test/a.png'}}});assert.ok(r.error||r.status>=400)});
+ await test('NV83: the stage (view / closed) and its note reach the client database; view needs an end date',async()=>{
+  assert.equal((await call('save',{client_id:first,client:{...make(),stage:'view',closed_note:'إيجار عرض'}})).ok,true);const sub=backend('https://tenant-a.supabase.co').tables.nv_subscription[0];
+  assert.equal(sub.stage,'view');assert.equal(sub.closed_note,'إيجار عرض');assert.equal(db.nv_clients.find(x=>x.id===first).stage,'view');
+  const bad=await call('save',{client_id:first,client:{...make(),stage:'paused'}});assert.ok(bad.error||bad.status>=400);
+  const noEnd=await call('save',{client_id:first,client:{...make(),ends_at:'',stage:'view'}});assert.ok(noEnd.error||noEnd.status>=400);
+  assert.equal((await call('save',{client_id:first,client:{...make(),stage:'work'}})).ok,true);assert.equal(backend('https://tenant-a.supabase.co').tables.nv_subscription[0].stage,'work')});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}

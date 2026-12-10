@@ -50,6 +50,9 @@ export function clientInput(raw,create=false) {
  x.modules=modulesInput(raw.modules);
  x.signoff=raw.signoff===true;
  if(raw.logos!==undefined)x.logos=logosInput(raw.logos);
+ // NV83: stage of the project — work / view (read-only rental until ends_at) / closed (handed over)
+ if(raw.stage!==undefined){x.stage=String(raw.stage||'work');if(!['work','view','closed'].includes(x.stage))throw Error('مرحلة المشروع غير صحيحة.');x.closed_note=String(raw.closed_note||'').trim().slice(0,500);
+  if(x.stage==='view'&&!x.ends_at)throw Error('حدد تاريخ انتهاء فترة العرض في «انتهاء الاشتراك».');}
  if(create){x.project_url=projectUrl(raw.project_url);x.publishable_key=String(raw.publishable_key||'').trim();if(!isPublicKey(x.publishable_key))throw Error('مفتاح الربط العام غير صحيح؛ لا تضع المفتاح السري في حقل المفتاح العام.');if(x.max_staff===0)throw Error('يلزم حساب إدارة واحد على الأقل لمالك العميل.');}
  return x;
 }
