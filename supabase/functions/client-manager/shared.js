@@ -29,6 +29,15 @@ export function modulesInput(raw){
  if(raw==null||raw==='')return null;if(typeof raw!=='object'||Array.isArray(raw))throw Error('أجزاء المنصة غير صحيحة.');
  const x={};for(const k of MODULES)if(k in raw)x[k]=raw[k]===true;return x;
 }
+// NV81: logos of the client, its consultant and the project owner (data URLs of small PNG / JPEG / WebP images) and their names
+export function logosInput(raw) {
+ if(raw==null)return null;if(typeof raw!=='object'||Array.isArray(raw))throw Error('الشعارات غير صحيحة.');
+ const out={},names={};
+ for(const k of ['client','consultant','owner']){const v=raw[k];if(v==null||v===''){out[k]=null;continue}
+  if(typeof v!=='string'||v.length>200000||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v))throw Error('الشعار يجب أن يكون صورة PNG أو JPEG صغيرة.');out[k]=v}
+ for(const k of ['client','consultant','owner']){const v=String(raw.names?.[k]??'').trim();if(v.length>120)throw Error('اسم الجهة أطول من 120 حرفاً.');if(v)names[k]=v}
+ out.names=names;return out;
+}
 export function clientInput(raw,create=false) {
  const x={};for(const k of ['name','contact_name','email','plan'])x[k]=String(raw[k]||'').trim();x.email=x.email.toLowerCase();
  if(!x.name||!x.contact_name||x.name.length>200||x.contact_name.length>200||!isMail(x.email))throw Error('اسم العميل والمسؤول والبريد الصحيح مطلوبة.');
@@ -40,6 +49,7 @@ export function clientInput(raw,create=false) {
  for(const k of ['max_schools','max_field','max_staff','max_assets','max_projects','max_client']){x[k]=raw[k]===''||raw[k]==null?null:Number(raw[k]);if(x[k]!=null&&(!Number.isSafeInteger(x[k])||x[k]<0))throw Error('الحدود يجب أن تكون أعداداً صحيحة غير سالبة.');}
  x.modules=modulesInput(raw.modules);
  x.signoff=raw.signoff===true;
+ if(raw.logos!==undefined)x.logos=logosInput(raw.logos);
  if(create){x.project_url=projectUrl(raw.project_url);x.publishable_key=String(raw.publishable_key||'').trim();if(!isPublicKey(x.publishable_key))throw Error('مفتاح الربط العام غير صحيح؛ لا تضع المفتاح السري في حقل المفتاح العام.');if(x.max_staff===0)throw Error('يلزم حساب إدارة واحد على الأقل لمالك العميل.');}
  return x;
 }

@@ -20,7 +20,7 @@ function query(tables,table){let action='select',payload,filters=[],limit=Infini
   if(action==='upsert'){const found=rows.find(r=>r.user_id===payload.user_id);if(found)Object.assign(found,payload);else rows.push(clone(payload));selected=[]}
   return Promise.resolve({data:clone(selected),error:null}).then(ok,bad);
  }catch(e){return Promise.reject(e).then(ok,bad)}}};return q}
-function backend(url){if(!backends.has(url)){const tables={nv_staff:[],nv_subscription:[{id:1}],nv_employees:[],nv_collections:[]},users=new Map();let due=null,claimed=false,marked=false;
+function backend(url){if(!backends.has(url)){const tables={nv_staff:[],nv_subscription:[{id:1}],nv_employees:[],nv_collections:[],nv_settings:[{id:1,data:{}}]},users=new Map();let due=null,claimed=false,marked=false;
  backends.set(url,{tables,users,setDue:v=>{due=v;claimed=false;marked=false},client:{from:t=>query(tables,t),rpc:async(fn,a)=>{
   if(fn==='nv_public_settings')return {data:{schema_version:38}};
   if(fn==='nv_usage_snapshot')return tables.__old?{error:{message:'Could not find the function public.nv_usage_snapshot'}}:{data:{schema:'057',schools:7,assets:120,sub:clone(tables.nv_subscription[0])}};
@@ -114,8 +114,13 @@ try{
   const u=await call('schools_import',{client_id:first,rows:[{ident:'B-1',name:'',district:'الريان'}]});assert.equal(u.updated,1);assert.equal(b1.name,'مدرسة 1');assert.equal(b1.district,'الريان')});
  await test('NV78: a buildings file over the subscription limit is refused whole',async()=>{const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_schools=3;
   const r=await call('schools_import',{client_id:first,rows:[{ident:'B-8',name:'8'},{ident:'B-9',name:'9'}]});assert.equal(r.ok,false);assert.match(r.error,/حد المباني/);assert.equal(be.tables.nv_schools.length,2)});
- await test('NV78: only a buildings chunk may be large',async()=>{const big='x'.repeat(30000);assert.equal((await call('save',{client_id:first,client:{...make(),pad:big}})).status,413);
+ await test('NV78: only a buildings chunk may be large',async()=>{const big='x'.repeat(30000);assert.equal((await call('onboard_check',{client_id:first,pad:big})).status,413);
   const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_schools=null;const rows=Array.from({length:400},(_,i)=>({ident:'Z-'+i,name:'مبنى '+i,description:'و'.repeat(40)}));
   const r=await call('schools_import',{client_id:first,rows});assert.equal(r.ok,true);assert.equal(r.added,400);assert.equal((await call('schools_import',{client_id:first,rows:[...rows,...rows]})).ok,false)});
+ await test('NV81: logos sent with a save reach the client database settings and the provider row',async()=>{const L={owner:'data:image/png;base64,iVBORw0KGgo=',names:{owner:'وزارة التعليم'}};
+  assert.equal((await call('save',{client_id:first,client:{...make(),logos:L}})).ok,true);const be=backend('https://tenant-a.supabase.co');const st=(be.tables.nv_settings||[])[0]?.data?.logos;
+  assert.equal(st.owner,L.owner);assert.equal(st.names.owner,'وزارة التعليم');assert.equal(st.client,null);assert.equal(db.nv_clients.find(x=>x.id===first).logos.owner,L.owner)});
+ await test('NV81: a save without logos keeps the client copy; a bad logo is refused',async()=>{assert.equal((await call('save',{client_id:first,client:make()})).ok,true);assert.equal(backend('https://tenant-a.supabase.co').tables.nv_settings[0].data.logos.names.owner,'وزارة التعليم');
+  const r=await call('save',{client_id:first,client:{...make(),logos:{owner:'https://x.test/a.png'}}});assert.ok(r.error||r.status>=400)});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}

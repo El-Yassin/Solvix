@@ -16,7 +16,7 @@ Deno.serve(async req=>{
   // NV78: a buildings file of the onboarding wizard is sent in chunks of up to 500 rows; every other request stays small
   if(Number(req.headers.get('content-length')||0)>400000)return json({error:'request too large'},413);
   const raw=await req.text();if(raw.length>400000)return json({error:'request too large'},413);const body=JSON.parse(raw);
-  if(raw.length>24000&&body.action!=='schools_import')return json({error:'request too large'},413);
+  if(raw.length>(['create','save'].includes(body.action)?700000:24000)&&body.action!=='schools_import')return json({error:'request too large'},413);
   const url=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),encryption=Deno.env.get('CLIENTS_ENCRYPTION_KEY');
   if(!encryption)throw Error('CLIENTS_ENCRYPTION_KEY is not configured');
   central=adminClient(url,service);
@@ -58,6 +58,10 @@ Deno.serve(async req=>{
    const {modules,max_projects,...rest}=r1;checked(await sb.from('nv_subscription').update(rest).eq('id',1));
    return 'قاعدة العميل قديمة: شغّل migrations/056_projects.sql و 057_modules_usage.sql فيها حتى تُطبَّق الأجزاء وحد المشاريع.';
   };
+  // NV81: the client's logos go into its own settings (every report of that database prints them)
+  const logosWrite=async(sb,c)=>{if(c.logos===undefined)return null;
+   const cur=checked(await sb.from('nv_settings').select('data').eq('id',1));const d=cur?.[0]?.data||{};
+   const r=await sb.from('nv_settings').update({data:{...d,logos:c.logos}}).eq('id',1);if(r.error)throw Error(r.error.message);return null};
   // usage numbers of one client (counts only), kept on the provider's list for the owner dashboard
   const usage=async c=>{
    try{const sb=await remote(c),u=checked(await sb.rpc('nv_usage_snapshot'));checked(await central.from('nv_clients').update({usage:u,usage_at:new Date().toISOString(),usage_error:null}).eq('id',c.id));return {id:c.id,ok:true}}
@@ -83,7 +87,7 @@ Deno.serve(async req=>{
    }
    checked(await central.from('nv_clients').update({remote_user_id:uid}).eq('id',c.id));
    checked(await sb.from('nv_staff').upsert({user_id:uid,email:c.email,name:c.contact_name,role:'owner',active:true},{onConflict:'user_id'}));
-   const subWarn=await subWrite(sb,subscription(c));
+   const subWarn=await subWrite(sb,subscription(c));await logosWrite(sb,c);
    const currentSettings=checked(await sb.from('nv_settings').select('data').eq('id',1));
    checked(await sb.from('nv_settings').update({data:{...(currentSettings?.[0]?.data||{}),app_name:'Solvix — '+c.name}}).eq('id',1));
    checked(await central.from('nv_clients').update({status:'active',remote_user_id:uid,provisioned_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString()}).eq('id',c.id));
@@ -143,7 +147,7 @@ Deno.serve(async req=>{
    const changes=clientInput(body.client);if(changes.email!==c.email)throw Error('بريد حساب العميل ثابت؛ عدّل الحساب من إدارة المستخدمين أولاً.');
    const next={...c,...changes};let credential=null;
    if(body.service_key){if(!isServiceKey(String(body.service_key)))throw Error('المفتاح السري الجديد غير صحيح.');credential=await encryptCredential(String(body.service_key),encryption,c.id);next.credential_cipher=credential;}
-   const sb=await remote(next);const subWarn=await subWrite(sb,subscription(next));
+   const sb=await remote(next);const subWarn=await subWrite(sb,subscription(next));if(changes.logos!==undefined)await logosWrite(sb,next);
    if(c.remote_user_id&&changes.contact_name!==c.contact_name){checked(await sb.auth.admin.updateUserById(c.remote_user_id,{user_metadata:{full_name:changes.contact_name}}));checked(await sb.from('nv_staff').update({name:changes.contact_name}).eq('user_id',c.remote_user_id));}
    checked(await central.from('nv_clients').update({...changes,...(credential?{credential_cipher:credential}:{}),updated_at:new Date().toISOString(),last_error:null,last_reminder_check:null,reminder_error:null}).eq('id',c.id));await audit('SUBSCRIPTION_UPDATED',c.id,changes);await usage(next);result={saved:true,...(subWarn?{warning:subWarn}:{})};
   }else if(body.action==='resend'){

@@ -881,6 +881,8 @@ function qrPng(text){qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];con
 async function buildFullXlsx(list,title,progress){await Promise.all([needExcelJS(),needQR()]);
   list=list.filter(c=>c.type_id||c.submitted_at).slice().sort((a,b)=>num(a.no)-num(b.no));
   const wb=new ExcelJS.Workbook();wb.creator='Solvix';wb.created=new Date();
+  /* NV81: a cover sheet with the logos when any is set */
+  try{if(window.cover81)await cover81(wb,title,list.length)}catch(e){console.warn('cover81',e)}
   const hd={font:{bold:true,color:{argb:'FFFFFFFF'}},fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF1E3A8A'}},alignment:{vertical:'middle',horizontal:'center',wrapText:true}};
   /* sheet 1: the data */
   const ws=wb.addWorksheet('البيانات',{views:[{rightToLeft:true,state:'frozen',ySplit:1}]});const H=xlHead(EXPORT_HEAD);

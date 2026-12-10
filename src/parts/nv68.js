@@ -128,7 +128,7 @@ h2{font-size:13px;margin:14px 0 5px;color:#1e3a8a}h2 small{color:#64748b;font-we
 .leg{display:flex;gap:12px;font-size:9.5px;color:#475569;margin-bottom:3px}.leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:4px;vertical-align:middle}
 .foot{margin-top:12px;color:#94a3b8;font-size:9px;border-top:1px solid #e2e8f0;padding-top:5px}.np{position:fixed;top:10px;left:10px}.np button{font-family:inherit;padding:6px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}@media print{.np{display:none}.pg{padding:0;max-width:none}}</style></head><body>
 <div class="np"><button onclick="print()">طباعة / حفظ PDF</button></div><div class="pg">
-<div class="top"><img src="${esc(S.settings.logo||NV_LOGO)}" alt=""><div><h1>${esc(d.title)}</h1><div class="sub">${esc(appName())} · ${new Date().toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'long',day:'numeric'})}</div><div class="sub">النطاق: ${esc(r68ScopeText(sc))}</div></div></div>
+${window.logosHtml81?logosHtml81():''}<div class="top"><img src="${esc(S.settings.logo||NV_LOGO)}" alt=""><div><h1>${esc(d.title)}</h1><div class="sub">${esc(appName())} · ${new Date().toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'long',day:'numeric'})}</div><div class="sub">النطاق: ${esc(r68ScopeText(sc))}</div></div></div>
 <div class="kpis">${d.kpis.map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>
 ${d.tables.map(tbl).join('')}
 <div class="foot">أُعد من ${esc(appName())} — ${ymdhms(now())}</div></div>
