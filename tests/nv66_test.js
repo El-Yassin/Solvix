@@ -42,7 +42,7 @@ const no=i=>'101'+String(M.db.nv_collections.find(c=>c.id==='c66-'+i).no).padSta
  await p.fill('dialog [name=serial]','NEW-77');await p.selectOption('dialog [name=type_id]','t66');await p.fill('dialog [name=brand]','Carrier');
  await p.setInputFiles('dialog [name=photo]',B+'/a.png');await p.click('dialog button[type=submit]');await waitK(2,1);
  ok((await kpi()).join()==='8,0,1,0,0,2,1,1','before the room is finished: 8 matched, 1 not registered, 2 «لم يُفحص»');
- await p.check('[data-r66room="الأول|2"]');await waitK(3,2);
+ await p.selectOption('[data-r87room="الأول|2"]','done');await waitK(3,2);
  const k=await kpi();ok(k[0]===8&&k[2]===1&&k[3]===2&&k[6]===3,'acceptance: register 10, field 9 → 8 matched + 1 not registered + 2 not found = 3 exceptions');
  await p.click('[data-r66f=not_found]');ok(await p.$$eval('#r66-rows tr',r=>r.length===2&&r.every(x=>x.dataset.st==='not_found')),'the «لم يُعثر عليه» card filters the table to the 2 assets');
  await p.click('[data-r66f=not_found]');
