@@ -27,6 +27,11 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
   async sb(){if(this.client)return this.client;if(!(window.supabase&&window.supabase.createClient))await loadScript(NV_LIB);const c=this.cfg();
     this.client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:c.url===SOLVIX_CFG.url?'solvix-auth':'solvix-auth-'+new URL(c.url).hostname}});return this.client},
   chk({data,error}){if(error)throw new Error(error.message||String(error));return data},
+  /* NV86: rows of a building whose project is paused / closed stay on this device (the server refuses them) so they do not block the other projects;
+     moving a building out of such a project is still sent */
+  hold86(t,r,js){if(typeof P74==='undefined'||this.sys)return false;
+    if(t==='collections')return P74.lockedSch(r.school_id);
+    if(t==='schools'){const was=js?JSON.parse(js):null;return P74.lockedId(r.project_id)&&(!was||was.project_id===r.project_id)}return false},
   canon(t,r){const o={};for(const k of NV_COLS[t]){if(this.skip.has(t+'.'+k))continue;if(k==='extra'&&!this.extraOk())continue;if(k==='project_id'&&!this.p74Ok())continue;if(t==='collections'&&NV51C.has(k)&&!this.c51Ok())continue;if(t==='collections'&&this.role==='tech'&&/^label_/.test(k))continue;let v=r[k];if(v===undefined||v==='')v=NV_TEXT0.has(k)?'':null;if(v!=null&&/(_at)$/.test(k))v=tsNorm(v);if(v!=null&&(k==='lat'||k==='lng'||k==='price'))v=Number(v);if(k==='quantity')v=Math.max(0,Math.round(Number(v)||0));if(k==='room_number'&&v!=null)v=String(v);if(k==='critical')v=!!v;if(k==='extra')v=r.extra&&typeof r.extra==='object'&&!Array.isArray(r.extra)?r.extra:{};if(k==='extra_images')v=Array.isArray(v)?v.filter(Boolean):[];if(k==='geo_dist'&&v!=null)v=Math.round(Number(v));o[k]=v}return o},
   key(t,r){return JSON.stringify(this.canon(t,r))},
   /* NV46: nv_schools.extra (custom building fields) is synced only once this project's database has the column (migration 046).
@@ -83,10 +88,10 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
   async fetchPhoto(k){try{const c=await this.sb();const {data,error}=await c.storage.from('nv-photos').download(k+'.jpg');if(error||!data)return null;await IDB.put('photos',k,data);this.uploaded.add(k);return data}catch(e){return null}},
   async sync(){
     if(!this.on||!this.role||this.role==='reader')return;if(this.syncing){this.again=true;return}this.syncing=true;
-    try{const c=await this.sb();
+    let held=0;try{const c=await this.sb();
       for(const t of NV_ORDER){if(!this.pushTables().includes(t))continue;const snap=this.snap[t];const ins=[],upd=[];
-        for(const r of S[t]){const row=this.canon(t,r),js=JSON.stringify(row);if(snap[r.id]===undefined)ins.push([r,row,js]);else if(snap[r.id]!==js)upd.push([r,row,js])}
-        const del=Object.keys(snap).filter(id=>!S[t].some(r=>r.id===id));
+        for(const r of S[t]){const row=this.canon(t,r),js=JSON.stringify(row);if(snap[r.id]===undefined?false:snap[r.id]===js)continue;if(this.hold86(t,r,snap[r.id])){held++;continue}if(snap[r.id]===undefined)ins.push([r,row,js]);else upd.push([r,row,js])}
+        const del=Object.keys(snap).filter(id=>!S[t].some(r=>r.id===id)&&!(this.hold86(t,JSON.parse(snap[id]),snap[id])&&++held));
         if(t==='schools'&&this.role==='tech'){/* a technician only finishes a building, through the server function */
           for(const [r,row,js] of upd){const was=JSON.parse(snap[r.id]);if(row.completed_at&&!was.completed_at){this.chk(await c.rpc('nv_complete_school',{p_school:r.id}))}snap[r.id]=js}
           await this.persistSnap();continue}
@@ -99,6 +104,7 @@ const Cloud={conflicts:{},skip:new Set(),on:false,client:null,role:null,emp:null
       }
       if(this.role==='admin'&&(window.can?can('settings'):['owner','manager','sysadmin'].includes(this.staffRole||'owner'))){const st=this.settingsRow();const js=JSON.stringify(st);
         if(this.snap.settings.data!==js&&!this.conflicts['settings:1']){if(!this.snap.settings.data)throw new Error('اسحب الإعدادات من الخادم قبل تعديلها.');await this.writeSettings(JSON.parse(this.snap.settings.data),st);this.snap.settings.data=js;await this.persistSnap()}}
+      this.held86=held;if(held&&!this._held86){this._held86=1;toast(`لم تُرسل ${held} تعديلات على مبانٍ مشروعها متوقف أو مغلق — تُرسل إذا أُعيد تشغيل المشروع.`,7000)}
       await saveNow('collections');this.err=Object.keys(this.conflicts).length?new Error('SOLVIX_CONFLICT: توجد تعارضات محفوظة تحتاج مراجعة شاشة المقارنة.'):null;
     }catch(e){
       this.err=e;console.warn('Novaro sync:',e.message);clearTimeout(this._r);if(!/SOLVIX_CONFLICT/.test(e.message))this._r=setTimeout(()=>this.sync(),30000);if(!this._shown){this._shown=1;toast((/SOLVIX_CONFLICT/.test(e.message)?'تعارض بيانات؛ اضغط مؤشر المزامنة لمراجعة نسخة الخادم. ':'لم تُرسل بعض البيانات بعد: ')+(window.limitMsg?limitMsg(e.message):e.message),7000)}}
