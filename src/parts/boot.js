@@ -17,8 +17,9 @@ function route(){
   if(seg[0]==='guide'){if(!curEmp()&&!Cloud.role)return go('#login');return vPlatformGuide()}
   if(seg[0]==='conflicts'&&Cloud.on&&Cloud.role)return vConflicts();
   if(seg[0]==='a'&&seg[1]){destroyCharts();return openAssetLink(path.slice(2))}
+  /* NV95: the installed app (standalone) never opens on the front page: the bare address goes to the sign-in */
   /* NV58: the front page — #home always (preview), #home/<page> for each tab, the bare address for visitors who are not signed in (site connection only) */
-  if(window.vHome58&&land58On()&&(seg[0]==='home'||(!path&&!Cloud.role&&!curEmp()))){destroyCharts();return vHome58(seg[0]==='home'?seg[1]:'')}
+  if(window.vHome58&&land58On()&&(seg[0]==='home'||(!path&&!Cloud.role&&!curEmp()&&!(typeof st85==='function'&&st85())))){destroyCharts();return vHome58(seg[0]==='home'?seg[1]:'')}
   if(seg[0]==='admin'){
     if(seg[1]==='login'||!isAuthed())return vAdminLogin();
     needAdminLibs().catch(()=>{});
