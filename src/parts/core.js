@@ -1,7 +1,7 @@
 <script id="nv-core">
 /* Solvix (formerly Novaro) asset collection — single-file app. Data lives on this device (IndexedDB). */
 'use strict';
-const NV={version:'NV89',date:'2026-12-10'};
+const NV={version:'NV90',date:'2026-12-11'};
 const FLOORS=['الأرضي','الأول','الثاني','الثالث','الرابع','الملعب','المقصف'];
 const ROOM_NUMBERS=Array.from({length:20},(_,i)=>String(i+1));
 const TABLES=['schools','employees','categories','types','conditions','rooms','collections','log','settings','approval_paths','approvals','trash'];
@@ -62,14 +62,28 @@ function seedLists(T){
   return T;
 }
 /* rows: [level1, level2, level3, asset, code(12 digits), critical 1/0]; ids come from the code, so applying the catalog again only updates it */
-function catalogInto(T,rows){const cat1=new Map(T.categories.map(c=>[norm(c.ar),c]));let n=0;const out={cats:0,add:0,upd:0};
-  for(const r of rows){const [a,b,c,d,code,crit]=r.map(x=>String(x==null?'':x).trim());if(!a||!d||!/^\d{6,}$/.test(code))continue;
+/* NV90: nl = how many level columns the rows have (default 4 = the built-in list); one level = the category «عام» */
+function catalogInto(T,rows,nl){nl=Math.min(6,Math.max(1,+nl||4));const cat1=new Map(T.categories.map(c=>[norm(c.ar),c]));let n=0;const out={cats:0,add:0,upd:0};
+  for(const r0 of rows){const r=Array.from({length:nl+2},(_,i)=>String(r0[i]==null?'':r0[i]).trim());const a=nl>1?r[0]:'عام',mid=r.slice(nl>1?1:0,nl-1),d=r[nl-1],code=r[nl],crit=r[nl+1];if(!a||!d||!/^\d{6,}$/.test(code))continue;
     let k=cat1.get(norm(a));if(!k){const id='g'+code.slice(3,5);k=T.categories.find(x=>x.id===id&&norm(x.ar)!==norm(a))?{id:'g'+code.slice(3,5)+'_'+(++n),ar:a,en:''}:{id,ar:a,en:''};if(!T.categories.some(x=>x.id===k.id))T.categories.push(k);else k=T.categories.find(x=>x.id===k.id);cat1.set(norm(a),k);out.cats++}
-    const id='a'+code;const v={id,cat:k.id,l2:b,l3:c,ar:d,en:'',code,critical:crit==='1'||crit==='حرج'||crit==='true'};const ex=T.types.find(x=>x.id===id||x.code===code);
+    const id='a'+code;const v={id,cat:k.id,ar:d,en:'',code,critical:crit==='1'||crit==='حرج'||crit==='true'};MID90.forEach((m,i)=>{if(i<mid.length)v[m]=mid[i]});const ex=T.types.find(x=>x.id===id||x.code===code);
     if(ex){Object.assign(ex,v,{id:ex.id,en:ex.en||''});out.upd++}else{T.types.push(v);out.add++}}
   return out}
 const isCatalog=()=>S.types.some(t=>t.code);
-const typeLevels=t=>t?[(get('categories',t.cat)||{}).ar||'',t.l2||'',t.l3||'',t.ar||''].filter(Boolean).join(' › '):'';
+/* NV90 — the classification levels are set per customer: 1 to 6 levels, each with its own name (settings key «catalog» {levels:[{ar,en}]}).
+   Level 1 = the category (nv_categories), the last level = the asset description (nv_types), the levels between = nv_types.l2 … l5.
+   With one level the category is not shown: the asset list holds every type. No setting = the approved 4 levels. */
+const CAT90_DEF=[{ar:'المستوى الأول',en:'Level 1'},{ar:'المستوى الثاني',en:'Level 2'},{ar:'المستوى الثالث',en:'Level 3'},{ar:'وصف الأصل الموحد',en:'Asset Description'}];
+const MID90=['l2','l3','l4','l5'];
+function catCfg90(){const c=(typeof S!=='undefined'&&S.settings&&S.settings.catalog)||null;const L=c&&Array.isArray(c.levels)&&c.levels.length>=1&&c.levels.length<=6?c.levels:null;
+  return L?L.map((x,i)=>({ar:String((x&&x.ar)||x||'').trim()||CAT90_DEF[Math.min(i,3)].ar,en:String((x&&x.en)||'').trim()})):CAT90_DEF}
+const catN90=()=>catCfg90().length;
+const catSet90=()=>!!(typeof S!=='undefined'&&S.settings&&S.settings.catalog&&Array.isArray(S.settings.catalog.levels));
+/* the middle level keys in use (0 to 4 of l2 … l5) and their names */
+const midKeys90=()=>MID90.slice(0,Math.max(0,catN90()-2));
+const midNames90=()=>catCfg90().slice(1,-1);
+const typeMid90=t=>midKeys90().map(k=>(t&&t[k])||'');
+const typeLevels=t=>t?[catN90()>1?((get('categories',t.cat)||{}).ar||''):'',...typeMid90(t),t.ar||''].filter(Boolean).join(' › '):'';
 function seedData(){
   const t0=now();seedLists(S);
   S.collections=[];S.log=[];S.trash=[];
@@ -158,9 +172,11 @@ const EXPORT_COLS=[['ID',(c)=>c.no||''],['Employee',(c,e)=>e.name||''],['Employe
 /* NV51 — exceptions: the asset could not be reached (exc_kind='access') / the label could not be stuck (label_check='fail') */
 const excText=c=>[c.exc_kind==='access'?'تعذّر الوصول':'',c.label_check==='fail'?'تعذّر اللصق':''].filter(Boolean).join(' + ');
 const hasExc=c=>!!(c&&(c.exc_kind||c.label_check==='fail'));
-const EXPORT_HEAD=EXPORT_COLS.map(x=>x[0]);
+/* NV90: Level 4 / Level 5 are added at the end only for a customer with 5 / 6 levels */
+function exportCols90(){const n=catN90();return n<5?EXPORT_COLS:[...EXPORT_COLS,['Level 4',(c,e,s,t)=>t.l4||''],...(n>5?[['Level 5',(c,e,s,t)=>t.l5||'']]:[])]}
+Object.defineProperty(window,'EXPORT_HEAD',{configurable:true,get:()=>exportCols90().map(x=>x[0])});
 const ymdhms=iso=>{if(!iso)return '';const d=new Date(iso);const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
-function exportRow(c){const e=get('employees',c.employee_id)||{},s=get('schools',c.school_id)||{},t=get('types',c.type_id)||{};return EXPORT_COLS.map(x=>x[1](c,e,s,t))}
+function exportRow(c){const e=get('employees',c.employee_id)||{},s=get('schools',c.school_id)||{},t=get('types',c.type_id)||{};return exportCols90().map(x=>x[1](c,e,s,t))}
 /* NV48 — Excel headers in Arabic or English (per user and browser; English = the owner's approved template, the default).
    Imports accept both (xlFromAr). Building columns follow the customer's building form names. */
 const EXPORT_AR={'ID':'الرقم','Employee':'مشرف الميدان','Employee #':'الرقم الوظيفي','Building Name':'اسم المبنى','Building Number':'رقم المبنى','Building Identifier':'معرّف المبنى','City':'المحافظة','District':'الحي / المكتب','Site':'الموقع',
