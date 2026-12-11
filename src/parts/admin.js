@@ -116,6 +116,7 @@ function adminShell(active,title,content){
       navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics')),
       can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''])}
     ${navGrp('sys','','النظام',active,[
+      window.sup92Can&&sup92Can()?navItem('#admin/support','bi-life-preserver','الدعم الفني'+sup92Badge(),A('support')):'',
       isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):'',
       isSys()||can('settings')?navItem(isSys()?'#admin/system':'#admin/settings','bi-gear','الإعدادات',A('settings')||A('system')||A('subscription')):'',
       docAllowed45('guide')?navItem('#admin/guide','bi-book','دليل المنصة',A('guide')):'',

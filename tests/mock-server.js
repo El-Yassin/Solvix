@@ -20,7 +20,8 @@ module.exports=function(){
  const LOGK=['category_id','type_id','condition_id','quantity','price','status','brand','serial','notes','floor','room_number','room_name_id','employee_id','asset_image'];
  const b78=require('./mock78.js')({clients,mails,err,ct});
  const c82=require('./mock82.js')({clients,err,files});
- const handle=s=>{const me=who(s.user);const t=s.table;{const r78=b78(s,me);if(r78)return r78;const r82=c82(s,me);if(r82)return r82}
+ const s92=require('./mock92.js')({mails,err});
+ const handle=s=>{const me=who(s.user);const t=s.table;{const r78=b78(s,me);if(r78)return r78;const r82=c82(s,me);if(r82)return r82;const r92=s92(s,me);if(r92)return r92}
   if(s.op==='fn'&&s.name==='client-manager'){if(!me.sys)return err('only the system administrator');const b=s.body||{};mails.push({fn:s.name,body:b,role:me.role});
    if(b.action==='usage'){for(const c of clients)if(c.status==='active'){c.usage=c.__usage||null;c.usage_at=new Date().toISOString();c.usage_error=c.__usage?null:'قاعدة العميل قبل NV75'}return {data:{ok:true,checked:clients.filter(c=>c.status==='active').length,results:clients.map(c=>c.__usage?{id:c.id,ok:true}:{id:c.id,error:'x'})},error:null}}
    if(b.action==='save'){const c=clients.find(x=>x.id===b.client_id);if(!c)return err('invalid client id');Object.assign(c,b.client);for(const k of ['max_schools','max_field','max_staff','max_assets','max_projects','grace_days'])if(k in b.client)c[k]=b.client[k]===''?null:+b.client[k];return {data:{ok:true,saved:true},error:null}}
@@ -127,5 +128,5 @@ module.exports=function(){
   return err('bad op')};
  const upd=(t,r,p,me)=>{if(t==='nv_collections'&&r.submitted_at){const ch={};for(const k of LOGK)if(k in p&&JSON.stringify(r[k]??null)!==JSON.stringify(p[k]??null))ch[k]={old:r[k]??null,new:p[k]??null};if(Object.keys(ch).length)db.nv_log.unshift({id:'l'+Math.random(),at:new Date().toISOString(),by:me.role==='admin'?'admin':'emp:'+me.emp.id,coll:r.id,school:r.school_id,emp:r.employee_id,changes:ch})}
    Object.assign(r,p);if(t==='nv_collections')r.updated_at=new Date().toISOString()};
- return {db,files,users,resets,mails,noCols,sub,clients,ct,plat77,so77,bill:b78.bill,docs82:c82.docs,handle:j=>JSON.stringify(handle(JSON.parse(j)))};
+ return {db,files,users,resets,mails,noCols,sub,clients,ct,plat77,so77,bill:b78.bill,docs82:c82.docs,sup92:s92,handle:j=>JSON.stringify(handle(JSON.parse(j)))};
 };
