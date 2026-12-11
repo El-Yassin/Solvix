@@ -17880,7 +17880,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 /* the button: signed-in pages and the sign-in pages (someone who cannot sign in needs help most); never on the public front page */
 function sp92Sync(){sp92Mount();const b=document.getElementById('sp92Btn'),h=location.hash||'';
   const auth=/^#(admin\/)?login|^#(forgot|reset-password)/.test(h),signed=(typeof curEmp==='function'&&curEmp())||(h.startsWith('#admin')&&typeof isAuthed==='function'&&isAuthed());
-  const on=(signed||auth)&&!/^#(home|contract\/|invoice\/)/.test(h)&&!(h===''&&!signed);b.classList.toggle('on',!!on);if(!on)document.getElementById('sp92').classList.remove('on')}
+  const on=(signed||auth)&&!/^#(home|contract\/|invoice\/)/.test(h)&&!(h===''&&!signed);b.classList.toggle('on',!!on);const m84=document.getElementById('mode84'),r=m84&&m84.getClientRects().length?m84.getBoundingClientRect():null;b.style.bottom=r?(innerHeight-r.top+10)+'px':'';if(!on)document.getElementById('sp92').classList.remove('on')}
 addEventListener('hashchange',()=>setTimeout(sp92Sync,80));setInterval(sp92Sync,2500);setTimeout(sp92Sync,600);
 setTimeout(()=>{if(sp92Tks().length&&navigator.onLine)sp92Load()},4000);setInterval(()=>{if(sp92Tks().length&&navigator.onLine&&document.visibilityState==='visible')sp92Load()},5*60000);
 
