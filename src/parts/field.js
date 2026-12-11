@@ -184,7 +184,7 @@ function vLocation(){
 function vAsset(){
   if(!needEmp())return;const c=curColl();if(!c){go('#school');return}if(!c.floor||!c.room_name_id){go('#location');return}
   const e=curEmp();const f0=takeFlash();
-  const FT=isCatalog()?S.types.filter(x=>x.code):S.types;const cats=S.categories.filter(k=>FT.some(x=>x.cat===k.id)).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const types=FT.filter(x=>catN90()===1||x.cat===c.category_id).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const ct=get('types',c.type_id);
+  const FT=(isCatalog()?S.types.filter(x=>x.code):S.types).filter(x=>inScope94(x)||x.id===c.type_id);const cats=S.categories.filter(k=>FT.some(x=>x.cat===k.id)).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const types=FT.filter(x=>catN90()===1||x.cat===c.category_id).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const ct=get('types',c.type_id);
   const v=k=>esc(c[k]??'');const L=(id,a,b,req)=>`<label for="${id}" class="block text-sm font-medium text-gray-700 mb-1">${a}${b?' / '+b:''}${req?' <span class="text-red-500">*</span>':''}</label>`;
   const txt=(k,lbl)=>`<div>${L('a_'+k,t(lbl))}<input type="text" id="a_${k}" value="${v(k)}" class="${INPUT}"></div>`;
   const done=S.collections.filter(x=>x.school_id===c.school_id&&x.employee_id===e.id&&x.submitted_at).sort((a,b)=>a.submitted_at<b.submitted_at?1:-1);
