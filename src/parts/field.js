@@ -184,17 +184,16 @@ function vLocation(){
 function vAsset(){
   if(!needEmp())return;const c=curColl();if(!c){go('#school');return}if(!c.floor||!c.room_name_id){go('#location');return}
   const e=curEmp();const f0=takeFlash();
-  const FT=isCatalog()?S.types.filter(x=>x.code):S.types;const cats=S.categories.filter(k=>FT.some(x=>x.cat===k.id)).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const types=FT.filter(x=>x.cat===c.category_id).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const ct=get('types',c.type_id);
+  const FT=isCatalog()?S.types.filter(x=>x.code):S.types;const cats=S.categories.filter(k=>FT.some(x=>x.cat===k.id)).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const types=FT.filter(x=>catN90()===1||x.cat===c.category_id).sort((a,b)=>a.ar.localeCompare(b.ar,'ar'));const ct=get('types',c.type_id);
   const v=k=>esc(c[k]??'');const L=(id,a,b,req)=>`<label for="${id}" class="block text-sm font-medium text-gray-700 mb-1">${a}${b?' / '+b:''}${req?' <span class="text-red-500">*</span>':''}</label>`;
   const txt=(k,lbl)=>`<div>${L('a_'+k,t(lbl))}<input type="text" id="a_${k}" value="${v(k)}" class="${INPUT}"></div>`;
   const done=S.collections.filter(x=>x.school_id===c.school_id&&x.employee_id===e.id&&x.submitted_at).sort((a,b)=>a.submitted_at<b.submitted_at?1:-1);
   fieldLayout(`<div class="flex flex-col gap-8 w-full max-w-4xl mx-auto px-4 pb-12"><section id="screen-asset-details" class="w-full"><div class="bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
   <h2 class="text-2xl font-bold text-center mb-6">${t('Asset Details')}</h2><p class="text-gray-500 text-center mb-8">${t('Please enter the asset details')}</p>${statusBox(f0&&f0.t)}${tplCard(c)}${c.review_status==='returned'?`<div class="nv-ret mb-6"><b>↩️ ${tx('أعادت الإدارة هذا الأصل للتعديل','The management returned this asset')}</b><small>${esc(c.review_note||'')}</small><small>${tx('صحّح المطلوب وأعد الحفظ؛ يعود للمراجعة.','Fix it and save again; it goes back to review.')}</small></div>`:''}
   <form id="f" class="space-y-6">
-   <div>${L('a_category_id',t('Asset Category'),t('فئة الأصل'),1)}<select id="a_category_id" required class="${INPUT}"><option value="">${t('Select...')} / ${t('قائمة')}</option>${cats.map(x=>`<option value="${esc(x.id)}" ${c.category_id===x.id?'selected':''}>${esc(x.ar)}${x.en?` (${esc(x.en)})`:''}</option>`).join('')}</select></div>
-   <div data-lv>${L('a_l2',tx('المستوى الثاني','Level 2'),'',1)}<select id="a_l2" class="${INPUT}" disabled></select></div>
-   <div data-lv>${L('a_l3',tx('المستوى الثالث','Level 3'),'',1)}<select id="a_l3" class="${INPUT}" disabled></select></div>
-   <div>${L('a_type_id',t('Asset Type'),t('نوع الأصل'),1)}<select id="a_type_id" required class="${INPUT}" ${c.category_id?'':'disabled'}><option value="">${t('Select...')} / ${t('قائمة')}</option>${types.map(x=>`<option value="${esc(x.id)}" ${c.type_id===x.id?'selected':''}>${esc(x.ar)}${x.en?` (${esc(x.en)})`:''}</option>`).join('')}</select><div id="a_tinfo" class="mt-2 text-xs"></div></div>
+   <div${catN90()===1?' hidden':''}>${L('a_category_id',catSet90()?esc(catCfg90()[0].ar):t('Asset Category'),catSet90()?'':t('فئة الأصل'),1)}<select id="a_category_id" ${catN90()===1?'':'required'} class="${INPUT}"><option value="">${t('Select...')} / ${t('قائمة')}</option>${cats.map(x=>`<option value="${esc(x.id)}" ${c.category_id===x.id?'selected':''}>${esc(x.ar)}${x.en?` (${esc(x.en)})`:''}</option>`).join('')}</select></div>
+   ${midKeys90().map((k,i)=>`<div data-lv>${L('a_'+k,catSet90()?esc(midNames90()[i].ar):tx(['المستوى الثاني','المستوى الثالث','المستوى الرابع','المستوى الخامس'][i],'Level '+(i+2)),'',1)}<select id="a_${k}" class="${INPUT}" disabled></select></div>`).join('')}
+   <div>${L('a_type_id',catSet90()?esc(catCfg90()[catN90()-1].ar):t('Asset Type'),catSet90()?'':t('نوع الأصل'),1)}<select id="a_type_id" required class="${INPUT}" ${c.category_id||catN90()===1?'':'disabled'}><option value="">${t('Select...')} / ${t('قائمة')}</option>${types.map(x=>`<option value="${esc(x.id)}" ${c.type_id===x.id?'selected':''}>${esc(x.ar)}${x.en?` (${esc(x.en)})`:''}</option>`).join('')}</select><div id="a_tinfo" class="mt-2 text-xs"></div></div>
    <div><label class="block text-sm font-medium text-gray-700 mb-1">${tx('صور الأصل من موقعه','Asset photos on site')} <span class="text-red-500">*</span></label>
     <p class="text-xs text-gray-500 mb-3">${tx('صورة الأصل كاملاً إلزامية، وصورة لوحة البيانات اختيارية (إن وجدت). من الكاميرا أو المعرض، ويمكن إضافة صور أخرى بعلامة +. يُطبع على كل صورة الوقت والمبنى والغرفة والموقع.','The whole-asset photo is required; the nameplate photo is optional (if there is one). From the camera or the gallery; add more with +. Time, building, room and location are printed on each photo.')}</p>
     <div class="nv-shots">${SHOTS.map((x,n)=>shotTile(n,c[x.k])).join('')}</div>
@@ -226,20 +225,25 @@ function vAsset(){
     <td class="px-4 py-3"><span class="bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full text-xs font-bold">${num(a.quantity)}</span></td><td class="px-4 py-3 text-right text-xs text-gray-500">${ymd(a.submitted_at)} ${hiA(a.submitted_at)}</td></tr>`).join('')}
    </tbody></table></div></div></section>`:''}</div>`);
   const cat=$('#a_category_id'),typ=$('#a_type_id');
-  /* NV14 — level 1 → level 2 → level 3 → asset (4-level catalog); a category without levels lists its assets directly */
-  const l2=$('#a_l2'),l3=$('#a_l3');const PH=`<option value="">${t('Select...')} / ${t('قائمة')}</option>`;const uniq=a=>[...new Set(a)].filter(Boolean).sort((x,y)=>x.localeCompare(y,'ar'));
+  /* NV14 / NV90 — level 1 → the middle levels set for this customer (0 to 4) → asset; a branch without deeper levels lists its assets directly.
+     With one level there is no category: every asset is listed and the category follows the chosen asset. */
+  const MK=midKeys90(),SL=MK.map(k=>$('#a_'+k)),ONE=catN90()===1;const PH=`<option value="">${t('Select...')} / ${t('قائمة')}</option>`;const uniq=a=>[...new Set(a)].filter(Boolean).sort((x,y)=>x.localeCompare(y,'ar'));
   const opts=a=>PH+a.map(x=>`<option>${esc(x)}</option>`).join('');
   const info=()=>{const x=get('types',typ.value);$('#a_tinfo').innerHTML=x&&x.code?`<span class="inline-block bg-gray-100 text-gray-700 rounded-lg px-2 py-1 font-mono" dir="ltr">${esc(x.code)}</span> ${x.critical?'<span class="inline-block bg-red-100 text-red-700 font-bold rounded-lg px-2 py-1">⚠️ أصل حرج</span>':'<span class="inline-block bg-green-50 text-green-700 rounded-lg px-2 py-1">غير حرج</span>'}`:''};
   const fillT=list=>{typ.innerHTML=PH+list.sort((a,b)=>a.ar.localeCompare(b.ar,'ar')).map(x=>`<option value="${esc(x.id)}">${esc(x.ar)}${x.en?` (${esc(x.en)})`:''}</option>`).join('');typ.disabled=!list.length;info()};
-  const inCat=()=>FT.filter(x=>x.cat===cat.value);const lv=()=>inCat().some(x=>x.l2);
-  const showLv=()=>{$$('[data-lv]').forEach(d=>d.style.display=cat.value&&lv()?'':'none')};
-  cat.onchange=()=>{showLv();if(lv()){l2.innerHTML=opts(uniq(inCat().map(x=>x.l2)));l2.disabled=false;l3.innerHTML=PH;l3.disabled=true;fillT([]);typ.disabled=true}else fillT(inCat())};
-  l2.onchange=()=>{l3.innerHTML=opts(uniq(inCat().filter(x=>x.l2===l2.value).map(x=>x.l3)));l3.disabled=!l2.value;fillT([]);typ.disabled=true};
-  l3.onchange=()=>fillT(inCat().filter(x=>x.l2===l2.value&&x.l3===l3.value));
-  typ.addEventListener('change',info);
+  const inCat=()=>ONE?FT:FT.filter(x=>x.cat===cat.value);const lv=()=>MK.length>0&&!!(ONE||cat.value)&&inCat().some(x=>x[MK[0]]);
+  const upTo=i=>inCat().filter(x=>MK.slice(0,i).every((k,j)=>(x[k]||'')===SL[j].value));
+  const showLv=()=>{$$('[data-lv]').forEach(d=>d.style.display=lv()?'':'none')};
+  /* after level i is chosen: the next level when the matching assets have one, else the assets themselves */
+  const step=i=>{for(let j=i;j<SL.length;j++){SL[j].innerHTML=PH;SL[j].disabled=true}const L=upTo(i);
+    if(i<MK.length&&L.some(x=>x[MK[i]])){SL[i].innerHTML=opts(uniq(L.map(x=>x[MK[i]])));SL[i].disabled=false;fillT([]);typ.disabled=true}else fillT(L)};
+  cat.onchange=()=>{showLv();if(lv())step(0);else fillT(inCat())};
+  SL.forEach((s,i)=>s.onchange=()=>{if(!s.value){step(i);return}step(i+1)});
+  typ.addEventListener('change',()=>{info();if(ONE){const x=get('types',typ.value);if(x)cat.value=x.cat}});
+  /* sets the levels and the asset of a type (an existing record, the smart assistant) */
+  const setPath=x=>{cat.value=x.cat;showLv();if(lv()){step(0);for(let i=0;i<MK.length;i++){if(!x[MK[i]]||SL[i].disabled)break;SL[i].value=x[MK[i]];step(i+1)}}else fillT(inCat());typ.value=x.id;info()};
   /* an existing record opens with its levels selected */
-  showLv();if(ct&&ct.l2&&lv()){l2.innerHTML=opts(uniq(inCat().map(x=>x.l2)));l2.value=ct.l2;l2.disabled=false;l3.innerHTML=opts(uniq(inCat().filter(x=>x.l2===ct.l2).map(x=>x.l3)));l3.value=ct.l3;l3.disabled=false;fillT(inCat().filter(x=>x.l2===ct.l2&&x.l3===ct.l3));typ.value=ct.id;info()}
-  else if(c.category_id&&lv()){cat.onchange()}
+  showLv();if(ct)setPath(ct);else if(ONE)fillT(inCat());else if(c.category_id&&lv()){cat.onchange()}
   /* NV25 / NV27 — two required photos + extra photos, from the camera or the gallery */
   const pend=[null,null],pendX=[],exKeep=(c.extra_images||[]).slice(),exDrop=[],ref=schoolRef(c.school_id,c),G=geoCfg();
   const locate=(P,done)=>{if(navigator.geolocation)navigator.geolocation.getCurrentPosition(q=>{P.pos=[q.coords.latitude,q.coords.longitude];done&&done()},()=>{P.geoErr=1;done&&done()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000})};
@@ -259,7 +263,7 @@ function vAsset(){
   drawX();const X51=excBind51(c);
   /* NV55 — «مساعدك الذكي» reads the asset + nameplate photos and fills the empty fields */
   if($('#aiFill'))$('#aiFill').onclick=async()=>{const fs=[];for(const n of [0,1]){let f=pend[n]&&pend[n].f;const k=SHOTS[n].k;if(!f&&c[k])f=await IDB.get('photos',c[k]).catch(()=>null)||(Cloud.on?await Cloud.fetchPhoto(c[k]):null);if(f)fs.push(f)}
-    ai55Asset(fs,id=>{const x=get('types',id);if(!x)return false;cat.value=x.cat;cat.onchange();if(lv()&&x.l2){l2.value=x.l2;l2.onchange();l3.value=x.l3;l3.onchange()}typ.value=id;info();return typ.value===id})};
+    ai55Asset(fs,id=>{const x=get('types',id);if(!x)return false;setPath(x);return typ.value===id})};
   $('#ocr').onclick=async()=>{const b=$('#ocr'),m=$('#ocrMsg');let src=pend[1]&&pend[1].f;
     if(!src&&c.asset_image2)src=await IDB.get('photos',c.asset_image2).catch(()=>null)||(Cloud.on?await Cloud.fetchPhoto(c.asset_image2):null);
     if(!src){m.textContent=tx('التقط صورة لوحة البيانات (الصورة 2) أولاً.','Take the nameplate photo (photo 2) first.');return}

@@ -128,7 +128,7 @@ async function ai55Asset(files,setType){const m=document.getElementById('aiMsg')
   if(!files.length){m.textContent=ai55Msg('no_photo');return}b.disabled=true;m.textContent=tx('🤖 جارٍ قراءة الصور… (قد يستغرق حتى دقيقة)','🤖 Reading the photos… (up to a minute)');
   try{const images=(await Promise.all(files.slice(0,2).map(ai55Img))).filter(Boolean);
     const catName=c=>(get('categories',c)||{}).ar||'';
-    const catalog=S.types.filter(x=>!x.archived).map(x=>`${x.code||x.id}|${[catName(x.cat),x.l2,x.l3,x.ar].filter(Boolean).join(' > ')}${x.en?' ('+x.en+')':''}`).join('\n');
+    const catalog=S.types.filter(x=>!x.archived).map(x=>`${x.code||x.id}|${[catN90()>1?catName(x.cat):'',...typeMid90(x),x.ar].filter(Boolean).join(' > ')}${x.en?' ('+x.en+')':''}`).join('\n');
     const conditions=S.conditions.map(x=>`${x.id}|${x.ar}${x.en?' ('+x.en+')':''}`).join('\n');
     const r=await ai55Call({kind:'asset',images,catalog,conditions});if(!r.data||!r.data.fields){m.textContent=ai55Msg(r.code);return}
     const F=r.data.fields,done=[];const set=(id,v,label)=>{const el=document.getElementById(id);v=String(v||'').trim();if(!el||!v||String(el.value||'').trim())return;el.value=v.slice(0,200);el.classList.add('nv-filled');done.push(label+': '+v)};

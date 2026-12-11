@@ -308,15 +308,15 @@ const LK={
  'asset-categories':{t:'categories',one:'الفئة',p:'c',title:'فئات الأصول',icon:'bi-tags',add:'إضافة فئة',create:'إضافة فئة',edit:'تعديل فئة',ph:'ابحث في الفئات...',empty:'لا توجد فئات.',headSearch:true,
    fields:()=>[{k:'ar',l:'الاسم بالعربية',req:1},{k:'en',l:'الاسم بالإنجليزية',req:1}],cols:[['ar','الاسم بالعربية'],['en','الاسم بالإنجليزية'],['types_count','أنواع الأصول']],uniq:x=>x.ar+'|'+x.en},
  'asset-types':{t:'types',one:'الأصل',p:'t',title:'دليل الأصول',icon:'bi-diagram-3',add:'إضافة أصل للدليل',create:'إضافة أصل للدليل',edit:'تعديل أصل في الدليل',ph:'الوصف أو الكود أو المستوى...',empty:'الدليل فارغ.',
-   fields:()=>{const u=f=>[...new Set(S.types.map(f).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(x=>[x,x]);return [{k:'l1',l:'المستوى الأول',req:1,type:'list',opts:S.categories.map(c=>[c.ar,c.ar]),get:x=>(get('categories',x.cat)||{}).ar||''},{k:'l2',l:'المستوى الثاني',req:1,type:'list',opts:u(t=>t.l2)},{k:'l3',l:'المستوى الثالث',req:1,type:'list',opts:u(t=>t.l3)},{k:'ar',l:'وصف الأصل الموحد (المستوى الرابع)',req:1},{k:'code',l:'كود الأصل'},{k:'critical',l:'التصنيف',type:'select',opts:[['false','غير حرج'],['true','حرج']]},{k:'en',l:'الاسم بالإنجليزية'}]},
+   fields:()=>{const u=f=>[...new Set(S.types.map(f).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(x=>[x,x]);const N=catCfg90(),n=N.length;return [...(n>1?[{k:'l1',l:N[0].ar,req:1,type:'list',opts:S.categories.map(c=>[c.ar,c.ar]),get:x=>(get('categories',x.cat)||{}).ar||''}]:[]),...midKeys90().map((k,i)=>({k,l:N[i+1].ar,req:1,type:'list',opts:u(t=>t[k])})),{k:'ar',l:N[n-1].ar+(n>1?' (المستوى '+n+')':''),req:1},{k:'code',l:'كود الأصل'},{k:'critical',l:'التصنيف',type:'select',opts:[['false','غير حرج'],['true','حرج']]},{k:'en',l:'الاسم بالإنجليزية'}]},
    cols:[['code','الكود'],['asset_category_id','المستوى الأول'],['levels','المستوى الثاني › الثالث'],['ar','وصف الأصل'],['critical','التصنيف']],uniq:x=>x.code?'code|'+x.code:x.cat+'|'+norm(x.ar),
-   fix:v=>{v.critical=v.critical==='true';const n=norm(v.l1);const c=S.categories.find(x=>norm(x.ar)===n);v.cat=c?c.id:'__new';v._l1=v.l1;delete v.l1;if(v.code&&!/^\d{6,}$/.test(v.code))return ['code','الكود أرقام فقط (6 أرقام على الأقل).'];if(!v.code)v.code=null}},
+   fix:v=>{v.critical=v.critical==='true';if(!('l1' in v)){v._one=1;delete v.cat}else{const n=norm(v.l1);const c=S.categories.find(x=>norm(x.ar)===n);v.cat=c?c.id:'__new';v._l1=v.l1;delete v.l1}if(v.code&&!/^\d{6,}$/.test(v.code))return ['code','الكود أرقام فقط (6 أرقام على الأقل).'];if(!v.code)v.code=null}},
  'asset-conditions':{t:'conditions',one:'الحالة',p:'k',title:'حالات الأصول',icon:'bi-shield-check',add:'إضافة حالة',create:'إضافة حالة',edit:'تعديل حالة',ph:'ابحث في الحالات...',empty:'لا توجد حالات.',headSearch:true,del:true,
    fields:()=>[{k:'ar',l:'الاسم بالعربية',req:1},{k:'en',l:'الاسم بالإنجليزية'}],cols:[['ar','الاسم بالعربية'],['en','الاسم بالإنجليزية']],uniq:x=>x.ar},
  'room-names':{t:'rooms',one:'اسم الغرفة',p:'r',title:'أسماء الغرف',icon:'bi-door-open',add:'إضافة اسم غرفة',create:'إضافة اسم غرفة',edit:'تعديل اسم غرفة',ph:'اسم الغرفة...',empty:'لا توجد أسماء غرف.',
    fields:()=>[{k:'en',l:'الاسم بالإنجليزية',req:1},{k:'ar',l:'الاسم بالعربية',req:1}],cols:[['ar','الاسم بالعربية'],['en','الاسم بالإنجليزية']],uniq:x=>x.en+'|'+x.ar}};
 function vLookup(key){if(key==='asset-categories')return go('#admin/asset-types');if(key==='asset-types')return vCatalog();const L=LK[key];const p=qp();const q=norm(p.get('search')||''),cat=p.get('category_id');
-  let list=S[L.t].filter(x=>(!q||norm(x.ar).includes(q)||norm(x.en).includes(q)||String(x.code||'').includes(q)||norm(x.l2).includes(q)||norm(x.l3).includes(q))&&(!cat||x.cat===cat)&&(p.get('crit')!=='1'||x.critical));
+  let list=S[L.t].filter(x=>(!q||norm(x.ar).includes(q)||norm(x.en).includes(q)||String(x.code||'').includes(q)||MID90.some(k=>norm(x[k]).includes(q)))&&(!cat||x.cat===cat)&&(p.get('crit')!=='1'||x.critical));
   const tc=id=>S.types.filter(t=>t.cat===id).length;
   list=sorted(list,{id:x=>num(dispId(x.id)),name_ar:x=>x.ar,name_en:x=>x.en,asset_category_id:x=>(get('categories',x.cat)||{}).ar,types_count:x=>tc(x.id),code:x=>x.code||'',levels:x=>(x.l2||'')+'|'+(x.l3||''),critical:x=>x.critical?0:1},'name_ar','asc');const pg=paginate(list);
   const sk={ar:'name_ar',en:'name_en'};const any=p.get('search')||cat;
@@ -340,6 +340,8 @@ function vLookupForm(key,id){if(key==='asset-categories')return go('#admin/asset
   crudForm(key+(isNew?'.create':'.edit'),isNew?L.create:L.edit,L.fields(),x,v=>{if(L.fix){const er=L.fix(v);if(er)return er}if(v.code&&S[L.t].some(y=>y!==x&&y.code===v.code))return ['code','هذا الكود مستخدم لأصل آخر.'];
     if(S[L.t].some(y=>y!==x&&L.uniq(y)===L.uniq(v)))return [L.t==='types'?'ar':L.fields()[L.fields().length-1].k,'هذا العنصر موجود بالفعل.'];
     if(v.cat==='__new'){const c={id:nextId('categories','c'),ar:v._l1,en:''};S.categories.push(c);save('categories');v.cat=c.id}delete v._l1;
+    /* NV90: with one level the category is not asked; a new asset goes to the category «عام» */
+    if(v._one){delete v._one;if(!x.cat){let c=S.categories.find(c=>norm(c.ar)===norm('عام'));if(!c){c={id:nextId('categories','c'),ar:'عام',en:'General'};S.categories.push(c);save('categories')}v.cat=c.id}}
     Object.assign(x,v);if(isNew){x.id=v.code?'a'+v.code:nextId(L.t,L.p);S[L.t].push(x)}reindex();save(L.t);setAFlash((isNew?'تمت إضافة ':'تم تحديث ')+L.one+'.');go('#admin/'+key)},'#admin/'+key)}
 
 /* ---------- settings/index.blade.php ---------- */
@@ -544,7 +546,7 @@ function qrSvg(text){qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8'];con
 /* NV20 — scanning a label shows WHERE the asset is first (building, floor, room), then the full asset data */
 /* NV21 — the QR fields are chosen in «الإعدادات» (S.settings.label.qr = keys, default all); location first, then the asset data */
 const QR_FIELDS=[['b','المبنى','loc',(c,x)=>x.s.name?`${x.s.name}${x.s.moe?' ('+x.s.moe+')':''}`:''],['z','المنطقة / القسم','loc',c=>c.zone],['f','الطابق','loc',c=>c.floor],['r','الغرفة','loc',(c,x)=>x.r.ar?`${x.r.ar}${c.room_number?' (رقم '+c.room_number+')':''}`:c.room_number],
-  ['no','Tag Number','a',c=>assetLabel(c)],['d','الوصف','a',(c,x)=>x.t.ar],['code','الكود والتصنيف','a',(c,x)=>x.t.code?x.t.code+(x.t.critical?' (حرج)':' (غير حرج)'):''],['lv','المستويات','a',(c,x)=>[x.k.ar,x.t.l2,x.t.l3].filter(Boolean).join(' › ')],
+  ['no','Tag Number','a',c=>assetLabel(c)],['d','الوصف','a',(c,x)=>x.t.ar],['code','الكود والتصنيف','a',(c,x)=>x.t.code?x.t.code+(x.t.critical?' (حرج)':' (غير حرج)'):''],['lv','المستويات','a',(c,x)=>[catN90()>1?x.k.ar:'',...typeMid90(x.t)].filter(Boolean).join(' › ')],
   ['cond','الحالة الفنية','a',c=>(get('conditions',c.condition_id)||{}).ar],['q','الكمية','a',c=>c.type_id?num(c.quantity):''],['p','السعر','a',c=>c.price],['mf','الشركة المصنعة','a',c=>c.manufacturer],['br','الماركة','a',c=>c.brand],['md','الموديل','a',c=>c.model],
   ['cap','السعة','a',c=>c.capacity],['sn','الرقم التسلسلي','a',c=>c.serial],['ag','الوكيل','a',c=>c.agency],['wr','الضمان','a',c=>c.warranty],['in','تاريخ التركيب','a',c=>c.install_date],
   ['pc','رئيسي / فرعي','a',c=>c.parent_child==='Parent'?'رئيسي':c.parent_child==='Child'?'فرعي':c.parent_child],['nt','ملاحظات','a',c=>c.notes],['dt','تاريخ الجرد','a',c=>c.submitted_at?fmtYmd(c.submitted_at):''],['url','رابط صفحة الأصل (بالصور)','a',c=>assetURL(c)]];
@@ -576,9 +578,10 @@ async function printLabels(list,title){list=list.filter(c=>c.no).sort((a,b)=>num
 /* building report: one sheet in Arabic, one in English */
 function schoolReport(list,s){const sub=list.filter(c=>c.type_id);if(!sub.length)return alert('لا توجد أصول في هذا المبنى.');
   const row=(c,l)=>{const e=get('employees',c.employee_id)||{},cat=get('categories',c.category_id)||{},ty=get('types',c.type_id)||{},co=get('conditions',c.condition_id)||{},r=get('rooms',c.room_name_id)||{};const n=x=>l==='ar'?(x.ar||x.en||''):(x.en||x.ar||'');
-    return [assetLabel(c),ty.code||'',n(cat),ty.l2||'',ty.l3||'',n(ty),ty.critical?(l==='ar'?'حرج':'Critical'):(l==='ar'?'غير حرج':'Non-critical'),n(co),num(c.quantity),c.price??'',c.price!=null&&c.price!==''?num(c.quantity)*Number(c.price):'',c.parent_child||'',c.brand||'',c.model||'',c.serial||'',c.floor||'',n(r),c.room_number||'',e.name||'',ymdhms(c.submitted_at)]};
-  const AR=['رقم الأصل (Tag Number)','كود الأصل','المستوى الأول','المستوى الثاني','المستوى الثالث','وصف الأصل','التصنيف','الحالة الفنية','الكمية','سعر الوحدة','الإجمالي','رئيسي / فرعي','الماركة','الموديل','الرقم التسلسلي','الدور','اسم الغرفة','رقم الغرفة','مشرف الميدان','تاريخ الإرسال'];
-  const EN=['Tag Number','Asset Code','Level 1','Level 2','Level 3','Asset','Criticality','Condition','Quantity','Unit Price','Total','Parent/Child','Brand','Model','Serial Number','Floor','Room Name','Room Number','Field Supervisor','Submitted At'];
+    return [assetLabel(c),ty.code||'',...(catN90()>1?[n(cat)]:[]),...typeMid90(ty),n(ty),ty.critical?(l==='ar'?'حرج':'Critical'):(l==='ar'?'غير حرج':'Non-critical'),n(co),num(c.quantity),c.price??'',c.price!=null&&c.price!==''?num(c.quantity)*Number(c.price):'',c.parent_child||'',c.brand||'',c.model||'',c.serial||'',c.floor||'',n(r),c.room_number||'',e.name||'',ymdhms(c.submitted_at)]};
+  const LV=catCfg90(),LVm=LV.slice(catN90()>1?0:LV.length-1,-1)||[];
+  const AR=['رقم الأصل (Tag Number)','كود الأصل',...LVm.map(x=>x.ar),'وصف الأصل','التصنيف','الحالة الفنية','الكمية','سعر الوحدة','الإجمالي','رئيسي / فرعي','الماركة','الموديل','الرقم التسلسلي','الدور','اسم الغرفة','رقم الغرفة','مشرف الميدان','تاريخ الإرسال'];
+  const EN=['Tag Number','Asset Code',...LVm.map((x,i)=>x.en||'Level '+(i+1)),'Asset','Criticality','Condition','Quantity','Unit Price','Total','Parent/Child','Brand','Model','Serial Number','Floor','Room Name','Room Number','Field Supervisor','Submitted At'];
   const head=l=>[[l==='ar'?'المبنى':'Building',s.name],[l==='ar'?'رقم المبنى':'Building Number',s.moe],[l==='ar'?'المعرّف':'Identifier',s.ident],[l==='ar'?'المحافظة':'City',s.city],[]];
   writeXlsx([['عربي',[...head('ar'),AR,...sub.map(c=>row(c,'ar'))]],['English',[...head('en'),EN,...sub.map(c=>row(c,'en'))]]],`${s.moe||s.ident}_${s.name}_report.xlsx`)}
 /* collections import (same columns as the export; every row is checked first, nothing is added if one row fails) */
@@ -622,8 +625,8 @@ function catalogBar(){const n=S.types.filter(t=>t.code).length,c=S.types.filter(
   return `<div class="border-bottom px-3 py-2 d-flex flex-wrap align-items-center gap-2 bg-body-tertiary"><span class="small"><i class="bi bi-diagram-3 text-primary me-1"></i>دليل الأصول المعتمد: <b>${n}</b> أصلاً بكود، منها <b class="text-danger">${c}</b> حرج</span>
    <a class="btn btn-xs ${p.get('crit')==='1'?'btn-danger':'btn-outline-danger'}" href="${withQuery({crit:p.get('crit')==='1'?null:'1',page:null})}">الحرجة فقط</a>
    ${ro?'':`<span class="ms-auto d-flex gap-2"><button type="button" class="btn btn-xs btn-outline-primary" id="catSeed"><i class="bi bi-patch-check me-1"></i>اعتماد الدليل المدمج (279)</button><button type="button" class="btn btn-xs btn-outline-success" id="catFile"><i class="bi bi-file-earmark-excel me-1"></i>استيراد دليل من Excel</button></span>`}</div>`}
-async function applyCatalog(rows,label){const usedT=new Set(S.collections.map(c=>c.type_id)),before=S.types.length;
-  const r=catalogInto(S,rows);if(!r.add&&!r.upd)return alert('لم أجد أي صف صالح. الأعمدة: المستوى الأول، الثاني، الثالث، وصف الأصل، الكود (أرقام)، حرج / غير حرج.');
+async function applyCatalog(rows,label,nl){const usedT=new Set(S.collections.map(c=>c.type_id)),before=S.types.length;
+  const r=catalogInto(S,rows,nl);if(!r.add&&!r.upd)return alert('لم أجد أي صف صالح. الأعمدة: '+(nl?catCfg90().map(x=>x.ar).join('، '):'المستوى الأول، الثاني، الثالث، وصف الأصل')+'، الكود (أرقام)، حرج / غير حرج.');
   /* the old list (types without a code) leaves when no record uses it, and so do empty categories */
   const old=S.types.filter(t=>!t.code&&!usedT.has(t.id));S.types=S.types.filter(t=>t.code||usedT.has(t.id));
   const usedC=new Set(S.types.map(t=>t.cat).concat(S.collections.map(c=>c.category_id)));const oc=S.categories.filter(c=>!usedC.has(c.id));S.categories=S.categories.filter(c=>usedC.has(c.id));
@@ -635,16 +638,18 @@ document.addEventListener('click',async e=>{
     applyCatalog(JSON.parse(document.getElementById('nv-seed').textContent).catalog||[],'تم اعتماد الدليل')}
   if(e.target.closest('#catFile')){const f=await pickFile('.xlsx,.xls,.csv');if(!f)return;try{await needXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
     const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}).slice(1).filter(r=>r.some(x=>String(x).trim()));
-    if(!confirm(`استيراد ${rows.length} صف من «${f.name}» إلى دليل الأصول؟ الأصل الموجود بنفس الكود يُحدَّث.`))return;applyCatalog(rows,'تم استيراد الدليل')}catch(er){alert(er.message)}}});
+    if(!confirm(`استيراد ${rows.length} صف من «${f.name}» إلى دليل الأصول (${catN90()} مستويات ثم الكود ثم حرج / غير حرج)؟ الأصل الموجود بنفس الكود يُحدَّث.`))return;applyCatalog(rows,'تم استيراد الدليل',catN90())}catch(er){alert(er.message)}}});
 </script>
 <script id="nv-nv15">
 /* NV15 — «دليل الأصول» as a full data table: every column sortable, a filter per column, row selection with bulk actions, Excel export / import */
-const CAT_COLS=[['code','الكود'],['l1','المستوى الأول'],['l2','المستوى الثاني'],['l3','المستوى الثالث'],['ar','وصف الأصل الموحد'],['en','الاسم بالإنجليزية'],['critical','التصنيف'],['used','الاستخدام']];
+/* NV90: the level columns follow the customer's levels (1 to 6): l1 = category, l2 … l5 = the middle levels, ar = the last level */
+const catLvK90=()=>[...(catN90()>1?['l1']:[]),...midKeys90()];
+function catCols(){const N=catCfg90();return [['code','الكود'],...(N.length>1?[['l1',N[0].ar]]:[]),...midKeys90().map((k,i)=>[k,N[i+1].ar]),['ar',N[N.length-1].ar],['en','الاسم بالإنجليزية'],['critical','التصنيف'],['used','الاستخدام']]}
 const catState={sort:'code',dir:'asc',f:{},sel:new Set(),page:1,per:50};
 function catRows(){const used=new Map();for(const c of S.collections)used.set(c.type_id,(used.get(c.type_id)||0)+num(c.quantity||1));
-  return S.types.map(t=>({t,id:t.id,code:t.code||'',l1:(get('categories',t.cat)||{}).ar||'',l2:t.l2||'',l3:t.l3||'',ar:t.ar||'',en:t.en||'',critical:t.critical?1:0,used:used.get(t.id)||0}))}
+  return S.types.map(t=>({t,id:t.id,code:t.code||'',l1:(get('categories',t.cat)||{}).ar||'',l2:t.l2||'',l3:t.l3||'',l4:t.l4||'',l5:t.l5||'',ar:t.ar||'',en:t.en||'',critical:t.critical?1:0,used:used.get(t.id)||0}))}
 function catFiltered(){const F=catState.f;const has=(v,q)=>!q||norm(v).includes(norm(q));
-  let L=catRows().filter(r=>has(r.code,F.code)&&(!F.l1||r.l1===F.l1)&&(!F.l2||r.l2===F.l2)&&(!F.l3||r.l3===F.l3)&&has(r.ar,F.ar)&&has(r.en,F.en)&&(F.critical==null||F.critical===''||String(r.critical)===F.critical)&&(F.used==null||F.used===''||(F.used==='1'?r.used>0:r.used===0))&&(!F.q||[r.code,r.l1,r.l2,r.l3,r.ar,r.en].some(v=>norm(v).includes(norm(F.q)))));
+  let L=catRows().filter(r=>has(r.code,F.code)&&catLvK90().every(k=>!F[k]||r[k]===F[k])&&has(r.ar,F.ar)&&has(r.en,F.en)&&(F.critical==null||F.critical===''||String(r.critical)===F.critical)&&(F.used==null||F.used===''||(F.used==='1'?r.used>0:r.used===0))&&(!F.q||[r.code,...catLvK90().map(k=>r[k]),r.ar,r.en].some(v=>norm(v).includes(norm(F.q)))));
   const k=catState.sort,d=catState.dir==='desc'?-1:1;return L.sort((a,b)=>cmp(a[k],b[k])*d||cmp(a.code,b.code))}
 function vCatalog(){const ro=Cloud.on&&(Cloud.role==='reader'||!can('catalog'));
   adminShell('asset-types','دليل الأصول',`<style>
@@ -665,11 +670,11 @@ function vCatalog(){const ro=Cloud.on&&(Cloud.role==='reader'||!can('catalog'));
    <button class="btn btn-xs btn-success" data-nvc="xl"><i class="bi bi-download"></i> تصدير المحدد</button>${ro?'':`<button class="btn btn-xs btn-danger" data-nvc="crit">تعيين «حرج»</button><button class="btn btn-xs btn-outline-secondary" data-nvc="ncrit">تعيين «غير حرج»</button><button class="btn btn-xs btn-outline-danger" data-nvc="del"><i class="bi bi-trash"></i> حذف غير المستخدم</button>`}
    <button class="btn btn-xs btn-link" data-nvc="none">إلغاء التحديد</button></div>
   <div class="nvc-wrap"><table class="table table-hover table-striped mb-0"><thead><tr><th style="width:34px" class="text-center"><input type="checkbox" class="form-check-input" id="nvcAll" title="تحديد كل النتائج"></th>
-   ${CAT_COLS.map(([k,l])=>`<th class="nvc-sort" data-sort="${k}" style="width:${{code:'124px',l1:'14%',l2:'12%',l3:'12%',ar:'17%',en:'12%',critical:'92px',used:'80px'}[k]}">${l} <i class="bi bi-arrow-down-up"></i></th>`).join('')}<th class="text-end pe-2" style="width:52px"></th></tr>
-   <tr class="nvc-f"><th></th>${CAT_COLS.map(([k])=>`<th>${['l1','l2','l3'].includes(k)?`<select class="form-select" data-f="${k}"></select>`:k==='critical'?`<select class="form-select" data-f="critical"><option value="">الكل</option><option value="1">حرج</option><option value="0">غير حرج</option></select>`:k==='used'?`<select class="form-select" data-f="used"><option value="">الكل</option><option value="1">مستخدم</option><option value="0">غير مستخدم</option></select>`:`<input class="form-control" data-f="${k}" placeholder="تصفية...">`}</th>`).join('')}<th></th></tr></thead><tbody id="nvcBody"></tbody></table></div>
+   ${catCols().map(([k,l])=>`<th class="nvc-sort" data-sort="${k}" style="width:${{code:'124px',ar:'17%',en:'12%',critical:'92px',used:'80px'}[k]||Math.max(7,Math.round(38/Math.max(1,catLvK90().length)))+'%'}">${l} <i class="bi bi-arrow-down-up"></i></th>`).join('')}<th class="text-end pe-2" style="width:52px"></th></tr>
+   <tr class="nvc-f"><th></th>${catCols().map(([k])=>`<th>${catLvK90().includes(k)?`<select class="form-select" data-f="${k}"></select>`:k==='critical'?`<select class="form-select" data-f="critical"><option value="">الكل</option><option value="1">حرج</option><option value="0">غير حرج</option></select>`:k==='used'?`<select class="form-select" data-f="used"><option value="">الكل</option><option value="1">مستخدم</option><option value="0">غير مستخدم</option></select>`:`<input class="form-control" data-f="${k}" placeholder="تصفية...">`}</th>`).join('')}<th></th></tr></thead><tbody id="nvcBody"></tbody></table></div>
   <div class="card-footer bg-white d-flex flex-wrap align-items-center gap-2"><span class="small text-muted" id="nvcInfo"></span><select class="form-select form-select-sm ms-auto" id="nvcPer" style="width:auto">${[25,50,100,0].map(n=>`<option value="${n}" ${catState.per===n?'selected':''}>${n?n+' صف':'الكل'}</option>`).join('')}</select><nav><ul class="pagination pagination-sm mb-0" id="nvcPg"></ul></nav></div></div>`);
   const F=catState.f;
-  $$('[data-f]').forEach(el=>{if(el.tagName==='INPUT')el.value=F[el.dataset.f]||'';el.oninput=el.onchange=()=>{F[el.dataset.f]=el.value;if(el.dataset.f==='l1'){F.l2='';F.l3=''}if(el.dataset.f==='l2')F.l3='';catState.page=1;draw()}});
+  $$('[data-f]').forEach(el=>{if(el.tagName==='INPUT')el.value=F[el.dataset.f]||'';el.oninput=el.onchange=()=>{F[el.dataset.f]=el.value;const K=catLvK90(),ix=K.indexOf(el.dataset.f);if(ix>=0)K.slice(ix+1).forEach(k=>F[k]='');catState.page=1;draw()}});
   $('#nvcQ').oninput=e=>{F.q=e.target.value;catState.page=1;draw()};$('#nvcClear').onclick=()=>{catState.f={};catState.page=1;vCatalog()};
   $$('[data-sort]').forEach(th=>th.onclick=()=>{const k=th.dataset.sort;catState.dir=catState.sort===k&&catState.dir==='asc'?'desc':'asc';catState.sort=k;draw()});
   $('#nvcPer').onchange=e=>{catState.per=+e.target.value;catState.page=1;draw()};
@@ -679,16 +684,16 @@ function vCatalog(){const ro=Cloud.on&&(Cloud.role==='reader'||!can('catalog'));
   draw();
   function opts(el,vals,cur){el.innerHTML=`<option value="">الكل</option>`+vals.map(v=>`<option ${v===cur?'selected':''}>${esc(v)}</option>`).join('')}
   function draw(){const all=catRows(),rows=catFiltered();const u=a=>[...new Set(a)].filter(Boolean).sort((x,y)=>x.localeCompare(y,'ar'));
-    opts($('[data-f="l1"]'),u(all.map(r=>r.l1)),F.l1);opts($('[data-f="l2"]'),u(all.filter(r=>!F.l1||r.l1===F.l1).map(r=>r.l2)),F.l2);opts($('[data-f="l3"]'),u(all.filter(r=>(!F.l1||r.l1===F.l1)&&(!F.l2||r.l2===F.l2)).map(r=>r.l3)),F.l3);
+    {const K=catLvK90();K.forEach((k,i)=>opts($(`[data-f="${k}"]`),u(all.filter(r=>K.slice(0,i).every(p=>!F[p]||r[p]===F[p])).map(r=>r[k])),F[k]))}
     $$('[data-f="critical"],[data-f="used"]').forEach(s=>s.value=F[s.dataset.f]||'');
     $$('[data-sort]').forEach(th=>{const on=th.dataset.sort===catState.sort;th.classList.toggle('on',on);th.querySelector('i').className='bi '+(on?(catState.dir==='asc'?'bi-sort-up':'bi-sort-down'):'bi-arrow-down-up')});
     const per=catState.per||rows.length||1,last=Math.max(1,Math.ceil(rows.length/per));catState.page=Math.min(catState.page,last);const items=rows.slice((catState.page-1)*per,catState.page*per);
     const hi=(v,k)=>{const q=F[k]||F.q;if(!q||!v)return esc(v||'');const i=norm(v).indexOf(norm(q));return i<0||norm(v).length!==v.length?esc(v):esc(v.slice(0,i))+'<mark class="p-0">'+esc(v.slice(i,i+q.length))+'</mark>'+esc(v.slice(i+q.length))};
     $('#nvcBody').innerHTML=items.map(r=>`<tr class="${r.critical?'crit':''} ${catState.sel.has(r.id)?'sel':''}"><td class="text-center"><input type="checkbox" class="form-check-input" data-id="${esc(r.id)}" ${catState.sel.has(r.id)?'checked':''}></td>
-     <td class="font-monospace small text-nowrap" dir="ltr" style="overflow-wrap:normal">${hi(r.code,'code')||'<span class="text-muted">—</span>'}</td><td><span class="badge bg-primary-subtle text-primary border border-primary-subtle nvc-chip">${esc(r.l1)}</span></td><td class="small">${esc(r.l2)}</td><td class="small">${esc(r.l3)}</td>
+     <td class="font-monospace small text-nowrap" dir="ltr" style="overflow-wrap:normal">${hi(r.code,'code')||'<span class="text-muted">—</span>'}</td>${catLvK90().map(k=>k==='l1'?`<td><span class="badge bg-primary-subtle text-primary border border-primary-subtle nvc-chip">${esc(r.l1)}</span></td>`:`<td class="small">${esc(r[k])}</td>`).join('')}
      <td class="fw-semibold">${hi(r.ar,'ar')}</td><td class="small text-muted" dir="ltr">${hi(r.en,'en')}</td><td>${r.critical?'<span class="badge text-bg-danger">⚠️ حرج</span>':'<span class="badge text-bg-light border">غير حرج</span>'}</td>
      <td class="text-center">${r.used?`<span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle">${r.used}</span>`:'<span class="text-muted small">—</span>'}</td>
-     <td class="text-end pe-3 text-nowrap">${ro?'':iconBtn(`#admin/asset-types/${encodeURIComponent(r.id)}/edit`,'bi-pencil text-warning','تعديل')}</td></tr>`).join('')||emptyRow(CAT_COLS.length+2,'bi-search','لا توجد نتائج مطابقة للفلاتر','جرّب كلمة أخرى أو امسح الفلاتر.');
+     <td class="text-end pe-3 text-nowrap">${ro?'':iconBtn(`#admin/asset-types/${encodeURIComponent(r.id)}/edit`,'bi-pencil text-warning','تعديل')}</td></tr>`).join('')||emptyRow(catCols().length+2,'bi-search','لا توجد نتائج مطابقة للفلاتر','جرّب كلمة أخرى أو امسح الفلاتر.');
     $$('#nvcBody [data-id]').forEach(c=>c.onchange=()=>{c.checked?catState.sel.add(c.dataset.id):catState.sel.delete(c.dataset.id);c.closest('tr').classList.toggle('sel',c.checked);bulk()});
     $('#nvcCount').textContent=`${rows.length} من ${all.length} · ${rows.filter(r=>r.critical).length} حرج`;
     $('#nvcInfo').textContent=rows.length?`عرض ${(catState.page-1)*per+1}–${(catState.page-1)*per+items.length} من ${rows.length}`:'';
@@ -699,7 +704,8 @@ function vCatalog(){const ro=Cloud.on&&(Cloud.role==='reader'||!can('catalog'));
   function bulk(){const n=[...catState.sel].filter(id=>get('types',id)).length;$('#nvcBulk').classList.toggle('d-none',!n);$('#nvcBulk').classList.toggle('d-flex',!!n);$('#nvcSelN').textContent=n}
   window.__nvcDraw=draw}
 /* Excel: the same 6 columns as the approved file (+ English name), so an exported file can be edited and imported back */
-function catExport(rows,name){writeXlsx([['دليل الأصول',[['المستوى الأول','المستوى الثاني','المستوى الثالث','وصف الأصل الموحد','كود الأصل كله','حرج / غير حرج','الاسم بالإنجليزية','الاستخدام'],...rows.map(r=>[r.l1,r.l2,r.l3,r.ar,r.code,r.critical?'حرج':'غير حرج',r.en,r.used])]]],name+'-'+stampDash()+'.xlsx')}
+/* NV90: one column per configured level (the last one = the asset), so the file imports back with the same levels */
+function catExport(rows,name){const N=catCfg90(),K=catLvK90();writeXlsx([['دليل الأصول',[[...N.map(x=>x.ar),'كود الأصل كله','حرج / غير حرج','الاسم بالإنجليزية','الاستخدام'],...rows.map(r=>[...K.map(k=>r[k]),r.ar,r.code,r.critical?'حرج':'غير حرج',r.en,r.used])]]],name+'-'+stampDash()+'.xlsx')}
 async function catBulk(a){const ids=[...catState.sel].filter(id=>get('types',id));
   if(a==='none'){catState.sel.clear();return vCatalog()}
   if(a==='xl'){const set=new Set(ids);return catExport(catRows().filter(r=>set.has(r.id)),'asset-catalog-selected')}
@@ -1032,7 +1038,7 @@ function vDashboard(){
 const PAGE_META={dashboard:['bi-speedometer2','متابعة تقدم الجرد في المباني'],collections:['bi-collection','ما أرسله مشرفو الميدان، مجمّعاً حسب المبنى والمشرف'],
   analytics:['bi-diagram-3','الكمية والتكلفة حسب الفئة ثم الحالة ثم النوع ثم المبنى'],schools:['bi-building','المباني وحالة الجرد في كل منها'],
   employees:['bi-people','حسابات الإدارة ومشرفو الميدان'],users:['bi-people','حسابات الإدارة ومشرفو الميدان'],settings:['bi-gear','إعدادات التطبيق والقوائم المرجعية'],
-  label:['bi-qr-code','حجم الملصق وشعاره ومحتوى رمز QR'],'asset-types':['bi-diagram-3','الدليل المعتمد بأربعة مستويات وكود لكل أصل'],'asset-categories':['bi-diagram-3','الدليل المعتمد بأربعة مستويات وكود لكل أصل'],
+  label:['bi-qr-code','حجم الملصق وشعاره ومحتوى رمز QR'],'asset-types':['bi-diagram-3','الدليل المعتمد بمستويات التصنيف وكود لكل أصل'],'asset-categories':['bi-diagram-3','الدليل المعتمد بأربعة مستويات وكود لكل أصل'],
   'room-names':['bi-door-open','الأسماء التي يختار منها مشرف الميدان'],'asset-conditions':['bi-shield-check','الحالات الفنية التي تُسجَّل لكل أصل'],
   data:['bi-database','الاتصال بقاعدة البيانات، والنسخ الاحتياطي، والاستيراد والتصدير'],log:['bi-journal-text','تعديلات مشرفي الميدان على الأصول بعد إرسالها']};
 function pageHead(active,title){const m=PAGE_META[active.split('.')[0]]||['bi-grid',''];

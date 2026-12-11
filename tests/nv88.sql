@@ -153,5 +153,5 @@ reset role;
 update nv_projects set status='active' where id in ('p88a','p88v');
 select pg_temp.as_('a1');
 set role authenticated;
-select pg_temp.ok((public.nv_schema_level()->>'latest')='067' and (select (x->>'ok')::boolean from jsonb_array_elements(public.nv_schema_level()->'items') x where x->>'m'='067'),'the database status card knows 067');
+select pg_temp.ok((public.nv_schema_level()->>'latest')>='067' and (select (x->>'ok')::boolean from jsonb_array_elements(public.nv_schema_level()->'items') x where x->>'m'='067'),'the database status card knows 067');
 reset role;
