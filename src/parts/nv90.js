@@ -36,5 +36,17 @@ vCatalog=function(){vCatalog89();const ro=Cloud.on&&(Cloud.role==='reader'||!can
   const N=catCfg90();const info=document.createElement('div');info.className='px-3 py-2 border-bottom small d-flex flex-wrap align-items-center gap-2';info.id='cat90Bar';info.style.background='#f1f5f9';
   info.innerHTML=`<i class="bi bi-layers text-primary"></i>التصنيف: <b data-kpi="cat90" data-val="${N.length}">${N.length} ${N.length===1?'مستوى':N.length===2?'مستويان':'مستويات'}</b> <span class="text-muted">${N.map(x=>esc(x.ar)).join(' › ')}</span>${ro?'':`<button class="btn btn-xs btn-outline-primary ms-auto" id="cat90Btn"><i class="bi bi-gear me-1"></i>تعديل المستويات</button>`}`;
   h.after(info);if(ro)return;info.insertAdjacentHTML('afterend',cat90Panel());
-  $('#cat90Btn').onclick=()=>{$('#cat90P').classList.toggle('d-none');if(!$('#cat90P').classList.contains('d-none'))cat90Bind()}};
+  $('#cat90Btn').onclick=()=>{$('#cat90P').classList.toggle('d-none');if(!$('#cat90P').classList.contains('d-none'))cat90Bind()};
+  /* #admin/asset-types?levels=1 (from the projects page) opens the panel at once */
+  if(qp().get('levels')==='1'){$('#cat90Btn').click();$('#cat90P').scrollIntoView({block:'center'})}};
+/* the levels are agreed with the customer at the start: shown on «المشاريع» (first page of project preparation) */
+function cat90Card(){const N=catCfg90(),ed=!Cloud.on||(Cloud.role!=='reader'&&can('settings'));
+  return `<div class="card border-0 shadow-sm mb-3" id="cat90Proj"><div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+   <i class="bi bi-layers text-primary fs-5"></i><b>مستويات تصنيف الأصول المتفق عليها مع العميل:</b>
+   <span data-kpi="cat90p" data-val="${N.length}">${N.length} ${N.length===1?'مستوى':N.length===2?'مستويان':'مستويات'}</span>
+   <span class="text-muted small">${N.map(x=>esc(x.ar)).join(' › ')}</span>${catSet90()?'':'<span class="badge text-bg-warning">الافتراضي — لم تُضبط بعد</span>'}
+   ${ed?'<a class="btn btn-sm btn-outline-primary ms-auto" href="#admin/asset-types?levels=1"><i class="bi bi-gear me-1"></i>ضبط المستويات</a>':''}</div>
+   <div class="card-footer bg-white small text-muted py-1">تُضبط مرة لكل عميل قبل بدء الحصر، ويمكن تغييرها أثناء المشروع؛ تقليلها يخفي القيم ولا يحذفها.</div></div>`}
+{const _vp=vProjects74;vProjects74=async function(){const h=location.hash;const r=await _vp.apply(this,arguments);if(location.hash!==h)return r;
+  const box=$('#p74Box');if(box&&!$('#cat90Proj'))box.insertAdjacentHTML('beforebegin',cat90Card());return r}}
 </script>

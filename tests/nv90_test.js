@@ -15,6 +15,9 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  ok(await p.getAttribute('[data-kpi=cat90]','data-val')==='4','default 4 levels');
  ok(await heads()==='الكود|المستوى الأول|المستوى الثاني|المستوى الثالث|وصف الأصل الموحد|الاسم بالإنجليزية|التصنيف|الاستخدام','default headers unchanged');
  ok(await p.evaluate(()=>!catSet90()&&EXPORT_HEAD.length===EXPORT_COLS.length),'export columns unchanged by default');
+ // the projects page shows the agreed levels and opens the settings
+ await p.goto(U+'#admin/projects');await p.waitForSelector('#cat90Proj');ok(await p.getAttribute('[data-kpi=cat90p]','data-val')==='4'&&(await p.textContent('#cat90Proj')).includes('لم تُضبط بعد'),'projects page: levels card (default)');
+ await p.click('#cat90Proj a');await p.waitForSelector('#cat90P:not(.d-none)');ok(true,'«ضبط المستويات» opens the levels panel');
  // six levels
  await setLevels(['النظام','المجموعة','الفرع','النوع','الفئة الدقيقة','الأصل']);
  ok(await p.getAttribute('[data-kpi=cat90]','data-val')==='6','six levels saved');
@@ -55,6 +58,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  await p.goto(U+'#admin');await p.waitForSelector('#em, .nvd, .app-wrapper').catch(()=>{});if(await p.$('#em')){await p.fill('#em','a@b.com');await p.fill('#pw','123456');await p.click('button[type=submit]');await p.waitForSelector('.nvd')}
  await setLevels(['النظام','الأصل']);
  ok(await heads()==='الكود|النظام|الأصل|الاسم بالإنجليزية|التصنيف|الاستخدام','two level columns');
+ await p.goto(U+'#admin/projects');await p.waitForSelector('#cat90Proj');ok(await p.getAttribute('[data-kpi=cat90p]','data-val')==='2'&&(await p.textContent('#cat90Proj')).includes('النظام › الأصل'),'projects page follows the saved levels');
  ok(await p.evaluate(()=>S.types.find(x=>x.code==='109090909001').l4==='نوع ج'),'reducing levels keeps the hidden values');
  await field();ok((await p.$$('#a_l2')).length===0,'field: no middle level');
  await p.selectOption('#a_category_id',await p.evaluate(()=>S.categories.find(c=>c.ar==='معدات التوزيع والتكييف').id));
