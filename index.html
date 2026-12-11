@@ -17559,7 +17559,6 @@ document.addEventListener('click',e=>{const g=e.target.closest('.lp58 [data-ptgo
    Level 1 = the category, the last level = the asset description, the levels between = nv_types.l2 … l5.
    Changing the number never deletes data: a hidden level keeps its values and comes back when it is shown again. */
 const CAT90_MAX=6;
-window.SCHEMA_EXPECT=(window.SCHEMA_EXPECT||[]).concat([{m:'068',name:'مستويات تصنيف الأصول لكل عميل'}]);
 function cat90Used(){/* how many types hold a value in each stored level key */const o={};for(const k of ['l2','l3','l4','l5'])o[k]=S.types.filter(t=>t[k]).length;return o}
 function cat90Panel(){const N=catCfg90();
   return `<div id="cat90P" class="border-bottom px-3 py-3 d-none" style="background:#f8fafc">
