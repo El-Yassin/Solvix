@@ -2,6 +2,7 @@
 // and the platform team's «الدعم الفني» page (KPIs, reply, status). RPCs answered by tests/mock92.js (SQL in tests/nv92.sql).
 const {chromium}=(()=>{try{return require('playwright')}catch(e){return require('/opt/node-tools/node_modules/playwright')}})();
 const fs=require('fs');const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-server.js')();
+const NVV=fs.readFileSync(B+'/../src/parts/core.js','utf8').match(/version:'(NV\d+)'/)[1];
 const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVIX_CFG=(\{[^}]+\})/)[1];
 (async()=>{
  const br=await chromium.launch();const errs=[];const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
@@ -27,7 +28,7 @@ const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVI
  await u.fill('#sp92Form [name=name]','أحمد علي');await u.fill('#sp92Form [name=email]','ahmed@example.test');await u.check('#sp92Form [name=urgent]');
  await u.click('#sp92Go');await u.waitForSelector('#sp92 [data-kpi=sp92ok]');
  const code=(await u.textContent('#sp92 [data-kpi=sp92ok]')).match(/SUP-\d{4}-\d{4}/);ok(!!code,'ticket code shown: '+(code&&code[0]));
- const t=M.sup92.T[0];ok(t&&t.priority==='urgent'&&t.email==='ahmed@example.test'&&t.diag&&t.diag.version==='NV92','ticket stored with urgency, contact and diagnostics');
+ const t=M.sup92.T[0];ok(t&&t.priority==='urgent'&&t.email==='ahmed@example.test'&&t.diag&&t.diag.version===NVV,'ticket stored with urgency, contact and diagnostics');
  ok(M.mails.some(m=>m.body.kind==='support'&&m.body.id===t.id),'new-ticket mail requested');
  ok(await u.evaluate(()=>JSON.parse(localStorage.getItem('nv92_tk')||'[]').length===1),'ticket token kept on the device');
  // 4) the platform team answers
@@ -36,7 +37,7 @@ const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVI
  await s.evaluate(()=>location.hash='#admin/support');await s.waitForSelector('[data-kpi=sup92]');
  ok((await s.getAttribute('[data-kpi=sup92]','data-val')).startsWith('1,1,0'),'KPIs: 1 open, 1 urgent');
  await s.click('[data-sp92row]');await s.waitForSelector('#sp92Dlg #sp92Rep');
- ok((await s.textContent('#sp92Dlg')).includes('NV92'),'diagnostics shown to the team');
+ ok((await s.textContent('#sp92Dlg')).includes(NVV),'diagnostics shown to the team');
  await s.fill('#sp92Rep','أرسلنا لك رابط تغيير كلمة المرور على بريدك.');await s.click('#sp92Do');
  await s.waitForFunction(()=>{const k=document.querySelector('[data-kpi=sup92]');return k&&k.dataset.val.startsWith('0,0,1')},null,{timeout:8000}).catch(()=>{});
  ok((await s.getAttribute('[data-kpi=sup92]','data-val')).startsWith('0,0,1'),'staff reply moves the ticket to «بانتظار رد العميل»');
