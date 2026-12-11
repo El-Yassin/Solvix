@@ -15,7 +15,7 @@
    (4) the platform owner gives a person platform pages (clients, contracts, billing, client requests: view / edit) and the clients he sees. */
 const KEYS84=[['view','عرض'],['edit','تعديل'],['delete','حذف'],['users','المستخدمون'],['settings','الإعدادات'],['catalog','الدليل والقوائم'],['review','المراجعة والاعتماد'],['export','تصدير'],['import','استيراد'],['backup','نسخ احتياطي']];
 const REP84=['client','owner_rep','consultant_rep'];
-const PLAT84=[['leads','طلبات العملاء'],['clients','العملاء والمشاريع'],['contracts','العقود'],['billing','الفواتير والمدفوعات']];
+const PLAT84=[['leads','طلبات العملاء'],['clients','العملاء والمشاريع'],['contracts','العقود'],['billing','الفواتير والمدفوعات'],['support','الدعم الفني']];
 /* ---------- the session: platform team access, team leader mode ---------- */
 const mode84Key=uid=>'nv84_mode_'+uid;
 function m84(me,uid){if(!me||!uid)return me;if(me.staff_role==='leader'&&me.emp&&lsGet(mode84Key(uid),'')==='field'&&!(me.sub&&me.sub.closed))return {...me,role:'tech',perms:me.eperms||[]};return me}
@@ -35,7 +35,7 @@ function mode84Btn(){if(!(window.Cloud&&Cloud.on&&Cloud.leader84))return;let b=d
 window.sync84=sync84;function sync84(){try{if(Cloud.on&&Cloud.leader84&&Cloud.user&&location.hash&&!/^#(login|home|contract|invoice|forgot|reset)/.test(location.hash))mode84Btn();else document.getElementById('mode84')?.remove()}catch(e){}}
 addEventListener('hashchange',()=>setTimeout(sync84,60));setInterval(sync84,3000);
 /* ---------- platform team: only their pages in the platform group ---------- */
-const PHREF84={'#admin/leads':'leads','#admin/clients':'clients','#admin/clients?ct=tpl':'contracts','#admin/billing':'billing'};
+const PHREF84={'#admin/leads':'leads','#admin/clients':'clients','#admin/clients?ct=tpl':'contracts','#admin/billing':'billing','#admin/support':'support'};
 function plat84(page,edit){if(!(window.Cloud&&Cloud.on))return false;if(isSys()&&Cloud.platform!==false)return true;const p=Cloud.plat84&&Cloud.plat84.pages||{};return edit?p[page]==='edit':!!p[page]}
 {const _n=navItem;navItem=function(href){const k=PHREF84[href];if(k&&Cloud.plat84&&!(isSys()&&Cloud.platform!==false)&&!plat84(k))return '';return _n.apply(this,arguments)}}
 {const _a=adminShell;adminShell=function(active,title,content){if(window.Cloud&&Cloud.on&&Cloud.plat84&&!(isSys()&&Cloud.platform!==false)){

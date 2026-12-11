@@ -97,7 +97,7 @@ function adminShell(active,title,content){
       navItem('#admin/projects','bi-kanban','المشاريع',A('projects')),
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
       navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users')),
-      navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('label')||A('room-templates')||A('approval-path')),
+      navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('asset-fields')||A('label')||A('room-templates')||A('approval-path')),
       navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))],N73.prep)}
     ${navGrp('work','2','الحصر والتدقيق',active,[
       navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard')),
@@ -116,6 +116,7 @@ function adminShell(active,title,content){
       navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics')),
       can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''])}
     ${navGrp('sys','','النظام',active,[
+      window.sup92Can&&sup92Can()?navItem('#admin/support','bi-life-preserver','الدعم الفني'+sup92Badge(),A('support')):'',
       isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):'',
       isSys()||can('settings')?navItem(isSys()?'#admin/system':'#admin/settings','bi-gear','الإعدادات',A('settings')||A('system')||A('subscription')):'',
       docAllowed45('guide')?navItem('#admin/guide','bi-book','دليل المنصة',A('guide')):'',
@@ -141,8 +142,8 @@ document.addEventListener('click',e=>{
   const nl=e.target.closest('.app-sidebar a.nav-link[href^="#"]');if(nl&&window.innerWidth<992)document.body.classList.remove('sidebar-open');
 });
 /* NV10 — the reference lists live under «الإعدادات» as tabs */
-function settingsTabs(active){const k=active.split('.')[0]==='asset-categories'?'asset-types':active.split('.')[0];if(k!=='settings'&&k!=='label'&&k!=='system'&&k!=='releases'&&k!=='usage'&&k!=='guide'&&k!=='subscription'&&k!=='room-templates'&&k!=='approval-path'&&k!=='site-form'&&!LK[k])return '';
-  const T=[...(isSys()?[['system','bi-shield-lock','إدارة النظام (Admin)'],['usage','bi-person-lines-fill','نشاط المستخدمين']]:Cloud.on?[['subscription','bi-patch-check','الاشتراك والاستخدام']]:[]),...(docAllowed45('guide')?[['guide','bi-book','دليل المنصة']]:[]),...(docAllowed45('releases')?[['releases','bi-clock-history','الإصدارات والفحص']]:[]),...(can('settings')?[['settings','bi-sliders','الإعدادات العامة'],['label','bi-qr-code','إعدادات الملصق']]:[]),['asset-types','bi-diagram-3','دليل الأصول'],['room-names','bi-door-open','أسماء الغرف'],...(can('settings')?[['site-form','bi-building-gear','نموذج بيانات المباني'],['room-templates','bi-ui-checks-grid','قوالب الغرف'],['approval-path','bi-signpost-split','مسار الاعتماد']]:[]),['asset-conditions','bi-shield-check','حالات الأصول']];
+function settingsTabs(active){const k=active.split('.')[0]==='asset-categories'?'asset-types':active.split('.')[0];if(k!=='settings'&&k!=='label'&&k!=='system'&&k!=='releases'&&k!=='usage'&&k!=='guide'&&k!=='subscription'&&k!=='room-templates'&&k!=='approval-path'&&k!=='site-form'&&k!=='asset-fields'&&!LK[k])return '';
+  const T=[...(isSys()?[['system','bi-shield-lock','إدارة النظام (Admin)'],['usage','bi-person-lines-fill','نشاط المستخدمين']]:Cloud.on?[['subscription','bi-patch-check','الاشتراك والاستخدام']]:[]),...(docAllowed45('guide')?[['guide','bi-book','دليل المنصة']]:[]),...(docAllowed45('releases')?[['releases','bi-clock-history','الإصدارات والفحص']]:[]),...(can('settings')?[['settings','bi-sliders','الإعدادات العامة'],['label','bi-qr-code','إعدادات الملصق']]:[]),['asset-types','bi-diagram-3','دليل الأصول'],['room-names','bi-door-open','أسماء الغرف'],...(can('settings')?[['site-form','bi-building-gear','نموذج بيانات المباني'],['asset-fields','bi-input-cursor-text','حقول الحصر الإضافية'],['room-templates','bi-ui-checks-grid','قوالب الغرف'],['approval-path','bi-signpost-split','مسار الاعتماد']]:[]),['asset-conditions','bi-shield-check','حالات الأصول']];
   return `<ul class="nav nav-pills nv-set-tabs flex-nowrap overflow-auto gap-1 mb-3 pb-1">${T.map(([id,ic,l])=>`<li class="nav-item"><a class="nav-link text-nowrap ${k===id?'active':''}" href="#admin/${id}"><i class="bi ${ic} me-1"></i>${l}</a></li>`).join('')}</ul>`}
 const iconBtn=(href,icon,title)=>`<a href="${href}" class="btn btn-icon btn-sm btn-light border shadow-sm rounded-circle"${title?` title="${title}"`:''}><i class="bi ${icon}"></i></a>`;
 

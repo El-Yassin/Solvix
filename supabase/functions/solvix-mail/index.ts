@@ -8,6 +8,9 @@
 // "sub_reminder" may be called by a signed-in member (the platform calls it once a day) or by pg_cron with the header x-cron-secret = CRON_SECRET.
 // NV65: kind "lead" — a visitor of the front page sent a request: no sign-in, the request id is checked with the service role
 // (nv_lead_mail_claim: created in the last 30 minutes, mailed only once) and goes to the system Admins + the contact e-mail.
+// NV92: kind "support" — a support ticket was raised (no sign-in): nv_support_mail_new (service role; created in the last 30 minutes,
+// mailed once) → the platform support team (+ SUPPORT_EMAIL). Kind "support_reply" — the support team answered: each new answer
+// (nv_support_mail_replies, once) goes to the requester's e-mail with his ticket code; the caller must be on the support team.
 // The weekly progress report (settings «report») goes out from every "sub_reminder" call (daily) and from kind "weekly" (pg_cron) when
 // nv_weekly_due() says so; kind "weekly_now" (a member with the settings permission) sends it at once, at most every 10 minutes.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -57,6 +60,42 @@ Deno.serve(async (req) => {
         ${l.message ? `<p style="background:#f1f5f9;padding:8px 12px;border-radius:8px;white-space:pre-wrap">${esc(l.message)}</p>` : ""}
         <p>تابع الطلب من ${esc(l.app)} ← «طلبات العملاء».</p></div>`;
       const sid = await send(to, [], `${l.app} — طلب عرض جديد: ${l.name}${l.company ? " (" + l.company + ")" : ""}`, html);
+      return json({ ok: true, sent: true, id: sid });
+    }
+    if (body.kind === "support" || body.kind === "support_reply") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: "invalid request" }, 400);
+      const CAT: Record<string, string> = { bug: "مشكلة تقنية", howto: "سؤال عن الاستخدام", access: "الدخول والحسابات", billing: "الاشتراك والفواتير", feature: "اقتراح ميزة", other: "أخرى" };
+      if (body.kind === "support") {
+        const { data: t, error } = await adm().rpc("nv_support_mail_new", { p_id: id });
+        if (error) return json({ error: error.message }, 500);
+        if (!t) return json({ ok: true, sent: false });
+        const sup = Deno.env.get("SUPPORT_EMAIL") || "";
+        const to = [...new Set([...((t.to || []) as string[]), ...(isMail(sup) ? [sup] : [])].filter(isMail))];
+        if (!to.length) return json({ ok: true, sent: false, reason: "no recipients" });
+        const row = (k: string, v: unknown) => v === null || v === undefined || v === "" ? "" : `<tr><td style="color:#64748b">${k}</td><td><b>${esc(v)}</b></td></tr>`;
+        const d = (t.diag || {}) as Record<string, string>;
+        const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
+          <h3 style="margin:0 0 8px">${t.priority === "urgent" ? "🔴 عاجل — " : ""}طلب دعم جديد ${esc(t.code)}</h3>
+          <table cellpadding="5" style="border-collapse:collapse">${row("الموضوع", t.subject)}${row("النوع", CAT[t.category] || t.category)}${row("العميل", t.client_name || t.project_name)}${row("المشروع", t.project_host)}
+          ${row("مقدّم الطلب", t.name)}${row("الدور", t.role)}${row("البريد", t.email)}${row("الجوال", t.phone)}${row("الإصدار", d.version)}${row("الصفحة", d.page)}${row("آخر خطأ", d.err)}</table>
+          <p style="background:#f1f5f9;padding:8px 12px;border-radius:8px;white-space:pre-wrap">${esc(t.body)}</p>
+          <p>تابع الطلب من Solvix ← «الدعم الفني».</p></div>`;
+        const sid = await send(to, [], `Solvix — ${t.priority === "urgent" ? "عاجل: " : ""}طلب دعم ${t.code}: ${t.subject}`, html);
+        return json({ ok: true, sent: true, id: sid });
+      }
+      const { data: ok0, error: e0 } = await sb.rpc("nv_support_team");
+      if (e0 || !Array.isArray(ok0) || !ok0.length) return json({ error: "not allowed" }, 403);
+      const { data: r, error } = await adm().rpc("nv_support_mail_replies", { p_id: id });
+      if (error) return json({ error: error.message }, 500);
+      const t = r?.ticket, msgs = (r?.msgs || []) as any[];
+      if (!t || !msgs.length) return json({ ok: true, sent: false });
+      if (!isMail(String(t.email || ""))) return json({ ok: true, sent: false, reason: "no e-mail" });
+      const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
+        <p>مرحباً ${esc(t.name)}،</p><p>ردّ فريق الدعم على طلبك <b>${esc(t.code)}</b> — ${esc(t.subject)}:</p>
+        ${msgs.map((m) => `<p style="background:#eff6ff;border-right:4px solid #2563eb;padding:8px 12px;border-radius:8px;white-space:pre-wrap">${esc(m.body)}</p>`).join("")}
+        <p>للرد أو متابعة الطلب افتح Solvix ← «المساعدة والدعم» ← «طلباتي».</p></div>`;
+      const sid = await send([t.email], [], `Solvix — رد على طلبك ${t.code}`, html);
       return json({ ok: true, sent: true, id: sid });
     }
     const cron = !!Deno.env.get("CRON_SECRET") && req.headers.get("x-cron-secret") === Deno.env.get("CRON_SECRET");
