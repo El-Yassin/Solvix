@@ -11,7 +11,8 @@ h=rd(F+'client-manager/handler.js');h=re.sub(r"^import \{clientInput[^\n]*\n",''
 out['client-manager']=h.replace("import {createClient} from 'jsr:@supabase/supabase-js@2';\n","import {createClient} from 'jsr:@supabase/supabase-js@2';\n"+sh+'\n',1)
 for n in ['solvix-pay','solvix-contract']:out[n]=rd(F+n+'/handler.js')
 out['solvix-mail']=rd(F+'solvix-mail/index.ts')
+out['solvix-push']=rd(F+'solvix-push/index.ts')
 for n,s in out.items():
-    assert len(re.findall(r"import \{ ?createClient ?\}",s))==1 and "from './" not in s,n
+    assert (n=="solvix-push" or len(re.findall(r"import \{ ?createClient ?\}",s))==1) and "from './" not in s,n
     open(R+'/deploy/'+n+'.ts','w',encoding='utf-8').write(HEAD.format(n=n)+s)
     print(n,len(s))
