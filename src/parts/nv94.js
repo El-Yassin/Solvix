@@ -80,7 +80,7 @@ function t94Scope(){const ed=can('settings'),T=ctTypes94(),sel=scopeTypes94(),on
      return `<details class="sc-cat" data-t94c="${esc(k.id)}" ${T94.open[k.id]||q?'open':''}><summary><input type="checkbox" class="form-check-input m-0" data-t94cat="${esc(k.id)}" ${m===all.length?'checked':''} ${ed?'':'disabled'}><b>${esc(k.ar)}</b><span class="chip ${m===all.length?'g':m?'y':''}">${m} / ${all.length}</span></summary>
       <div class="ty">${L.map(x=>`<label><input type="checkbox" class="form-check-input m-0 mt-1" data-t94t="${esc(x.id)}" ${on(x.id)?'checked':''} ${ed?'':'disabled'}><span>${esc(x.ar)}${x.critical?' <span class="text-danger">●</span>':''}<small>${esc([typeMid90?typeMid90(x).filter(Boolean).join(' › '):'',x.code].filter(Boolean).join(' • '))}</small></span></label>`).join('')}</div></details>`}).join('')||'<p class="text-muted small">دليل الأصول فارغ — أضِفه من «دليل الأصول».</p>'}</div>`}
 async function vTpl94(){if(!can('view'))return go('#admin');const h=location.hash;
-  adminShell('template','اتفاق المشروع مع المالك',`<div id="t94">${skel(320)}</div>`);
+  adminShell('template','اتفاق المشروع مع المالك',`${t97Tabs('template')}<div id="t94">${skel(320)}</div>`);
   try{if(Cloud.on){await loadApprovals().catch(()=>{});if(T94.staff===null){try{T94.staff=Cloud.chk(await (await Cloud.sb()).from('nv_staff').select('user_id,name,email'))||[]}catch(e){T94.staff=[]}}}if(window.P74)await P74.load()}catch(e){}
   if(location.hash!==h)return;t94Draw()}
 function t94Draw(){const box=$('#t94');if(!box)return;const t=tpl94(),ed=can('settings'),n=T94S.filter(([k])=>t.ok&&t.ok[k]).length;
@@ -149,6 +149,9 @@ async function t94Import(file){let o;try{o=JSON.parse(await file.text())}catch(e
   setAFlash('تم تطبيق القالب: '+parts.join('، ')+ap);vTpl94()}
 window.vTpl94=vTpl94;window.t94Pack=t94Pack;
 /* the projects page points to the agreement while it is not complete */
-{const _p=vProjects74;vProjects74=async function(){const r=await _p.apply(this,arguments);try{const t=tpl94(),n=T94S.filter(([k])=>t.ok&&t.ok[k]).length,box=document.querySelector('.app-content .container-fluid')||document.querySelector('.app-main');
-  if(box&&!$('#t94Card')&&can('view'))box.insertAdjacentHTML('afterbegin',`<div class="alert ${n===T94S.length?'alert-success':'alert-info'} d-flex align-items-center gap-2 flex-wrap" id="t94Card"><i class="bi bi-file-earmark-check"></i><div class="flex-grow-1"><b>اتفاق المشروع مع المالك:</b> ${n} من ${T94S.length} بنود${t.agreed_at?' — معتمد':''}. من يعتمد، المستويات، الأصول المشمولة، نوع المشروع، المالك والشعارات، والبيانات الأخرى.</div><a class="btn btn-sm btn-primary" href="#admin/template">${n===T94S.length?'عرض الاتفاق':'إكمال الاتفاق'}</a></div>`)}catch(e){}return r}}
+/* NV97: the agreement belongs to the projects page — two tabs «المشاريع» / «اتفاق المشروع مع المالك» on both pages, no sidebar item of its own */
+function t97Tabs(active){if(!can('view'))return '';let n=0,ag=false;try{const t=tpl94();n=T94S.filter(([k])=>t.ok&&t.ok[k]).length;ag=!!t.agreed_at}catch(e){}
+  return `<ul class="nav nav-tabs mb-3" id="t97Tabs"><li class="nav-item"><a class="nav-link ${active==='projects'?'active':''}" href="#admin/projects" data-t97="projects"><i class="bi bi-kanban me-1"></i>المشاريع</a></li>
+   <li class="nav-item"><a class="nav-link ${active==='template'?'active':''}" href="#admin/template" data-t97="template"><i class="bi bi-file-earmark-check me-1"></i>اتفاق المشروع مع المالك <span class="badge ${n===T94S.length?'text-bg-success':'text-bg-secondary'}" data-kpi="t97" data-val="${n},${T94S.length}">${ag?'معتمد':n+' / '+T94S.length}</span></a></li></ul>`}
+{const _p=vProjects74;vProjects74=async function(){const r=await _p.apply(this,arguments);try{const b=$('#p74Box');if(b&&!$('#t97Tabs'))b.insertAdjacentHTML('beforebegin',t97Tabs('projects'))}catch(e){}return r}}
 </script>

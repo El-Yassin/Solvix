@@ -24,7 +24,7 @@
 const PAGES77=[['dashboard','لوحة التحكم'],['tasks','مهامي'],['projects','المشاريع'],['schools','المباني'],['map','خريطة المباني'],['employees','المستخدمون'],['asset-types','بيانات المشروع (الدليل والقوائم والنماذج)'],['inventory44','خطط الجرد والمطابقة والنقل'],
   ['live','المتابعة المباشرة'],['collections','أعمال الجرد'],['production','الإنتاج اليومي والغرف'],['review','مراجعة الصور وملصقات QR'],['quality','جودة البيانات'],['exceptions','سجل الاستثناءات'],['conflicts','تعارضات المزامنة'],['approvals','اعتماد الجرد'],
   ['reports','التقارير'],['analytics','تحليل الأصول'],['data','البيانات والنسخ'],['portal','بوابة العميل (التسليم)'],['guide','دليل المنصة'],['releases','الإصدارات والفحص'],['trash','سلة المحذوفات']];
-const ALIAS77={'asset-categories':'asset-types','asset-conditions':'asset-types','room-names':'asset-types','site-form':'asset-types','asset-fields':'asset-types',label:'asset-types','room-templates':'asset-types','approval-path':'asset-types',users:'employees',piece44:'inventory44'};
+const ALIAS77={template:'projects','asset-categories':'asset-types','asset-conditions':'asset-types','room-names':'asset-types','site-form':'asset-types','asset-fields':'asset-types',label:'asset-types','room-templates':'asset-types','approval-path':'asset-types',users:'employees',piece44:'inventory44'};
 const CLIENT77=['portal','schools','collections','map','reports','analytics'];
 function key77(h){const m=String(h||'').replace(/^#/,'').split('?')[0].split('/');return m[0]!=='admin'?'':(m[1]||'dashboard')}
 function hidden77(k){k=ALIAS77[k]||k;if(!window.Cloud||!Cloud.on||isSys()||!k)return false;if(Cloud.rep77)return !CLIENT77.includes(k);return (Cloud.hide||[]).includes(k)}

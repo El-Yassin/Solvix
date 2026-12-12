@@ -12,8 +12,8 @@ const fs=require('fs');const B=__dirname,U='http://localhost:8766/index.html';co
  // types in the mock catalog (one per category is enough)
  await a.evaluate(()=>{if(S.types.length<4){for(const [cat,ar,en] of [['k1','تكييف','HVAC'],['k2','كهرباء','Electrical']])if(!get('categories',cat)){S.categories.push({id:cat,ar,en});}
    for(const [id,cat,ar,code] of [['t1','k1','وحدة سبليت','100000000001'],['t2','k1','مكيف شباك','100000000002'],['t3','k2','لوحة توزيع','200000000001'],['t4','k2','مولد','200000000002']])if(!get('types',id))S.types.push({id,cat,ar,en:'',code,l2:'',l3:''});save('categories');save('types')}});
- ok(await a.isVisible('.app-sidebar a[href="#admin/template"]'),'«اتفاق المشروع مع المالك» in the preparation group');
- await a.evaluate(()=>location.hash='#admin/template');await a.waitForSelector('#t94 [data-t94="scope"]');
+ ok(!(await a.$('.app-sidebar a[href="#admin/template"]')),'NV97: no sidebar item of its own');await a.evaluate(()=>location.hash='#admin/projects');await a.waitForSelector('#t97Tabs [data-t97=template]');await a.click('#t97Tabs [data-t97=template]');
+ await a.waitForSelector('#t94 [data-t94="scope"]');ok(await a.evaluate(()=>location.hash==='#admin/template')&&await a.$eval('.app-sidebar a[href="#admin/projects"]',e=>e.classList.contains('active'))&&await a.$eval('#t97Tabs [data-t97=template]',e=>e.classList.contains('active')),'NV97: the agreement opens as a tab of «المشاريع» (sidebar «المشاريع» active)');
  ok(await a.locator('#t94 section[data-t94]').count()===6,'six steps');
  ok((await a.getAttribute('[data-kpi=t94]','data-val'))==='0,6','nothing agreed yet');
  ok(await a.isDisabled('#t94Agree'),'«اعتماد الاتفاق» waits for all six');
@@ -43,7 +43,7 @@ const fs=require('fs');const B=__dirname,U='http://localhost:8766/index.html';co
  await a.setInputFiles('#t94File',f);await a.waitForFunction(n=>(document.querySelector('[data-kpi=t94scope]')||{}).dataset?.val?.startsWith(n+','),nIn,{timeout:10000}).catch(()=>{});
  ok((await a.getAttribute('[data-kpi=t94scope]','data-val'))===`${nIn},${T.length}`,'template loaded: scope restored');
  // the projects page points to the agreement
- await a.evaluate(()=>location.hash='#admin/projects');await a.waitForSelector('#t94Card',{timeout:8000}).catch(()=>{});ok(await a.isVisible('#t94Card'),'projects page links the agreement');
+ await a.evaluate(()=>location.hash='#admin/projects');await a.waitForSelector('#t97Tabs [data-kpi=t97]',{timeout:8000}).catch(()=>{});ok(await a.$eval('#t97Tabs [data-t97=projects]',e=>e.classList.contains('active'))&&/\d,6/.test(await a.getAttribute('#t97Tabs [data-kpi=t97]','data-val')||''),'projects page: the agreement tab with its progress');
  // the field form lists only the types in scope (offline mode)
  const c2=await br.newContext({viewport:{width:430,height:900}});await route(c2);const p=await c2.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('dialog',d=>d.accept());
  await p.goto(U+'?local#admin');await p.waitForSelector('#em');await p.fill('#em','a@b.com');await p.fill('#pw','123456');await p.fill('#pw2','123456');await p.click('button[type=submit]');await p.waitForSelector('.nvd [data-kpi=bar]');
