@@ -22,7 +22,7 @@
   this.hide=me&&Array.isArray(me.hide)?me.hide:[];this.projects=cl?(me.projects||null):null;return _s.call(this,cl?{...me,role:'reader'}:me,uid)}}
 {const _as=afterSignIn;afterSignIn=function(me,em){return _as.call(this,me&&me.role==='client'?{...me,role:'reader'}:me,em)}}
 const PAGES77=[['dashboard','لوحة التحكم'],['tasks','مهامي'],['projects','المشاريع'],['schools','المباني'],['map','خريطة المباني'],['employees','المستخدمون'],['asset-types','بيانات المشروع (الدليل والقوائم والنماذج)'],['survey','خطة الحصر وفرق المباني'],['inventory44','خطط الجرد والمطابقة والنقل'],
-  ['live','المتابعة المباشرة'],['collections','أعمال الجرد'],['production','الإنتاج اليومي والغرف'],['review','مراجعة الصور وملصقات QR'],['quality','جودة البيانات'],['exceptions','سجل الاستثناءات'],['conflicts','تعارضات المزامنة'],['approvals','اعتماد الجرد'],
+  ['live','المتابعة المباشرة'],['collections','أعمال الجرد'],['production','الإنتاج اليومي والغرف'],['review','مراجعة الصور وملصقات QR'],['quality','جودة البيانات'],['exceptions','سجل تعذّر الوصول'],['conflicts','تعارضات المزامنة'],['approvals','اعتماد الجرد'],
   ['reports','التقارير'],['analytics','تحليل الأصول'],['data','البيانات والنسخ'],['portal','بوابة العميل (التسليم)'],['guide','دليل المنصة'],['releases','الإصدارات والفحص'],['trash','سلة المحذوفات']];
 const ALIAS77={template:'projects','asset-categories':'asset-types','asset-conditions':'asset-types','room-names':'asset-types','site-form':'asset-types','asset-fields':'asset-types',label:'asset-types','room-templates':'asset-types','approval-path':'asset-types',users:'employees',piece44:'inventory44'};
 const CLIENT77=['portal','schools','collections','map','reports','analytics'];

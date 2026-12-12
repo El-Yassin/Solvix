@@ -38,7 +38,7 @@ body.ft93-b-scan #tag91::before{margin-bottom:6px}
    Values are saved in nv_collections.xf {k: text}. Keys are never reused, so old values never move to another field. */
 const FT93=[
   ['projects','المشاريع','pg'],['tasks','مهامي','pg'],['map','خريطة المباني','pg'],['inventory44','خطط الجرد والمطابقة والنقل','pg'],['live','المتابعة المباشرة','pg'],
-  ['production','الإنتاج اليومي والغرف','pg'],['review','مراجعة الصور وملصقات QR','pg'],['quality','جودة البيانات','pg'],['exceptions','سجل الاستثناءات','pg'],
+  ['production','الإنتاج اليومي والغرف','pg'],['review','مراجعة الصور وملصقات QR','pg'],['quality','جودة البيانات','pg'],['exceptions','سجل تعذّر الوصول','pg'],
   ['approvals','اعتماد الجرد','pg'],['reports','التقارير','pg'],['analytics','تحليل الأصول','pg'],['portal','بوابة العميل','pg'],
   ['validation','مشاريع التدقيق (نوع مشروع)','fx'],['recon_proj','مشاريع المطابقة (نوع مشروع)','fx','soon'],['recon','جلسات المطابقة مع السجل','fx'],
   ['ai','المساعد الذكي','fx'],['help','زر المساعدة والدعم الفني','fx'],

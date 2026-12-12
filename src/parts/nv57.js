@@ -16,7 +16,7 @@ function resetDialog57(usage,customer){const need=(customer||'').trim()||'حذف
   const root=document.createElement('div');root.className='modal d-block';root.style.background='rgba(15,23,42,.55)';root.id='resetDlg';
   root.innerHTML=`<div class="modal-dialog modal-dialog-centered"><div class="modal-content" dir="rtl"><div class="modal-header bg-danger text-white"><h5 class="modal-title"><i class="bi bi-trash3 me-2"></i>حذف الاشتراك وكل بياناته</h5></div>
    <div class="modal-body"><p class="mb-2">سيُحذف نهائياً من هذا المشروع${customer?` (<b>${esc(customer)}</b>)`:''}:</p>
-    <ul class="small mb-2"><li>${num(usage.schools)} مبنى و${num(usage.assets)} أصل بصورها وتاريخها (المراجعة، الاعتماد، دورات الجرد، الغرف، الملصقات، الاستثناءات، سلة المحذوفات)</li>
+    <ul class="small mb-2"><li>${num(usage.schools)} مبنى و${num(usage.assets)} أصل بصورها وتاريخها (المراجعة، الاعتماد، دورات الجرد، الغرف، الملصقات، تعذّر الوصول، سلة المحذوفات)</li>
      <li>${num(usage.field)} مشرف ميدان و${num(usage.staff)} حساب إدارة مع حسابات دخولهم (تبقى حسابات مدير النظام)</li><li>بيانات الاشتراك وسجله وحدوده</li></ul>
     <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="rsSet" checked><label class="form-check-label small" for="rsSet">إعادة إعدادات العميل للوضع الافتراضي أيضاً (الاسم، الشعار، البريد، نموذج المباني، قوالب الغرف، نصوص الملصق وشعاره وصيغة الرقم)</label></div>
     <p class="small text-muted mb-2">يبقى: دليل الأصول، أسماء الغرف، حالات الأصول، مسار الاعتماد، إعدادات المنصة (المساعد الذكي، مسافة التصوير)، وسجل التدقيق.</p>

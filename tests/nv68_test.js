@@ -56,7 +56,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  ok(lb0[lh.indexOf('طُبع')]===2&&lb0[lh.indexOf('مؤكد اللصق')]===1&&lb1[lh.indexOf('تعذّر اللصق')]===1&&lb1[lh.indexOf('لم يُطبع')]===0,'labels: printed / confirmed / failed per building');
  const e=await sheet('emps');ok(e['المشرفون'].length===3&&e['المشرفون'].some(r=>r[0]===D.e1&&r[4]===1),'supervisors: two people, sent count');
  const c=await sheet('cats');ok(c['حسب الفئة الرئيسية'].length>=2,'categories report');
- const x=await sheet('exc');ok(x['الاستثناءات'].length===2&&x['الاستثناءات'][1][2].includes('تعذّر الوصول')&&x['الاستثناءات'][1][3].includes('مغلق'),'exceptions: kind + reason');
+ const x=await sheet('exc');ok(x['تعذّر الوصول'].length===2&&x['تعذّر الوصول'][1][2].includes('تعذّر الوصول')&&x['تعذّر الوصول'][1][3].includes('مغلق'),'exceptions: kind + reason');
  // supervisor filter narrows the assets too
  await p.selectOption('#r68-emp',D.e1id);await p.waitForFunction(()=>document.querySelector('[data-kpi="r68scope"]').dataset.val==='1,1');
  const e2=await sheet('emps');ok(e2['المشرفون'].length===2&&e2['المشرفون'][1][0]===D.e1,'supervisor filter: only his assets');
