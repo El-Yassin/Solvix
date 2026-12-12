@@ -35,6 +35,7 @@ module.exports=function(){
     Object.assign(x,{status:'accepted',accepted_at:new Date().toISOString(),accepted_name:b.name,accepted_capacity:b.capacity||null,accepted_hash:x.text_hash,activated_at:new Date().toISOString()});const c=clients.find(c=>c.id===x.client_id);if(c){c.status='active';c.contract_id=x.id}ct.code=null;
     return {data:{ok:true,accepted:{no:x.no,name:b.name,at:x.accepted_at},mailed:true,activated:true},error:null}}
    return {data:{ok:false,error:'unknown action'},error:null}}
+  if(s.op==='fn'&&s.name==='solvix-mail'&&(s.body||{}).kind==='geo'){const u=String(s.body.url||'');mails.push({fn:s.name,body:s.body});if(/maps\.app\.goo\.gl\/GOOD/.test(u))return {data:{urls:[u,'https://www.google.com/maps/place/x/@26.33,43.97,17z/data=!3d26.3305!4d43.9715'],hits:[]},error:null};return {data:{urls:[u],hits:[]},error:null}}
   if(s.op==='fn'){if(!me.role)return err('not allowed');mails.push({fn:s.name,body:s.body,role:me.role});return {data:{ok:true,to:['boss@x.com']},error:null}}
   if(s.op==='reset'){resets.push(s.email);return {data:{},error:null}}
   if(s.op==='setpw'){const x=Object.values(users).find(v=>v.id===(s.user&&s.user.id));if(!x)return err('not signed in');x.pw=s.password;return {data:{user:s.user},error:null}}

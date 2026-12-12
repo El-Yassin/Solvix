@@ -27,6 +27,13 @@ const isMail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) && !s.endsWit
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  // NV104: kind "geo" — follows a Google Maps short link (maps.app.goo.gl …) to its full address so the page can read the coordinates.
+  // No sign-in and no mail settings needed; only Google hosts are followed, at most 6 hops, 8 s each.
+  const peek = await req.clone().json().catch(() => ({}));
+  if (peek && peek.kind === "geo") {
+    try { return json(await geoResolve(String(peek.url || ""), fetch)); }
+    catch (e) { return json({ error: String((e as Error)?.message || e) }, 400); }
+  }
   try {
     const env: any = Object.fromEntries(["MAIL_FROM", "BREVO_API_KEY", "BREVO_URL", "RESEND_API_KEY", "RESEND_URL"].map((k) => [k, Deno.env.get(k)]));
     if (!env.MAIL_FROM || !(env.BREVO_API_KEY || env.RESEND_API_KEY)) return json({ error: "MAIL_FROM and BREVO_API_KEY or RESEND_API_KEY are not set" }, 500);
@@ -254,4 +261,30 @@ async function sendMail(env: any, fetchImpl: any, m: any): Promise<string> {
  const r=await fetchImpl(env.RESEND_URL||'https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},
   body:JSON.stringify({from,to:m.to,...(cc.length?{cc}:{}),subject:m.subject,html:m.html,...(att.length?{attachments:att}:{})})});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'mail delivery failed');return d.id;
+}
+
+// NV104 — Google Maps short link → the addresses it redirects to (+ coordinates found in the final page), never other hosts.
+const GEO_START = /^https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs)\/[A-Za-z0-9_-]+(?:\?[^\s]*)?$/i;
+const GEO_HOST = /^https:\/\/(?:[a-z0-9-]+\.)*(?:google\.[a-z.]{2,6}|goo\.gl|g\.co)(?:[/?#]|$)/i;
+export async function geoResolve(link: string, fetchImpl: any): Promise<{ urls: string[]; hits: string[] }> {
+  if (link.length > 400 || !GEO_START.test(link)) throw new Error("not a Google Maps short link");
+  const urls = [link], hits: string[] = [];
+  let url = link;
+  for (let i = 0; i < 6; i++) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+    let r: Response;
+    try { r = await fetchImpl(url, { redirect: "manual", signal: ac.signal, headers: { "user-agent": "Mozilla/5.0 (Solvix)", "accept-language": "en" } }); }
+    finally { clearTimeout(t); }
+    const loc = r.headers.get("location");
+    if (loc && r.status >= 300 && r.status < 400) {
+      const next = new URL(loc, url).href;
+      if (!GEO_HOST.test(next)) throw new Error("redirect outside Google");
+      urls.push(next); url = next; continue;
+    }
+    const body = (await r.text().catch(() => "")).slice(0, 600000);
+    const re = /(?:!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+))|(?:@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+))|(?:center=(-?\d{1,3}\.\d+)(?:%2C|,)(-?\d{1,3}\.\d+))|(?:[?&]ll=(-?\d{1,3}\.\d+)(?:%2C|,)(-?\d{1,3}\.\d+))/g;
+    for (const m of body.matchAll(re)) { const v = m.slice(1).filter(Boolean); if (v.length === 2) hits.push(v[0] + "," + v[1]); if (hits.length >= 5) break; }
+    break;
+  }
+  return { urls, hits };
 }
