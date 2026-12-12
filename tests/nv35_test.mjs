@@ -13,7 +13,7 @@ function query(tables,table){let action='select',payload,filters=[],limit=Infini
  eq(k,v){filters.push(r=>r[k]===v);return q},neq(k,v){filters.push(r=>r[k]!==v);return q},or(s){if(s.includes('last_reminder_check')){const cutoff=s.split('last_reminder_check.lt.')[1];filters.push(r=>!r.last_reminder_check||r.last_reminder_check<cutoff)}return q},
  order(){return q},limit(n){limit=n;return q},then(ok,bad){try{
   const rows=tables[table]??(tables[table]=[]);let selected=rows.filter(r=>filters.every(fn=>fn(r))).slice(0,limit);
-  if(action==='insert'){for(const p of Array.isArray(payload)?payload:[payload]){if(table==='nv_clients'&&rows.some(r=>r.project_url===p.project_url))return Promise.resolve({error:{message:'duplicate project_url'}}).then(ok,bad);rows.push({status:'provisioning',mail_status:'pending',remote_user_id:null,cc:[],created_at:new Date().toISOString(),...clone(p)})}selected=[]}
+  if(action==='insert'){for(const p of Array.isArray(payload)?payload:[payload]){if(table==='nv_clients'&&rows.some(r=>r.project_url===p.project_url))return Promise.resolve({error:{message:'duplicate project_url'}}).then(ok,bad);const n={status:'provisioning',mail_status:'pending',remote_user_id:null,cc:[],created_at:new Date().toISOString(),...(table==='nv_projects'||table==='nv_client_projects'?{id:'id-'+(rows.length+1)+'-'+table.length}:{}),...clone(p)};if(table==='nv_projects'&&n.kind&&tables.__lockKind){}rows.push(n)}selected=table==='nv_projects'?clone(rows.slice(-1)):[]}
   if(action==='update'&&tables.__old059&&table==='nv_subscription'&&('max_client' in payload||'signoff' in payload))return Promise.resolve({error:{message:"Could not find the 'max_client' column of 'nv_subscription' in the schema cache"}}).then(ok,bad);
   if(action==='update'&&tables.__old&&table==='nv_subscription'&&('modules' in payload||'max_projects' in payload))return Promise.resolve({error:{message:"Could not find the 'max_projects' column of 'nv_subscription' in the schema cache"}}).then(ok,bad);
   if(action==='update')for(const row of selected)Object.assign(row,clone(payload));
@@ -135,5 +135,23 @@ try{
   const bad=await call('save',{client_id:first,client:{...make(),stage:'paused'}});assert.ok(bad.error||bad.status>=400);
   const noEnd=await call('save',{client_id:first,client:{...make(),ends_at:'',stage:'view'}});assert.ok(noEnd.error||noEnd.status>=400);
   assert.equal((await call('save',{client_id:first,client:{...make(),stage:'work'}})).ok,true);assert.equal(backend('https://tenant-a.supabase.co').tables.nv_subscription[0].stage,'work')});
+ // ---- NV98: the platform projects registry → the owner's database ----
+ await test('NV98: project_create also joins the platform registry',async()=>{assert.ok((db.nv_client_projects||[]).some(r=>r.client_id===first&&r.code==='P1'&&r.sync_status==='ok'))});
+ await test('NV98: project_push creates a registry project in the owner database with kind, agreement and owner code',async()=>{const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_projects=null;
+  db.nv_client_projects.push({id:'reg-1',client_id:first,code:'RYD-9',name:'حصر الرياض',kind:'validation',status:'active',starts_on:'2027-01-01',ends_on:null,notes:'ن',agreement:{agreed_by:'سعد',ok:{approver:true}},remote_id:null,sync_status:'pending'});
+  const r=await call('project_push',{client_id:first,project_id:'reg-1'});assert.equal(r.ok,true,JSON.stringify(r));
+  const p=be.tables.nv_projects.find(x=>x.code==='RYD-9');assert.ok(p&&p.kind==='validation'&&p.agreement.agreed_by==='سعد'&&p.owner_code===(db.nv_clients.find(c=>c.id===first).code??null));
+  const g=db.nv_client_projects.find(x=>x.id==='reg-1');assert.equal(g.remote_id,p.id);assert.equal(g.sync_status,'ok');
+  g.name='حصر الرياض — معدّل';const n=be.tables.nv_projects.length;assert.equal((await call('project_push',{client_id:first,project_id:'reg-1'})).ok,true);assert.equal(be.tables.nv_projects.length,n);assert.equal(be.tables.nv_projects.find(x=>x.id===p.id).name,'حصر الرياض — معدّل')});
+ await test('NV98: project_push refuses a project of another owner and records a failure on the registry row',async()=>{
+  db.nv_client_projects.push({id:'reg-x',client_id:'00000000-0000-0000-0000-000000000000',code:'X',name:'x',kind:'baseline',status:'active',agreement:{},sync_status:'pending'});
+  assert.match((await call('project_push',{client_id:first,project_id:'reg-x'})).error,/غير موجود/);
+  const be=backend('https://tenant-a.supabase.co');be.tables.nv_subscription[0].max_projects=0;db.nv_client_projects.push({id:'reg-2',client_id:first,code:'NEW-2',name:'جديد',kind:'baseline',status:'active',agreement:{},sync_status:'pending'});
+  assert.match((await call('project_push',{client_id:first,project_id:'reg-2'})).error,/حد المشاريع/);assert.equal(db.nv_client_projects.find(x=>x.id==='reg-2').sync_status,'error');be.tables.nv_subscription[0].max_projects=null});
+ await test('NV98: projects_sync adds projects made inside the owner database and updates linked ones',async()=>{const be=backend('https://tenant-a.supabase.co');
+  be.tables.nv_projects.push({id:'local-7',code:'LOCAL 7',name:'مشروع داخلي',kind:'baseline',status:'paused',notes:''});be.tables.nv_projects.find(x=>x.code==='RYD-9').status='closed';
+  const r=await call('projects_sync',{client_id:first});assert.equal(r.ok,true);assert.ok(r.added>=1);
+  assert.ok(db.nv_client_projects.some(x=>x.remote_id==='local-7'&&x.code==='LOCAL-7'&&x.status==='paused'));assert.equal(db.nv_client_projects.find(x=>x.id==='reg-1').status,'closed')});
+ await test('NV98: a viewer of the platform team cannot push or sync',async()=>{assert.equal((await call('project_push',{client_id:first,project_id:'reg-1'},'admin2')).status,403)});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}

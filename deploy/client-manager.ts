@@ -277,8 +277,42 @@ Deno.serve(async req=>{
    const sub=(checked(await sb.from('nv_subscription').select('max_projects').eq('id',1))||[])[0]||{};
    if(sub.max_projects!=null&&list.filter(x=>x.status!=='closed').length+1>sub.max_projects)throw Error(`وصل العميل إلى حد المشاريع المفتوحة في اشتراكه (${sub.max_projects}).`);
    const row={code,name,client:String(p.client||c.name).slice(0,160),status:'active',starts_on:p.starts_on||null,ends_on:p.ends_on||null,notes:'',updated_by:actorEmail||'provider'};
-   const made=checked(await sb.from('nv_projects').insert(row).select('id,code,name,status'));
-   await audit('ONBOARD_PROJECT',c.id,{code,name});await usage(c);result={project:Array.isArray(made)?made[0]:made};
+   const made=checked(await sb.from('nv_projects').insert(row).select('id,code,name,status'));const m0=Array.isArray(made)?made[0]:made;
+   // NV98: the platform projects registry follows (a provider database before 073 has no registry: skipped)
+   try{checked(await central.from('nv_client_projects').insert({client_id:c.id,code,name,status:'active',starts_on:row.starts_on,ends_on:row.ends_on,remote_id:m0?.id||null,sync_status:'ok',synced_at:new Date().toISOString(),created_by:actor,created_email:actorEmail}))}catch(e){}
+   await audit('ONBOARD_PROJECT',c.id,{code,name});await usage(c);result={project:m0};
+  }else if(body.action==='project_push'){
+   // NV98: a project of the platform registry is created / updated in the owner's own database (registry = what the platform owner agreed)
+   const r=(checked(await central.from('nv_client_projects').select('*').eq('id',String(body.project_id||'')))||[])[0];
+   if(!r||r.client_id!==c.id)throw Error('المشروع غير موجود لهذا المالك.');
+   if(!c.provisioned_at)throw Error('قاعدة المالك لم تُجهَّز بعد؛ يُرسل المشروع بعد التجهيز.');
+   const fail=async e=>{try{checked(await central.from('nv_client_projects').update({sync_status:'error',sync_error:clean(e)}).eq('id',r.id))}catch(x){}throw e};
+   try{
+    const sb=await remote(c);let warn=null;
+    const base={code:r.code,name:r.name,client:String(c.name||'').slice(0,160),status:r.status,starts_on:r.starts_on,ends_on:r.ends_on,notes:r.notes||'',updated_by:actorEmail||'provider',updated_at:new Date().toISOString()};
+    const extra={agreement:r.agreement||{},owner_code:c.code||null};
+    const write=async(row,id)=>{const q=id?sb.from('nv_projects').update(row).eq('id',id).select('id,kind'):sb.from('nv_projects').insert(row).select('id,kind');return checked(await q)};
+    const tryWrite=async(row,id)=>{try{return await write({...row,...extra},id)}catch(e){if(!/agreement|owner_code/.test(String(e.message||e)))throw e;warn='قاعدة المالك قبل الترقية 073: لم يُرسل اتفاق المشروع.';return await write(row,id)}};
+    let rid=r.remote_id;
+    if(rid&&!(checked(await sb.from('nv_projects').select('id').eq('id',rid))||[]).length)rid=null;
+    if(!rid){const same=(checked(await sb.from('nv_projects').select('id,code'))||[]).find(x=>String(x.code).trim().toLowerCase()===r.code.toLowerCase());if(same)rid=same.id}
+    if(!rid){const list=checked(await sb.from('nv_projects').select('id,status'))||[];const sub=(checked(await sb.from('nv_subscription').select('max_projects').eq('id',1))||[])[0]||{};
+     if(sub.max_projects!=null&&r.status!=='closed'&&list.filter(x=>x.status!=='closed').length+1>sub.max_projects)throw Error(`وصل المالك إلى حد المشاريع المفتوحة في اشتراكه (${sub.max_projects}).`)}
+    const out=await tryWrite({...base,kind:r.kind},rid).catch(async e=>{if(rid&&/kind locked/.test(String(e.message||e))){warn='نوع المشروع مقفل في قاعدة المالك (فيه مبانٍ أو أصول) فلم يتغير.';return await tryWrite(base,rid)}throw e});
+    const x=Array.isArray(out)?out[0]:out;rid=x?.id||rid;
+    checked(await central.from('nv_client_projects').update({remote_id:rid,sync_status:'ok',sync_error:warn,synced_at:new Date().toISOString()}).eq('id',r.id));
+    await audit('PROJECT_PUSH',c.id,{project:r.code,remote:rid});result={remote_id:rid,...(warn?{warning:warn}:{})};
+   }catch(e){await fail(e)}
+  }else if(body.action==='projects_sync'){
+   // NV98: projects made inside the owner's database join the registry; linked ones take the owner's current state
+   const sb=await remote(c),list=checked(await sb.from('nv_projects').select('*'))||[],reg=checked(await central.from('nv_client_projects').select('id,code,remote_id').eq('client_id',c.id))||[];
+   let added=0,updated=0,skipped=0;const okKind=k=>['baseline','validation','reconciliation'].includes(k)?k:'baseline';
+   for(const p of list){const hit=reg.find(x=>x.remote_id===p.id)||reg.find(x=>!x.remote_id&&String(x.code).toLowerCase()===String(p.code).trim().toLowerCase());
+    const st={status:['active','paused','closed'].includes(p.status)?p.status:'active',starts_on:p.starts_on||null,ends_on:p.ends_on||null,remote_id:p.id,sync_status:'ok',sync_error:null,synced_at:new Date().toISOString()};
+    if(hit){checked(await central.from('nv_client_projects').update({...st,kind:okKind(p.kind)}).eq('id',hit.id));updated++}
+    else{const code=String(p.code||'').trim().replace(/[^A-Za-z0-9_.-]/g,'-').replace(/^[^A-Za-z0-9]+/,'').slice(0,40)||('P'+String(p.id).slice(-6));
+     try{checked(await central.from('nv_client_projects').insert({client_id:c.id,code,name:String(p.name||code).slice(0,160),kind:okKind(p.kind),notes:String(p.notes||'').slice(0,4000),agreement:p.agreement&&typeof p.agreement==='object'&&!Array.isArray(p.agreement)?p.agreement:{},...st}));added++}catch(e){skipped++}}}
+   await audit('PROJECTS_SYNC',c.id,{added,updated,skipped});result={added,updated,skipped,total:list.length};
   }else if(body.action==='schools_import'){
    const rows=Array.isArray(body.rows)?body.rows:[];if(!rows.length||rows.length>500)throw Error('أرسل من 1 إلى 500 مبنى في كل دفعة.');
    const sb=await remote(c),pid=body.project_id?String(body.project_id):null;

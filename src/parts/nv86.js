@@ -60,7 +60,7 @@ async function p86Links(p){if(!Cloud.on)return;if(P74.old86)return alert('قاع
    <div class="modal-body"><p class="small text-secondary">${val?'مشروع التدقيق يقرأ سجل المبنى ولا يعدّله، فيمكن ربطه بأي مبنى حتى لو كان في مشروع آخر.':'مشروع الحصر يكتب سجل المبنى. يأخذ المبنى إذا لم يكن في مشروع حصر مفتوح؛ مبنى مشروعُه مغلق ينتقل إليه وتبقى أصوله القديمة باسم المشروع المغلق.'}</p>
     <h6 class="fw-bold">في المشروع الآن (${nf(mine.length)})</h6><div class="p86-list mb-3" id="p86Cur">${mine.length?mine.map(s=>`<label><input type="checkbox" class="form-check-input" data-p86rm="${esc(s.id)}"><span>${lab(s)}</span></label>`).join(''):'<div class="p-3 small text-secondary">لا مبانٍ بعد.</div>'}</div>
     ${mine.length?'<div class="small text-secondary mb-3">حدّد ما تريد إزالته من المشروع. الأصول المسجلة باسم المشروع تبقى له.</div>':''}
-    <h6 class="fw-bold">إضافة مبانٍ</h6><input class="form-control mb-2" id="p86Q" placeholder="ابحث بالاسم أو المعرّف أو الرقم الوزاري أو المدينة"><div class="p86-list" id="p86Add"></div>
+    <h6 class="fw-bold">إضافة مبانٍ</h6><input class="form-control mb-2" id="p86Q" placeholder="ابحث بالاسم أو المعرّف أو رقم المبنى أو المدينة"><div class="p86-list" id="p86Add"></div>
     <div class="alert alert-danger py-2 small mt-3 d-none" id="p86Err"></div></div>
    <div class="modal-footer"><span class="small text-secondary me-auto" id="p86N"></span><button type="button" class="btn btn-light" data-bs-dismiss="modal">إلغاء</button><button type="button" class="btn btn-primary" id="p86Save">حفظ</button></div></div></div></div>`);
   const el=document.getElementById(id),m=bootstrap.Modal.getOrCreateInstance(el),pick=new Set();
