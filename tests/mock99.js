@@ -4,7 +4,8 @@ module.exports=function({db,err}){
  const ok=d=>({data:d,error:null});
  const row=p=>({...p,assess:p.assess.map(a=>({emp:a.emp,cats:a.cats.slice()}))});
  const accOk=id=>!id||db.nv_staff.some(s=>s.user_id===id)||db.nv_employees.some(e=>e.user_id===id)||id==='u-sys';
- return (s,me)=>{if(s.op!=='rpc'||!/^nv_survey_/.test(s.fn))return null;const a=s.args||{},pr=a.p_project||null,admin=me.role==='admin';
+ const route={},rlog=[];let rrev=0;
+ return (s,me)=>{if(s.op!=='rpc'||!/^nv_(survey_|appr_route|appr_routes)/.test(s.fn))return null;const a=s.args||{},pr=a.p_project||null,admin=me.role==='admin';
   switch(s.fn){
    case 'nv_survey_people':if(!admin)return err('not allowed');return ok({staff:db.nv_staff.filter(x=>x.active!==false).map(x=>({id:x.user_id,name:x.name||x.email,email:x.email,role:x.role})).concat([{id:'u-sys',name:'System',email:'sys@x.com',role:'sysadmin'}]),emps:db.nv_employees.map(e=>({id:e.id,number:e.number,name:e.name,email:e.email||null,user_id:e.user_id||null}))});
    case 'nv_survey_list':if(!admin)return err('not allowed');return ok({mode:cfg.mode,can:true,can_cfg:true,rows:plan.filter(p=>p.project_id===pr).map(row)});
@@ -24,6 +25,17 @@ module.exports=function({db,err}){
     ev.push({at:new Date().toISOString(),action:'reassign',detail:{from:a.p_from,to:a.p_to,n:m,reason:a.p_reason},actor:'System'});return ok({moved:m})}
    case 'nv_survey_mode':cfg.mode=a.p_mode;ev.push({at:new Date().toISOString(),action:'mode',detail:{mode:a.p_mode},actor:'System'});return ok({mode:a.p_mode});
    case 'nv_survey_log':return ok(ev.slice().reverse());
+   case 'nv_appr_route_get':{const P=db.nv_approval_paths.find(x=>x.active);const pr=a.p_project||'';const cf=route[pr]||{};const n=P.stages.length;
+    const prj=c=>c.project_id||((db.nv_schools.find(x=>x.id===c.school_id)||{}).project_id)||'';
+    return ok({path:{id:P.id,name:P.name,version:P.version},buildings:db.nv_schools.length,revision:rrev,can:true,log:rlog.filter(l=>l.p===pr).slice().reverse(),stages:P.stages.map((st,i)=>{const c=cf[st.id]||{};const src=c.src||(i===n-1?'approver':'path');const pl=plan.filter(x=>(x.project_id||'')===pr);
+     return {idx:i,id:st.id,name:st.name,roles:st.roles||[],path_users:st.users||[],src,set:!!cf[st.id],users:c.users||[],pending:db.nv_approval_runs.filter(r=>r.status==='pending'&&r.stage_index===i&&prj(db.nv_collections.find(c=>c.id===r.asset_id)||{})===pr).length,
+      missing:['leader','supervisor','approver'].includes(src)?db.nv_schools.filter(b=>(b.project_id||'')===pr&&!pl.some(x=>x.school_id===b.id&&x[src+'_id'])).length:null,people:['leader','supervisor','approver'].includes(src)?[...new Set(pl.map(x=>x[src+'_id']).filter(Boolean))]:[]}})})}
+   case 'nv_appr_route_set':{if(String(a.p_reason||'').trim().length<3)return err('reason required');const pr=a.p_project||'';route[pr]=route[pr]||{};const before=route[pr][a.p_stage]||null;
+    if(a.p_set&&a.p_set.src==='users'&&!(a.p_set.users||[]).length)return err('choose 1 to 20 people');if(a.p_set)route[pr][a.p_stage]=a.p_set;else delete route[pr][a.p_stage];rrev++;
+    rlog.push({p:pr,at:new Date().toISOString(),stage_id:a.p_stage,action:a.p_set?'set':'reset',before_data:before,after_data:a.p_set,reason:a.p_reason,actor:'System'});return ok({revision:rrev})}
+   case 'nv_appr_routes':{const names={};for(const x of db.nv_staff)names[x.user_id]=x.name;for(const e of db.nv_employees)if(e.user_id)names[e.user_id]=e.name;names['u-sys']='System';
+    return ok({cfg:route,plan:plan.map(x=>({p:x.project_id||'',s:x.school_id,leader:x.leader_id,supervisor:x.supervisor_id,approver:x.approver_id})),names})}
+   case 'nv_survey_role_swap':{if(String(a.p_reason||'').trim().length<3)return err('reason required');let c=0;for(const x of plan)if((x.project_id||null)===(a.p_project||null)&&(x[a.p_role+'_id']||null)===(a.p_from||null)){x[a.p_role+'_id']=a.p_to;c++}return ok({changed:c})}
    case 'nv_survey_my':{const e=me.emp&&me.emp.id;return ok({mode:cfg.mode,emp:e||null,rows:e?plan.filter(p=>p.assess.some(x=>x.emp===e)).map(p=>({school_id:p.school_id,project_id:p.project_id,wave:p.wave,start_on:p.start_on,end_on:p.end_on,cats:p.assess.find(x=>x.emp===e).cats,
      team:p.assess.map(x=>({emp:x.emp,name:(db.nv_employees.find(y=>y.id===x.emp)||{}).name,cats:x.cats})),leader:null,supervisor:null,approver:p.approver_id==='u-sys'?'System':null})):[]})}}
   return null};

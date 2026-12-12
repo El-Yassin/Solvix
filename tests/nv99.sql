@@ -13,7 +13,7 @@ create or replace function pg_temp.ok(c boolean,m text) returns void language pl
 create or replace function pg_temp.fails(q text,pat text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then if sqlerrm ~ pat then return true; end if; raise notice 'other error: %',sqlerrm; return false; end $$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000099a1',false);
-select pg_temp.ok(public.nv_schema_level()->>'latest'='074','the database status knows migration 074');
+select pg_temp.ok(public.nv_schema_level()->>'latest'>='074','the database status knows migration 074');
 select pg_temp.ok(jsonb_array_length(public.nv_survey_people()->'emps')>=3,'the people list has the field employees');
 select pg_temp.ok((public.nv_survey_save('p99',$j$[
  {"school_id":"b99a","wave":"م1","start_on":"2027-01-03","end_on":"2027-01-05","leader_id":"00000000-0000-0000-0000-0000000099b1","supervisor_id":"00000000-0000-0000-0000-0000000099a3","approver_id":"00000000-0000-0000-0000-0000000099a1",

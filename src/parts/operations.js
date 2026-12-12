@@ -41,9 +41,9 @@ PAGE_META.conflicts=['bi-intersect','مقارنة التعديلات المحل�
 PAGE_META.quality=['bi-clipboard-check','نواقص الصور والأرقام التسلسلية والمراجعة'];
 
 async function vApprovals(){
- let warning='';try{await loadApprovals()}catch(e){warning=opsMessage(e)}
+ let warning='';try{await loadApprovals();if(window.loadR100)await loadR100()}catch(e){warning=opsMessage(e)}
  const paths=new Map((S.approval_paths||[]).map(p=>[p.id,p])),runs=new Map((S.approvals||[]).map(r=>[r.asset_id,r])),q=qp(),sid=q.get('building')||'',status=q.get('state')||'pending',asset=q.get('asset');
- const stageOf=r=>paths.get(r?.path_id)?.stages?.[r?.stage_index];const allowed=r=>NV36.stageAllowed(stageOf(r),staffRole(),Cloud.user?.id,can('review'),isSys());
+ const stageOf=r=>paths.get(r?.path_id)?.stages?.[r?.stage_index];const allowed=r=>window.appr100?appr100(r,paths.get(r?.path_id)):NV36.stageAllowed(stageOf(r),staffRole(),Cloud.user?.id,can('review'),isSys());
  const records=S.collections.filter(c=>c.type_id&&c.submitted_at&&(!sid||c.school_id===sid));
  let list=records.filter(c=>{const r=runs.get(c.id);return (asset?c.id===asset:true)&&(asset||status==='all'||(status==='mine'?r?.status==='pending'&&allowed(r):r?.status===status))});
  list.sort((a,b)=>String(runs.get(b.id)?.updated_at||'').localeCompare(String(runs.get(a.id)?.updated_at||''))||num(a.no)-num(b.no));const pg=paginate(list,25);
@@ -51,11 +51,11 @@ async function vApprovals(){
  const active=(S.approval_paths||[]).find(p=>p.active);
  const card=c=>{const r=runs.get(c.id),p=paths.get(r?.path_id),st=stageOf(r);return `<article class="sx36-card"><div class="sx36-row"><b>${esc(assetLabel(c)||c.id)} — ${esc((get('types',c.type_id)||{}).ar||'')}</b><span class="sx36-badge">${opsStatus(r?.status)}</span></div>
  <p>${esc((get('schools',c.school_id)||{}).name||'')} · ${esc(empName(c.employee_id))}</p><p class="sx36-muted">${esc(p?.name||'لا توجد حالة اعتماد بعد')} ${p?'— إصدار '+p.version:''} ${st?' · المرحلة '+(r.stage_index+1)+': '+esc(st.name):''}</p>
- ${r?.last_note?`<p class="sx36-note">${esc(r.last_note)}</p>`:''}<div class="sx36-row"><a href="#admin/collections/${encodeURIComponent(c.id)}">بيانات الأصل والصور</a><a href="#admin/approvals?asset=${encodeURIComponent(c.id)}">مسار هذا الأصل وسجل القرارات</a></div>
+ ${r?.status==='pending'&&window.who100?`<p class="sx36-owner">👤 المسؤول عن هذه المرحلة: ${esc(who100(r,p))}</p>`:''}${r?.last_note?`<p class="sx36-note">${esc(r.last_note)}</p>`:''}<div class="sx36-row"><a href="#admin/collections/${encodeURIComponent(c.id)}">بيانات الأصل والصور</a><a href="#admin/approvals?asset=${encodeURIComponent(c.id)}">مسار هذا الأصل وسجل القرارات</a></div>
  ${r?.status==='pending'&&allowed(r)?`<div class="sx36-actions"><input class="sx36-input" data-approval-note="${esc(c.id)}" maxlength="2000" placeholder="ملاحظة القرار — إلزامية عند الإرجاع"><button data-approve="${esc(c.id)}" ${opsOffline()?'disabled':''}>اعتماد هذه المرحلة</button><button class="danger" data-return="${esc(c.id)}" ${opsOffline()?'disabled':''}>إرجاع للتصحيح</button></div>`:''}
  ${r&&can('settings')?`<div class="sx36-actions"><select class="sx36-input" data-route="${esc(c.id)}">${(S.approval_paths||[]).slice().sort((a,b)=>b.version-a.version).map(x=>`<option value="${x.id}" ${x.id===(active?.id||r.path_id)?'selected':''}>${esc(x.name)} — إصدار ${x.version}</option>`).join('')}</select><button class="secondary" data-reroute="${esc(c.id)}" ${opsOffline()?'disabled':''}>تغيير المسار / إعادة فتح الاعتماد</button></div>`:''}
  ${asset?'<div id="approvalHistory"></div>':''}</article>`};
- opsShell('approvals','اعتماد الجرد',`<div class="sx36-row"><h3>اعتماد الجرد</h3>${can('settings')?'<a href="#admin/approval-path">إعداد مسار الاعتماد</a>':''}<button class="secondary" id="approvalRefresh">تحديث الحالة</button></div>
+ opsShell('approvals','اعتماد الجرد',`<div class="sx36-row"><h3>اعتماد الجرد</h3>${can('settings')?'<a href="#admin/approval-path">إعداد مسار الاعتماد</a>':''}${window.vRoute100?'<a href="#admin/survey?t=appr">المسؤول عن كل مرحلة في المشروع</a>':''}<button class="secondary" id="approvalRefresh">تحديث الحالة</button></div>
  ${warning?`<p class="sx36-note">${esc(warning)} — المعروض آخر نسخة محلية، والقرارات تحتاج اتصالاً.</p>`:''}<p class="sx36-muted">مراجعة الصور مستقلة عن الاعتماد النهائي. تعديل بيانات الأصل يعيد اعتماده من المرحلة الأولى، وتبقى القرارات السابقة في السجل.</p>
  <form id="approvalFilter" class="sx36-actions"><select name="building" class="sx36-input"><option value="">كل المباني</option>${options}</select><select name="state" class="sx36-input">${[['pending','بانتظار'],['mine','المسند إليّ'],['returned','مُرجع'],['approved','معتمد نهائياً'],['all','الكل']].map(([v,l])=>`<option value="${v}" ${status===v?'selected':''}>${l}</option>`).join('')}</select><button>تصفية</button>${asset?'<a href="#admin/approvals?state=all">كل الجرد</a>':''}</form>
  <p>${nf(list.length)} أصل في هذا العرض.</p>${pg.items.map(card).join('')||'<p class="sx36-card">لا توجد أصول في هذا التصنيف.</p>'}${pg.footer}`);
