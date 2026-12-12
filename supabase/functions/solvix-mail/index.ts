@@ -22,15 +22,14 @@ const cors = {
 };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-const RESEND = Deno.env.get("RESEND_URL") || "https://api.resend.com/emails"; // RESEND_URL only for the local test
 const isMail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) && !s.endsWith("@novaro.local");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   try {
-    const key = Deno.env.get("RESEND_API_KEY"), from = Deno.env.get("MAIL_FROM");
-    if (!key || !from) return json({ error: "RESEND_API_KEY / MAIL_FROM are not set" }, 500);
+    const env: any = Object.fromEntries(["MAIL_FROM", "BREVO_API_KEY", "BREVO_URL", "RESEND_API_KEY", "RESEND_URL"].map((k) => [k, Deno.env.get(k)]));
+    if (!env.MAIL_FROM || !(env.BREVO_API_KEY || env.RESEND_API_KEY)) return json({ error: "MAIL_FROM and BREVO_API_KEY or RESEND_API_KEY are not set" }, 500);
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
       auth: { persistSession: false },
@@ -38,13 +37,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     // service-role client (the key lives only in the Edge Function environment, never in a page)
     const adm = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-    const send = async (to: string[], cc: string[], subject: string, html: string) => {
-      const r = await fetch(RESEND, { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to, ...(cc.length ? { cc } : {}), subject, html }) });
-      const out = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(out?.message || "send failed");
-      return out.id;
-    };
+    const send = (to: string[], cc: string[], subject: string, html: string) => sendMail(env, fetch, { to, cc, subject, html });
     if (body.kind === "lead") {
       const id = String(body.id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: "invalid request" }, 400);
@@ -238,15 +231,27 @@ Deno.serve(async (req) => {
     const { data: claimed, error: claimError } = await sb.rpc("nv_mail_claim", { p_kind: body.kind, p_school: body.kind === "school" ? String(body.school_id) : "" });
     if (claimError) return json({ error: claimError.message }, 403);
     if (!claimed) return json({ error: "Please wait 10 minutes before sending this report again" }, 429);
-    const r = await fetch(RESEND, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject, html, attachments }),
-    });
-    const out = await r.json().catch(() => ({}));
-    if (!r.ok) return json({ error: out?.message || "send failed" }, 502);
-    return json({ ok: true, to, id: out.id });
+    let sentId = "";
+    try { sentId = await sendMail(env, fetch, { to, cc: [], subject, html, attachments }); } catch (e) { return json({ error: String((e as Error)?.message || e) }, 502); }
+    return json({ ok: true, to, id: sentId });
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 500);
   }
 });
+
+// deno-lint-ignore no-explicit-any
+// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+async function sendMail(env: any, fetchImpl: any, m: any): Promise<string> {
+ const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');
+ const cc=(m.cc||[]).filter((x: string)=>x&&!(m.to||[]).includes(x)),att=m.attachments||[];
+ if(env.BREVO_API_KEY){
+  const x=from.match(/^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/),sender=x?{name:x[1].replace(/^"|"$/g,'').trim()||'Solvix',email:x[2]}:{name:'Solvix',email:from};
+  const r=await fetchImpl(env.BREVO_URL||'https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},
+   body:JSON.stringify({sender,to:m.to.map((email: string)=>({email})),...(cc.length?{cc:cc.map((email: string)=>({email}))}:{}),subject:m.subject,htmlContent:m.html,...(att.length?{attachment:att.map((a: any)=>({name:a.filename,content:a.content}))}:{})})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error('Brevo: '+(d.message||d.code||r.status));return d.messageId||'brevo';
+ }
+ if(!env.RESEND_API_KEY)throw Error('mail not configured: BREVO_API_KEY or RESEND_API_KEY');
+ const r=await fetchImpl(env.RESEND_URL||'https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},
+  body:JSON.stringify({from,to:m.to,...(cc.length?{cc}:{}),subject:m.subject,html:m.html,...(att.length?{attachments:att}:{})})});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'mail delivery failed');return d.id;
+}

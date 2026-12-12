@@ -280,7 +280,7 @@ async function ob78(c){const {el}=ct76Modal('ob78Dlg',`🚀 تهيئة ${esc(c.n
     if(a==='contract')return ct76Contracts(c);
     if(a==='invoice'){bootstrap.Modal.getInstance(el)?.hide();B78.tab='inv';B78.c=c.id;go('#admin/billing');return}
     if(a==='schools')return ob78Schools(c,q('#ob_sp')?q('#ob_sp').value:'',q('#ob_sr'),again);
-    b.disabled=true;try{const r=await clientAction(a==='provision'?'provision':'resend',{client_id:c.id});toast(r&&r.warning||'تم.',8000);again()}catch(e){toast(e.message,8000);b.disabled=false}});
+    b.disabled=true;try{const r=await clientAction(a==='provision'?'provision':'resend',{client_id:c.id});toast(r&&r.warning||'تم.',8000);again();if(window.pw103)pw103(r)}catch(e){toast(e.message,8000);b.disabled=false}});
   $$('[data-ob78m]',B).forEach(x=>x.onchange=async()=>{try{await b78Rpc('nv_onboard_mark',{p_client:c.id,p_step:x.dataset.ob78m,p_on:x.checked});again()}catch(e){toast(b78Err(e.message))}});
   const pf=q('#ob78P');if(pf)pf.onsubmit=async e=>{e.preventDefault();const b=pf.querySelector('button');b.disabled=true;
     try{await clientAction('project_create',{client_id:c.id,project:{code:q('#ob_pc').value,name:q('#ob_pn').value,starts_on:q('#ob_ps').value||null}});toast('أُنشئ المشروع في قاعدة العميل.');again()}catch(x){toast(x.message,8000);b.disabled=false}}}

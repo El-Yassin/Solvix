@@ -174,7 +174,7 @@ async function log99(){let L=[];try{L=await rpc99('nv_survey_log',{p_project:pke
   const A={save:'حفظ',replace:'رفع خطة كاملة',delete:'إزالة مبانٍ',reassign:'نقل عمل مقيّم',mode:'تغيير الوضع'};
   dlg99('سجل خطة الحصر',`<table class="table table-sm"><thead><tr><th>الوقت</th><th>بواسطة</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody>${L.map(x=>`<tr><td class="text-nowrap">${esc(fmtDT(x.at))}</td><td>${esc(x.actor||'—')}</td><td>${esc(A[x.action]||x.action)}</td><td><small>${esc(x.action==='reassign'?`${empName99(x.detail.from)} ← ${empName99(x.detail.to)} · ${x.detail.n} مبنى · ${x.detail.reason||''}`.replace('←','→'):x.action==='mode'?(x.detail.mode==='block'?'منع':'تنبيه'):x.detail.rows!=null?x.detail.rows+' مبنى':x.detail.n!=null?x.detail.n+' مبنى':'')}</small></td></tr>`).join('')||'<tr><td colspan="4">لا يوجد.</td></tr>'}</tbody></table>`,'')}
 /* ---------- Excel ---------- */
-const H99=['الرقم الوزاري / معرف المبنى','اسم المبنى','المقيّم (رقم وظيفي / بريد / اسم)','الفئات (؛ بينها — فارغ = كل الفئات)','قائد الفريق','المشرف','المعتمِد','تاريخ البدء','تاريخ الانتهاء','الموجة','ملاحظة'];
+const H99=['معرف المبنى','اسم المبنى','المقيّم (رقم وظيفي / بريد / اسم)','الفئات (؛ بينها — فارغ = كل الفئات)','قائد الفريق','المشرف','المعتمِد','تاريخ البدء','تاريخ الانتهاء','الموجة','ملاحظة'];
 async function tpl99(){const R=rows99(),B=sch99(),sc=scope99(V99.proj).cats,rows=[H99];
   const acc=id=>{const a=acc99().find(x=>x.id===id);return a?(a.email||a.name):''};
   for(const s of B){const r=R.find(x=>x.school_id===s.id);const A=r&&r.assess&&r.assess.length?r.assess:[{emp:'',cats:[]}];
@@ -191,7 +191,7 @@ function day99(v){if(v==null||v==='')return '';if(v instanceof Date&&!isNaN(v))r
 function parse99(aoa){const errs=[],warn=[],by=new Map(),sc=scope99(V99.proj).cats,B=sch99();
   const hi=aoa.findIndex(r=>r.some(c=>/المقي|المبنى|Building/i.test(String(c))));if(hi<0)return {errs:[[0,'لم أجد صف العناوين — استخدم القالب.']],out:[]};
   const H=aoa[hi].map(c=>n99(c)),col=k=>H.findIndex(h=>h.startsWith(n99(k)));
-  const C={b:col('الرقم الوزاري'),n:col('اسم المبنى'),e:col('المقيم'),c:col('الفئات'),l:col('قائد الفريق'),v:col('المشرف'),a:col('المعتمد'),s:col('تاريخ البدء'),d:col('تاريخ الانتهاء'),w:col('الموجه'),t:col('ملاحظه')};
+  const C={b:H.findIndex(h=>h.includes(n99('معرف المبنى'))),n:col('اسم المبنى'),e:col('المقيم'),c:col('الفئات'),l:col('قائد الفريق'),v:col('المشرف'),a:col('المعتمد'),s:col('تاريخ البدء'),d:col('تاريخ الانتهاء'),w:col('الموجه'),t:col('ملاحظه')};
   if(C.b<0&&C.n<0)return {errs:[[hi+1,'لا يوجد عمود المبنى.']],out:[]};
   const bi=new Map();for(const s of S.schools){for(const k of [s.ident,s.moe])if(k)bi.set(n99(k),s)}
   aoa.slice(hi+1).forEach((r,ix)=>{const ln=hi+2+ix,g=k=>C[k]<0?'':String(r[C[k]]==null?'':r[C[k]]).trim();if(!r.some(x=>String(x==null?'':x).trim()))return;
@@ -226,7 +226,7 @@ async function import99(f){let aoa;try{await needXLSX();const wb=XLSX.read(await
   if($('#i99Go'))$('#i99Go').onclick=async()=>{const rep=$('#i99rep').checked;if(rep&&!confirm(`استبدال الخطة: ستخرج ${R.filter(r=>!P.out.some(o=>o.school_id===r.school_id)).length} مبنى غير موجودة في الملف. متابعة؟`))return;
     try{$('#i99Go').disabled=true;const x=await rpc99('nv_survey_save',{p_project:pkey99()||null,p_rows:P.out,p_replace:rep});d.close();toast(`حُفظت خطة ${x.saved} مبنى.`);V99.f='all';load99()}
     catch(e){$('#i99Go').disabled=false;$('#i99M').textContent=err99(e)}}}
-function exp99(){const R=rows99(),rows=[['المبنى','الرقم الوزاري','الموجة','البدء','الانتهاء','المقيّم','الرقم الوظيفي','الفئات','قائد الفريق','المشرف','المعتمِد','حالة المبنى','ملاحظات المراجعة']];
+function exp99(){const R=rows99(),rows=[['المبنى','معرف المبنى','الموجة','البدء','الانتهاء','المقيّم','الرقم الوظيفي','الفئات','قائد الفريق','المشرف','المعتمِد','حالة المبنى','ملاحظات المراجعة']];
   for(const r of R){const s=get('schools',r.school_id)||{},I=issues99(r,R).map(x=>x[2]||x[1]).join(' | ');const A=r.assess&&r.assess.length?r.assess:[{emp:'',cats:[]}];
     for(const a of A){const e=emps99().find(x=>x.id===a.emp)||{};rows.push([s.name,s.moe||s.ident,r.wave,r.start_on||'',r.end_on||'',e.name||'',e.number||'',a.emp?((a.cats||[]).length?a.cats.map(cat99).join('؛ '):'كل الفئات'):'',accName99(r.leader_id),accName99(r.supervisor_id),accName99(r.approver_id),state99(s)[0],I])}}
   writeXlsx([['خطة الحصر',rows]],'solvix-survey-plan-'+new Date().toISOString().slice(0,10)+'.xlsx')}

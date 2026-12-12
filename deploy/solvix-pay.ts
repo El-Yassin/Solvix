@@ -64,11 +64,8 @@ export function makeHandler(env,createClientImpl,fetchImpl){
     let base=String(env.SITE_URL||body.base||'').split('#')[0];
     if(!/^https:\/\/[^\s"'<>]+$/.test(base)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(base))throw Error('invalid base');
     const r=await rpc('nv_inv_mail_get',{p_id:String(body.invoice_id||'')});if(!r)throw Error('invalid link');
-    if(!env.RESEND_API_KEY||!env.MAIL_FROM)throw Error('mail not configured');
     const link=base+'#invoice/'+r.token,cc=(r.cc||[]).filter(x=>x&&x!==r.email);
-    const res=await fetchImpl('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},
-     body:JSON.stringify({from:env.MAIL_FROM,to:[r.email],...(cc.length?{cc}:{}),subject:`${r.kind==='credit'?'إشعار دائن':'فاتورة ضريبية'} ${r.no} — ${r.seller}`,html:mailHtml(r,link)})});
-    const d=await res.json().catch(()=>({}));if(!res.ok)throw Error('mail failed: '+(d.message||res.status));
+    await sendMail(env,fetchImpl,{to:[r.email],cc,subject:`${r.kind==='credit'?'إشعار دائن':'فاتورة ضريبية'} ${r.no} — ${r.seller}`,html:mailHtml(r,link)});
     await rpc('nv_inv_sent',{p_id:r.id});return json({ok:true,to:r.email,cc});
    }
    const token=String(body.token||'');if(!/^[0-9a-f]{64}$/.test(token))return json({ok:false,error:'invalid link'},400);
@@ -95,3 +92,18 @@ export function makeHandler(env,createClientImpl,fetchImpl){
  };
 }
 if(typeof Deno!=='undefined'&&Deno.serve&&!globalThis.__noServe)Deno.serve(makeHandler(Deno.env.toObject(),createClient,fetch));
+// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+async function sendMail(env,fetchImpl,m){
+ const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');
+ const cc=(m.cc||[]).filter(x=>x&&!(m.to||[]).includes(x)),att=m.attachments||[];
+ if(env.BREVO_API_KEY){
+  const x=from.match(/^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/),sender=x?{name:x[1].replace(/^"|"$/g,'').trim()||'Solvix',email:x[2]}:{name:'Solvix',email:from};
+  const r=await fetchImpl(env.BREVO_URL||'https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},
+   body:JSON.stringify({sender,to:m.to.map(email=>({email})),...(cc.length?{cc:cc.map(email=>({email}))}:{}),subject:m.subject,htmlContent:m.html,...(att.length?{attachment:att.map(a=>({name:a.filename,content:a.content}))}:{})})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error('Brevo: '+(d.message||d.code||r.status));return d.messageId||'brevo';
+ }
+ if(!env.RESEND_API_KEY)throw Error('mail not configured: BREVO_API_KEY or RESEND_API_KEY');
+ const r=await fetchImpl(env.RESEND_URL||'https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},
+  body:JSON.stringify({from,to:m.to,...(cc.length?{cc}:{}),subject:m.subject,html:m.html,...(att.length?{attachments:att}:{})})});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'mail delivery failed');return d.id;
+}
