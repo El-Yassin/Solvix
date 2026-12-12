@@ -94,8 +94,7 @@ function adminShell(active,title,content){
       window.vContracts96?navItem('#admin/contracts','bi-file-earmark-text','العقود وقوالبها',A('contracts')):'',
       Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'']):''}
     ${navGrp('prep','1','التحضير للمشروع',active,[
-      window.vTpl94&&can('view')?navItem('#admin/template','bi-file-earmark-check','اتفاق المشروع مع المالك',A('template')):'',
-      navItem('#admin/projects','bi-kanban','المشاريع',A('projects')),
+      navItem('#admin/projects','bi-kanban','المشاريع',A('projects')||A('template')),
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
       navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users')),
       navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('asset-fields')||A('label')||A('room-templates')||A('approval-path')),
