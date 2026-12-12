@@ -35,11 +35,11 @@ function mode84Btn(){if(!(window.Cloud&&Cloud.on&&Cloud.leader84))return;let b=d
 window.sync84=sync84;function sync84(){try{if(Cloud.on&&Cloud.leader84&&Cloud.user&&location.hash&&!/^#(login|home|contract|invoice|forgot|reset)/.test(location.hash))mode84Btn();else document.getElementById('mode84')?.remove()}catch(e){}}
 addEventListener('hashchange',()=>setTimeout(sync84,60));setInterval(sync84,3000);
 /* ---------- platform team: only their pages in the platform group ---------- */
-const PHREF84={'#admin/leads':'leads','#admin/clients':'clients','#admin/clients?ct=tpl':'contracts','#admin/billing':'billing','#admin/support':'support'};
+const PHREF84={'#admin/leads':'leads','#admin/clients':'clients','#admin/contracts':'contracts','#admin/billing':'billing','#admin/support':'support'};
 function plat84(page,edit){if(!(window.Cloud&&Cloud.on))return false;if(isSys()&&Cloud.platform!==false)return true;const p=Cloud.plat84&&Cloud.plat84.pages||{};return edit?p[page]==='edit':!!p[page]}
 {const _n=navItem;navItem=function(href){const k=PHREF84[href];if(k&&Cloud.plat84&&!(isSys()&&Cloud.platform!==false)&&!plat84(k))return '';return _n.apply(this,arguments)}}
 {const _a=adminShell;adminShell=function(active,title,content){if(window.Cloud&&Cloud.on&&Cloud.plat84&&!(isSys()&&Cloud.platform!==false)){
-    const h=location.hash.split('?')[0],k=h==='#admin/clients'&&/ct=tpl/.test(location.hash)?'contracts':h.startsWith('#admin/clients')?'clients':h==='#admin/billing'?'billing':h==='#admin/leads'?'leads':'';
+    const h=location.hash.split('?')[0],k=h==='#admin/contracts'?'contracts':h.startsWith('#admin/clients')?'clients':h==='#admin/billing'?'billing':h==='#admin/leads'?'leads':'';
     if(k&&!plat84(k))content=emptyBox('bi-eye-slash','هذه الصفحة غير متاحة لحسابك','يحدد مالك المنصة صفحات المنصة التي تظهر لكل عضو في فريقها.',`<a class="btn btn-primary" href="#admin">العودة</a>`);
     else if(k&&!plat84(k,true))content=`<div class="alert alert-secondary py-2 small"><i class="bi bi-eye me-1"></i>صلاحيتك على هذه الصفحة: عرض فقط${Cloud.plat84.clients?' — لعملاء محددين':''}.</div>`+content}
   return _a.call(this,active,title,content)}}

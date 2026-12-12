@@ -18,10 +18,10 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('[data-nv72="plat"]');
  ok(await a.$eval('a[href="#admin/billing"]',e=>!!e.closest('[data-g="plat"]')),'«الفواتير والمدفوعات» is in the platform group of the sidebar');
  ok(await a.$$eval('.sidebar-menu [data-nv72]',x=>x.map(h=>h.dataset.nv72).join('|'))==='plat|prep|work|deliver|sys','NV79: the sidebar starts with «البيع وإنشاء المشاريع», then preparation');
- ok(await a.$$eval('.sidebar-menu li[data-g="plat"] > a.nav-link',x=>x.map(e=>e.getAttribute('href')).join('|'))==='#admin/leads|#admin/clients|#admin/clients?ct=tpl|#admin/billing','NV79: the first group holds only leads, clients, contracts and billing');
+ ok(await a.$$eval('.sidebar-menu li[data-g="plat"] > a.nav-link',x=>x.map(e=>e.getAttribute('href')).join('|'))==='#admin/leads|#admin/clients|#admin/contracts|#admin/billing','NV79: the first group holds only leads, clients, contracts and billing');
  ok(!(await a.$('.app-content a[href="#admin/clients"].nav-link, .app-content [href="#admin/clients"]')),'NV79: clients is not a settings tab any more');
- await a.evaluate(()=>location.hash='#admin/clients?ct=tpl');await a.waitForSelector('#ct76Tpl');ok(await a.$eval('a[href="#admin/clients?ct=tpl"]',e=>e.classList.contains('active')),'NV79: «العقود وقوالبها» opens the contract templates and is the active item');
- await a.waitForTimeout(500);await a.click('#ct76Tpl .btn-close');await a.waitForSelector('#ct76Tpl',{state:'hidden'});await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('[data-nv72="plat"]');
+ await a.evaluate(()=>location.hash='#admin/clients?ct=tpl');await a.waitForSelector('#c96 #tp_title');ok(await a.$eval('a[href="#admin/contracts"]',e=>e.classList.contains('active'))&&await a.evaluate(()=>location.hash)==='#admin/contracts?t=tpl','NV79/NV96: «العقود وقوالبها» (also the old address) opens the contracts page on the templates and is the active item');
+ await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('[data-nv72="plat"]');
  await a.evaluate(()=>location.hash='#admin/billing');await a.waitForSelector('[data-kpi=bill78]');
  ok(await a.$eval('#b78new',b=>b.disabled)&&/ورقمه الضريبي/.test(await a.textContent('#b78')),'without the seller data the page warns and «فاتورة جديدة» is off');
  await a.click('[data-b78t=cfg]');await a.waitForSelector('#bc_vat_no');await a.fill('#bc_seller_ar','مؤسسة البائع للتقنية');await a.fill('#bc_vat_no','12345');await a.click('#bc_save');

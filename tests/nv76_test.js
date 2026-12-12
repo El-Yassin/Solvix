@@ -21,10 +21,10 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await a.check('#cl_defer');await a.click('#clientSave');await a.waitForFunction(()=>/بانتظار قبول العقد/.test(document.body.textContent));
  const cr=M.mails.filter(m=>m.fn==='client-manager'&&m.body.action==='create').pop();ok(cr&&cr.body.defer===true,'create with the option sends defer:true to client-manager');
  // ---- templates: a save makes a new version
- await a.waitForSelector('#ct76TplBtn');await a.click('#ct76TplBtn');await a.waitForSelector('#tp_title');ok(await a.inputValue('#tp_code')==='licence'&&await a.$eval('#tp_code',e=>e.readOnly),'template editor opens on the active template (code locked)');
+ await a.waitForSelector('#ct76TplBtn');await a.click('#ct76TplBtn');await a.waitForSelector('#c96 #tp_title');ok(await a.evaluate(()=>location.hash)==='#admin/contracts?t=tpl'&&!(await a.$('#clientForm')),'NV96: the templates button opens the contracts page (no clients page)');ok(await a.inputValue('#tp_code')==='licence'&&await a.$eval('#tp_code',e=>e.readOnly),'template editor opens on the active template (code locked)');
  await a.fill('#tp_title','اتفاقية ترخيص — الإصدار المعدّل');await a.click('#tp_save');await a.waitForFunction(()=>/الإصدار 2/.test(document.body.textContent));
  const tv=M.ct.templates.filter(t=>t.code==='licence');ok(tv.length===2&&tv[1].active&&!tv[0].active&&tv[1].version===2,'saving creates version 2 and stops version 1');
- await a.evaluate(()=>bootstrap.Modal.getInstance(document.getElementById('ct76Tpl')).hide());await a.waitForFunction(()=>!document.getElementById('ct76Tpl'));
+ await a.evaluate(()=>location.hash='#admin/clients');
  // ---- new contract
  await a.click(`[data-ct76="${CID}"]`);await a.waitForSelector('#ct_fee');
  ok(await a.inputValue('#ct_sname')==='سعد'&&await a.inputValue('#ct_smail')==='saad@client.test'&&await a.inputValue('#ct_max_schools')==='80','new contract form is prefilled from the client');
