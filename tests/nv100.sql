@@ -78,5 +78,5 @@ select pg_temp.ok(public.nv_appr_route_get('p100')->'stages'->1->>'src'='approve
 select pg_temp.ok((public.nv_survey_role_swap('p100','approver','00000000-0000-0000-0000-00000000a003','00000000-0000-0000-0000-00000000a005','إجازة')->>'changed')::int=1,'one person is replaced by another as approver in every building of the project');
 select pg_temp.ok(pg_temp.fails($q$select public.nv_survey_role_swap('p100','approver',null,'00000000-0000-0000-0000-00000000a005','')$q$,'reason required'),'a swap needs a reason');
 select pg_temp.ok(jsonb_array_length(public.nv_appr_routes()->'plan')>=1 and public.nv_appr_routes()->'cfg' ? 'p100','the approvals page gets the routes and plan roles');
-select pg_temp.ok(public.nv_schema_level()->>'latest'='075','the database status knows migration 075');
+select pg_temp.ok(public.nv_schema_level()->>'latest'>='075','the database status knows migration 075');
 reset role;
