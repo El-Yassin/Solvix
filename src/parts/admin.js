@@ -90,11 +90,12 @@ function adminShell(active,title,content){
    <div class="sidebar-wrapper" style="overflow-y:auto"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" role="menu" data-accordion="false">
     ${platOn()?navGrp('plat','٠','البيع وإنشاء المشاريع',active,[
       Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'',
-      navItem('#admin/clients','bi-buildings','العملاء وإنشاء مشاريعهم',A('clients')),
+      navItem('#admin/clients','bi-buildings','العملاء',A('clients')),
+      window.vPProj98?navItem('#admin/pprojects','bi-kanban','المشاريع',A('pprojects')):'',
       window.vContracts96?navItem('#admin/contracts','bi-file-earmark-text','العقود وقوالبها',A('contracts')):'',
       Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'']):''}
     ${navGrp('prep','1','التحضير للمشروع',active,[
-      navItem('#admin/projects','bi-kanban','المشاريع',A('projects')||A('template')),
+      platOn()&&window.vPProj98?'':navItem('#admin/projects','bi-kanban','المشاريع',A('projects')||A('template')),
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
       navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users')),
       navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('asset-fields')||A('label')||A('room-templates')||A('approval-path')),

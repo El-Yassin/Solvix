@@ -31,18 +31,19 @@ async function vClient82(id){if(!platOn())return go('#admin');adminShell('client
 function draw82(){const c=C82.c,L=c.logos||{},N=L.names||{},u=c.usage||{};
   const logos=LOGO81.filter(([k])=>L[k]).map(([k,l])=>`<figure><img src="${esc(L[k])}" alt=""><figcaption>${esc(N[k]||l)}</figcaption></figure>`).join('');
   $('#c82').innerHTML=`<div class="mb-2"><a href="#admin/clients" class="small"><i class="bi bi-arrow-right me-1"></i>كل العملاء</a></div>
-  <div class="card mb-3"><div class="card-body"><div class="c82-head"><div class="flex-grow-1"><h2>${esc(c.name)} <span class="c82-chip ${esc(c.status||'')}">${esc(C82_ST[c.status]||c.status||'—')}</span></h2>
+  <div class="card mb-3"><div class="card-body"><div class="c82-head"><div class="flex-grow-1"><h2>${esc(c.name)} ${window.c98Code?`<button type="button" class="pp-chip code border-0" data-c82code title="تعديل كود المالك" data-kpi="c98code" data-val="${esc(c.code||'')}">${esc(c.code||'—')} ✏️</button>`:''} <span class="c82-chip ${esc(c.status||'')}">${esc(C82_ST[c.status]||c.status||'—')}</span></h2>
    <div class="small text-muted">${esc(c.contact_name||'')} · <span dir="ltr">${esc(c.email||'')}</span></div></div>
    <div class="d-flex flex-wrap gap-2"><button class="btn btn-sm btn-outline-primary" data-c82a="edit"><i class="bi bi-pencil me-1"></i>تعديل الاشتراك والشعارات</button>
     ${window.ct76Contracts?'<button class="btn btn-sm btn-outline-dark" data-c82a="ct">📝 العقود</button>':''}${window.ob78?'<button class="btn btn-sm btn-outline-success" data-c82a="ob">🚀 التهيئة</button>':''}${window.vBilling78?'<a class="btn btn-sm btn-outline-secondary" href="#admin/billing">🧾 الفواتير</a>':''}</div></div>
    ${logos?`<div class="c82-logos mt-3">${logos}</div>`:''}</div></div>
-  <div class="c82-tabs" role="tablist">${[['sum','📋 البيانات'],['docs','📎 المرفقات والأرشيف'],['ct','📝 العقود'],['bill','🧾 الفواتير والمدفوعات'],['log','🕘 السجل']].map(([k,l])=>`<button type="button" role="tab" data-c82t="${k}" class="${C82.tab===k?'on':''}" aria-selected="${C82.tab===k}">${l}</button>`).join('')}</div>
+  <div class="c82-tabs" role="tablist">${[['sum','📋 البيانات'],...(window.pp98ClientTab?[['proj','🗂️ المشاريع']]:[]),['docs','📎 المرفقات والأرشيف'],['ct','📝 العقود'],['bill','🧾 الفواتير والمدفوعات'],['log','🕘 السجل']].map(([k,l])=>`<button type="button" role="tab" data-c82t="${k}" class="${C82.tab===k?'on':''}" aria-selected="${C82.tab===k}">${l}</button>`).join('')}</div>
   <div id="c82b"></div>`;
   $$('[data-c82t]').forEach(b=>b.onclick=()=>{C82.tab=b.dataset.c82t;draw82()});
+  const cb=$('[data-c82code]');if(cb)cb.onclick=async()=>{if(await c98Code(c))draw82()};
   $$('[data-c82a]').forEach(b=>b.onclick=()=>{const a=b.dataset.c82a;if(a==='ct')ct76Contracts(c);else if(a==='ob')ob78(c);else{sessionStorage.setItem('c82_edit',c.id);go('#admin/clients')}});
-  ({sum:tabSum82,docs:tabDocs82,ct:tabCt82,bill:tabBill82,log:tabLog82})[C82.tab]()}
+  ({sum:tabSum82,proj:()=>pp98ClientTab(C82.c,$('#c82b')),docs:tabDocs82,ct:tabCt82,bill:tabBill82,log:tabLog82})[C82.tab]()}
 function tabSum82(){const c=C82.c,u=c.usage||{},m=c.modules,lim=v=>v==null||v===''?'بلا حد':nf(v);
-  const rows=[['الباقة',c.plan],['بداية الاشتراك',c82Day(c.starts_at)],['انتهاء الاشتراك',c82Day(c.ends_at)],['أيام السماح',c.grace_days],['البريد الإضافي (CC)',(c.cc||[]).join('، ')||'—'],
+  const rows=[['كود المالك',c.code||'—'],['الباقة',c.plan],['بداية الاشتراك',c82Day(c.starts_at)],['انتهاء الاشتراك',c82Day(c.ends_at)],['أيام السماح',c.grace_days],['البريد الإضافي (CC)',(c.cc||[]).join('، ')||'—'],
    ['رابط المنصة',c.portal_url],['مشروع Supabase',c.project_url],['الرقم الضريبي',c.vat_no||'—'],['السجل التجاري',c.cr_no||'—'],['العنوان',[c.address,c.city].filter(Boolean).join('، ')||'—'],
    ['المباني',lim(c.max_schools)],['مشرفو الميدان',lim(c.max_field)],['حسابات الإدارة',lim(c.max_staff)],['الأصول',lim(c.max_assets)],['المشاريع',lim(c.max_projects)],['حسابات ممثلي العميل',lim(c.max_client)],
    ['أجزاء المنصة',m?Object.entries(m).filter(([,v])=>v).map(([k])=>MOD75[k]||k).join('، ')||'—':'كل الأجزاء'],['آخر استخدام مُسجَّل',u&&u.last_activity?c82Day(u.last_activity):'—'],['المباني / الأصول المستخدمة',u&&(u.schools!=null)?nf(u.schools)+' / '+nf(u.assets||0):'—']];
