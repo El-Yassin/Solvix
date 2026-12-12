@@ -32,7 +32,7 @@ async function tplSave94(patch,msg){const old=S.settings.tpl;const t=Object.assi
 const scopeTypes94=()=>{const s=tpl94().scope;return s&&Array.isArray(s.types)?s.types:null};
 const ctTypes94=()=>(isCatalog()?S.types.filter(x=>x.code):S.types);
 /* the state of each step: [done, short text] */
-function t94State(k){const t=tpl94(),P=(S.approval_paths||[]).find(p=>p.active);
+function t94State(k){const t=tpl94(),P=(S.approval_paths||[]).find(p=>p.active&&!p.project_id);
   if(k==='approver')return P?[true,(P.stages||[]).length+' مرحلة']:[!Cloud.on,Cloud.on?'لم يُحدَّد مسار اعتماد':'بدون الخادم'];
   if(k==='levels')return [catSet90(),catSet90()?catN90()+' مستويات':'الافتراضي (4 مستويات)'];
   if(k==='scope'){const s=scopeTypes94(),n=ctTypes94().length;return s?[s.length>0,`${s.filter(id=>get('types',id)).length} من ${n} صنف`]:[n>0,n?`كل الأصناف (${n})`:'دليل الأصول فارغ']}
@@ -45,7 +45,7 @@ function t94Head(k,i){const t=tpl94(),[ok,txt]=t94State(k),agreed=!!(t.ok&&t.ok[
 const roleTxt94=r=>(window.ROLE_L&&ROLE_L[r])||r;
 function stageTxt94(s){const who=(s.users||[]).length?(s.users||[]).map(u=>{const x=(T94.staff||[]).find(y=>y.user_id===u);return x?(x.name||x.email):'مستخدم محدد'}).join('، '):(s.roles||[]).map(roleTxt94).join(' أو ');return `<b>${esc(s.name||'')}</b> — ${esc(who||'—')}`}
 function t94Body(k){const t=tpl94(),ed=can('settings');
-  if(k==='approver'){const P=(S.approval_paths||[]).find(p=>p.active);return `<div class="why">من يعتمد الأصول بعد الحصر، وبأي ترتيب. لكل مرحلة دور أو شخص محدد.</div>
+  if(k==='approver'){const P=(S.approval_paths||[]).find(p=>p.active&&!p.project_id);return `<div class="why">من يعتمد الأصول بعد الحصر، وبأي ترتيب. لكل مرحلة دور أو شخص محدد.</div>
     ${P?`<ol class="mb-2">${(P.stages||[]).map(s=>`<li>${stageTxt94(s)}</li>`).join('')}</ol><div class="small text-muted mb-2">المسار: ${esc(P.name||'')}${P.requirements?' • شروط: '+['photos','serial','review'].filter(x=>P.requirements[x]).map(x=>({photos:'صورة الأصل',serial:'الرقم التسلسلي',review:'مراجعة الصور'})[x]).join('، '):''}</div>`:`<p class="text-muted small">${Cloud.on?'لا يوجد مسار اعتماد مفعّل.':'مسار الاعتماد يتطلب الاتصال بقاعدة البيانات.'}</p>`}
     ${ed&&Cloud.on?'<a class="btn btn-sm btn-outline-primary" href="#admin/approval-path"><i class="bi bi-signpost-split me-1"></i>تعديل مسار الاعتماد</a>':''}`}
   if(k==='levels'){const L=catCfg90();return `<div class="why">تقسيم دليل الأصول من الفئة العامة حتى وصف الأصل، كما اتُّفق مع المالك.</div>
@@ -113,7 +113,7 @@ function t94BindScope(){const box=$('[data-t94="scope"]');if(!box)return;
     const scope=ids.length===T.length?null:{types:ids};
     if(await tplSave94({scope:scope||undefined},scope?`تم حفظ ${ids.length} صنف مشمول — تظهر للمشرفين وحدها في نموذج الأصل.`:'كل الأصناف مشمولة.'))t94Draw()}}
 /* the agreement document (print / PDF) */
-function t94Print(){const t=tpl94(),o=t.owner||{},P=(S.approval_paths||[]).find(p=>p.active),L=catCfg90(),T=ctTypes94(),sel=scopeTypes94(),K=window.P86_KIND||{};
+function t94Print(){const t=tpl94(),o=t.owner||{},P=(S.approval_paths||[]).find(p=>p.active&&!p.project_id),L=catCfg90(),T=ctTypes94(),sel=scopeTypes94(),K=window.P86_KIND||{};
   const cats=S.categories.filter(k=>T.some(x=>x.cat===k.id)).map(k=>{const all=T.filter(x=>x.cat===k.id),inn=all.filter(x=>!sel||sel.includes(x.id));return {k,all,inn}}).filter(c=>c.inn.length);
   const site=(S.settings.site&&S.settings.site.extra)||[],af=((S.settings.afields&&S.settings.afields.fields)||[]).filter(x=>x.on!==false),Z=labelSize(),pj=window.P74?P74.all():[];
   const sec=(n,ttl,body)=>`<h2>${n}. ${ttl}${t.ok&&t.ok[T94S[n-1][0]]?' <span class="ok">✓ تم الاتفاق</span>':''}</h2>${body}`;
@@ -132,7 +132,7 @@ function t94Print(){const t=tpl94(),o=t.owner||{},P=(S.approval_paths||[]).find(
    <div class="sig"><div>عن الجهة المالكة<br>${esc(o.rep||'')}</div><div>عن مقدّم الخدمة</div></div></div><script>document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`;
   const w=window.open('','_blank');if(!w)return alert('اسمح بالنوافذ المنبثقة لطباعة الوثيقة.');w.document.write(html);w.document.close()}
 /* a template file: what can be reused for another owner (no ids, no photos, no people) */
-function t94Pack(){const t=tpl94(),P=(S.approval_paths||[]).find(p=>p.active),sel=scopeTypes94(),Z=S.settings.label||{};const lab={};for(const k of ['w','h','one','rot','ar','en','qr','fmt','bc'])if(Z[k]!==undefined)lab[k]=Z[k];
+function t94Pack(){const t=tpl94(),P=(S.approval_paths||[]).find(p=>p.active&&!p.project_id),sel=scopeTypes94(),Z=S.settings.label||{};const lab={};for(const k of ['w','h','one','rot','ar','en','qr','fmt','bc'])if(Z[k]!==undefined)lab[k]=Z[k];
   return {solvix_template:1,version:NV.version,at:new Date().toISOString(),levels:S.settings.catalog||null,scope_codes:sel?ctTypes94().filter(x=>sel.includes(x.id)).map(x=>x.code||x.ar):null,
    afields:S.settings.afields||null,site:S.settings.site||null,label:lab,approval:P?{name:P.name,stages:(P.stages||[]).map(s=>({id:s.id,name:s.name,roles:s.roles||[],users:[]})),requirements:P.requirements||{}}:null,notes:t.notes||''}}
 function t94Export(){const o=t94Pack(),b=new Blob([JSON.stringify(o,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='solvix-template-'+((tpl94().owner||{}).name||'owner').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}

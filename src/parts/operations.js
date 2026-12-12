@@ -48,7 +48,7 @@ async function vApprovals(){
  let list=records.filter(c=>{const r=runs.get(c.id);return (asset?c.id===asset:true)&&(asset||status==='all'||(status==='mine'?r?.status==='pending'&&allowed(r):r?.status===status))});
  list.sort((a,b)=>String(runs.get(b.id)?.updated_at||'').localeCompare(String(runs.get(a.id)?.updated_at||''))||num(a.no)-num(b.no));const pg=paginate(list,25);
  const options=S.schools.map(s=>`<option value="${esc(s.id)}" ${sid===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
- const active=(S.approval_paths||[]).find(p=>p.active);
+ const active=(S.approval_paths||[]).find(p=>p.active&&!p.project_id);
  const card=c=>{const r=runs.get(c.id),p=paths.get(r?.path_id),st=stageOf(r);return `<article class="sx36-card"><div class="sx36-row"><b>${esc(assetLabel(c)||c.id)} — ${esc((get('types',c.type_id)||{}).ar||'')}</b><span class="sx36-badge">${opsStatus(r?.status)}</span></div>
  <p>${esc((get('schools',c.school_id)||{}).name||'')} · ${esc(empName(c.employee_id))}</p><p class="sx36-muted">${esc(p?.name||'لا توجد حالة اعتماد بعد')} ${p?'— إصدار '+p.version:''} ${st?' · المرحلة '+(r.stage_index+1)+': '+esc(st.name):''}</p>
  ${r?.status==='pending'&&window.who100?`<p class="sx36-owner">👤 المسؤول عن هذه المرحلة: ${esc(who100(r,p))}</p>`:''}${r?.last_note?`<p class="sx36-note">${esc(r.last_note)}</p>`:''}<div class="sx36-row"><a href="#admin/collections/${encodeURIComponent(c.id)}">بيانات الأصل والصور</a><a href="#admin/approvals?asset=${encodeURIComponent(c.id)}">مسار هذا الأصل وسجل القرارات</a></div>
@@ -76,7 +76,7 @@ async function vApprovals(){
 
 async function vApprovalPath(){
  if(!can('settings'))return go('#admin/approvals');let staff=[],problem='';try{await loadApprovals();if(canUsers())staff=Cloud.chk(await (await Cloud.sb()).from('nv_staff').select('user_id,name,email,role,active'))||[]}catch(e){problem=opsMessage(e)}
- const current=(S.approval_paths||[]).find(p=>p.active),initial=current?.stages||[{id:'review',name:'اعتماد الجرد',roles:['manager'],users:[]}];let stages=JSON.parse(JSON.stringify(initial));
+ const current=(S.approval_paths||[]).find(p=>p.active&&!p.project_id),initial=current?.stages||[{id:'review',name:'اعتماد الجرد',roles:['manager'],users:[]}];let stages=JSON.parse(JSON.stringify(initial));
  opsShell('approval-path','مسار اعتماد الجرد',`<div class="sx36-row"><h3>مسار اعتماد الجرد</h3><a href="#admin/approvals">قائمة الاعتماد</a></div>${problem?`<p class="sx36-note">${esc(problem)}</p>`:''}
  <p>كل حفظ ينشئ إصداراً جديداً. يبقى الجرد السابق على إصداره حتى تختار نقله. لا يغيّر النقل الجماعي الجرد المعتمد نهائياً.</p>
  <form id="pathForm" class="sx36-card"><label>اسم المسار<input id="pathName" class="sx36-input" required maxlength="120" value="${esc(current?.name||'مسار اعتماد الجرد')}"></label><div id="pathStages"></div><button type="button" class="secondary" id="stageAdd">إضافة مرحلة</button>
