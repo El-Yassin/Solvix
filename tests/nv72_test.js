@@ -10,7 +10,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  ok(await grp()==='prep:التحضير للمشروع|work:الحصر والتدقيق|deliver:التسليم|sys:النظام','four groups in phase order');
  const items=k=>p.$$eval(`.sidebar-menu li[data-g="${k}"] > a.nav-link p`,x=>x.map(e=>e.firstChild.textContent.trim()).join('|'));
  ok(await items('prep')==='المشاريع|المباني|المستخدمون|بيانات المشروع|خطة الحصر وفرق المباني|خطط الجرد والمطابقة والنقل','preparation: projects (with the owner agreement as its tab), buildings, users, project data, survey plan, plans');
- ok(await items('work')==='لوحة التحكم|مهامي|المتابعة المباشرة|أعمال الجرد|الإنتاج اليومي والغرف|مراجعة الصور|ملصقات QR|جودة البيانات|سجل الاستثناءات|تعارضات المزامنة|اعتماد الجرد','survey and audit: dashboard, tasks, work, review, QR labels, approval');
+ ok(await items('work')==='المتابعة المباشرة|أعمال الجرد|الإنتاج اليومي والغرف|مراجعة الصور|ملصقات QR|جودة البيانات|سجل تعذّر الوصول|تعارضات المزامنة|اعتماد الجرد','survey and audit: work, review, QR labels, approval');
  ok(await items('deliver')==='التقارير|تحليل الأصول|البيانات والنسخ','delivery: reports, analysis, data');
  ok(await p.$$eval('.sidebar-menu a.nav-link[href^="#admin"]',a=>new Set(a.map(x=>x.getAttribute('href'))).size===a.length),'no page listed twice');
  // fold / unfold (the dashboard lives in «الحصر والتدقيق» since NV79, so leave it first)

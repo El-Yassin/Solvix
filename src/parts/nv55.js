@@ -71,7 +71,7 @@ async function ai55Img(blob){const b=await resizeImage(blob,1600,.85).catch(()=>
 function ai55Guide(){const G=typeof PLATFORM_GUIDE!=='undefined'?PLATFORM_GUIDE:null;const all=typeof docAllowed45==='function'&&docAllowed45('guide');
   if(G&&all)return G.features.map(f=>`## ${f.name}\n${f.what}\nأين: ${f.where}\n${(f.steps||[]).map((s,i)=>(i+1)+'. '+s).join('\n')}\nمن: ${f.who}`).join('\n\n');
   if(curEmp()&&typeof NAV52==='function')return 'صفحات تطبيق مشرف الميدان (القائمة الجانبية): '+NAV52().filter(x=>x.l&&!x.hide).map(x=>x.l).join('، ')+'.\nالجرد: اختيار المبنى ← الموقع (الدور والغرفة) ← بيانات الأصل وصوره ← حفظ ← طباعة الملصق ولصقه ← تصوير الملصق للتأكيد ← تعليم الغرفة مكتملة ← إنهاء المبنى.';
-  return 'صفحات الإدارة: لوحة التحكم، المباني، الأصول، المستخدمون، مراجعة الصور، الإنتاج اليومي والغرف، سجل الاستثناءات، الإعدادات.'}
+  return 'صفحات الإدارة: لوحة التحكم، المباني، الأصول، المستخدمون، مراجعة الصور، الإنتاج اليومي والغرف، سجل تعذّر الوصول، الإعدادات.'}
 function ai55Context(){const lines=[`التاريخ: ${new Date().toISOString().slice(0,10)}`,`الصفحة الحالية: ${location.hash||'#'}`];const e=curEmp();
   if(e&&typeof todo52==='function'){const A=sent52(),d=tod52(),T=todo52();lines.push(`المستخدم: مشرف ميدان «${e.name}» (${e.number})`,`أصولي المرسلة: ${A.length}، اليوم: ${A.filter(c=>day51(c.submitted_at)===d).length} من هدف ${opsCfg().target}`,
     `ما يحتاج إجراء: مُرجعة ${T.ret.length}، بلا صورة ${T.nophoto.length}، ملصقات طُبعت ولم تُؤكَّد ${T.printed.length}، غرف جاهزة للتعليم ${T.rready.length}، غرف غير مكتملة ${T.rpart.length}، بانتظار الرفع ${T.pend}`,
@@ -79,7 +79,7 @@ function ai55Context(){const lines=[`التاريخ: ${new Date().toISOString().
   else{const A=S.collections.filter(c=>c.submitted_at&&c.type_id),d=new Date().toISOString().slice(0,10);
     lines.push(`المستخدم: حساب إدارة (${(typeof ROLE_L!=='undefined'&&ROLE_L[Cloud.staffRole])||Cloud.staffRole||''})`,`المباني: ${S.schools.length}، المنتهية: ${S.schools.filter(s=>s.completed_at).length}، التي بدأ جردها: ${new Set(A.map(c=>c.school_id)).size}`,
       `الأصول المرسلة: ${A.length}، اليوم: ${A.filter(c=>(c.submitted_at||'').slice(0,10)===d).length}، مشرفو الميدان: ${S.employees.length}`,
-      `الملصقات المؤكدة: ${A.filter(c=>c.label_at&&c.label_check!=='fail').length}، الاستثناءات: ${A.filter(c=>typeof hasExc==='function'&&hasExc(c)).length}، مُرجعة للمشرفين: ${A.filter(c=>c.review_status==='returned').length}`)}
+      `الملصقات المؤكدة: ${A.filter(c=>c.label_at&&c.label_check!=='fail').length}، تعذّر الوصول: ${A.filter(c=>typeof hasExc==='function'&&hasExc(c)).length}، مُرجعة للمشرفين: ${A.filter(c=>c.review_status==='returned').length}`)}
   return lines.join('\n')}
 
 /* ---- the floating button and the chat window ---- */

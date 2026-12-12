@@ -102,8 +102,8 @@ function r68Def(kind,sc){const B=()=>sc.L.map(s=>r68Bld(s,sc));
       tables:[{t:'المشرفون',head:['مشرف الميدان','الرقم الوظيفي','المباني','المكتملة منها','أصول مرسلة','الوحدات','أيام العمل','متوسط الأصول / يوم','أول إرسال','آخر إرسال','بلا صورة','استثناءات','ملصقات مؤكدة %'],
         rows:E.map(([id,x])=>{const e=get('employees',id)||{};return [e.name||'—',e.number||'',x.b.size,x.bc.size,x.n,x.q,x.days.size,x.days.size?Math.round(x.n/x.days.size*10)/10:0,r68Date(x.first),r68Date(x.last),x.noPh,x.exc,r68Pct(x.ok,x.n)]})}]}}
   if(kind==='exc'){const L=sc.A.filter(hasExc).sort((a,b)=>(b.submitted_at||b.updated_at||'').localeCompare(a.submitted_at||a.updated_at||''));
-    return {title:'تقرير الاستثناءات',file:'solvix-exceptions',kpis:[['الاستثناءات',nf(L.length)],['تعذّر الوصول',nf(L.filter(c=>c.exc_kind==='access').length)],['تعذّر اللصق',nf(L.filter(c=>c.label_check==='fail').length)],['مبانٍ',nf(new Set(L.map(c=>c.school_id)).size)]],
-      tables:[{t:'الاستثناءات',head:['رقم الأصل','الأصل','نوع الاستثناء','السبب','المبنى','رقم المبنى','الموقع داخل المبنى','مشرف الميدان','التاريخ'],
+    return {title:'تقرير تعذّر الوصول',file:'solvix-exceptions',kpis:[['الحالات',nf(L.length)],['تعذّر الوصول',nf(L.filter(c=>c.exc_kind==='access').length)],['تعذّر اللصق',nf(L.filter(c=>c.label_check==='fail').length)],['مبانٍ',nf(new Set(L.map(c=>c.school_id)).size)]],
+      tables:[{t:'تعذّر الوصول',head:['رقم الأصل','الأصل','نوع الحالة','السبب','المبنى','رقم المبنى','الموقع داخل المبنى','مشرف الميدان','التاريخ'],
         rows:L.map(c=>{const s=get('schools',c.school_id)||{};return [assetLabel(c),r68T(c).ar||'',excText(c),[c.exc_kind?c.exc_reason:'',c.label_check==='fail'?c.label_note:''].filter(Boolean).join(' / '),s.name||'',s.moe||'',r68Room(c),empName(c.employee_id),r68Date(c.submitted_at||c.updated_at)]})}]}}
   if(kind==='cats'){const m=new Map();for(const c of sc.sub){const t=r68T(c),k=(get('categories',c.category_id||t.cat)||{}).ar||'غير محدد';const x=m.get(k)||{n:0,q:0,v:0,cr:0,w:0,b:new Set()};x.n++;x.q+=num(c.quantity);x.v+=r68V([c]);if(t.critical)x.cr++;if(isWeak(c.condition_id))x.w++;x.b.add(c.school_id);m.set(k,x)}
     const G=[...m.entries()].sort((a,b)=>b[1].q-a[1].q),qa=r68Q(sc.sub)||1;
@@ -142,7 +142,7 @@ const R68_CARDS=[
   ['labels','bi-upc-scan','حالة الملصقات','لكل مبنى: كم ملصقاً طُبع وكم تأكد لصقه، وما تعذّر لصقه أو لم يُطبع بعد.'],
   ['emps','bi-person-badge','أداء مشرفي الميدان','لكل مشرف: المباني، الأصول المرسلة، أيام العمل، المتوسط اليومي، والنواقص.'],
   ['cats','bi-diagram-3','الأصول حسب الفئة','الوحدات والقيمة والحرجة وما يحتاج صيانة لكل فئة رئيسية.'],
-  ['exc','bi-exclamation-octagon','الاستثناءات','الأصول التي تعذّر الوصول إليها أو تعذّر لصق ملصقها مع السبب.']];
+  ['exc','bi-exclamation-octagon','تعذّر الوصول','الأصول التي تعذّر الوصول إليها أو تعذّر لصق ملصقها مع السبب.']];
 function vReports68(){if(Cloud.on&&!can('view'))return go('#admin');const FL=r68Fields(),sc0=r68Scope();
   /* options are counted on every building, so a choice is never hidden by another filter */
   const opts=f=>{const m=new Map();for(const s of S.schools){const v=f.v(s);m.set(v,(m.get(v)||0)+1)}const vs=[...m.keys()].filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar'));

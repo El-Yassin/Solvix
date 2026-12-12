@@ -44,11 +44,11 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  await fill('NV51-A');ok(await p.$eval('#excBox',b=>!b.classList.contains('on')),'exception panel closed by default');
  await p.check('#exc_on');ok(await p.$eval('#a_condition_id',s=>!s.required),'exception on: condition no longer required');
  await p.click('#sb');await p.waitForFunction(()=>/السبب|سبب/.test(document.querySelector('#exc_e').textContent));ok(true,'exception without a reason is refused');
- await p.selectOption('#exc_r',{index:2});await p.click('#sb');await p.waitForFunction(()=>/صورة الاستثناء/.test(document.querySelector('#exc_e').textContent));ok(true,'exception without its photo is refused');
+ await p.selectOption('#exc_r',{index:2});await p.click('#sb');await p.waitForFunction(()=>/صورة تعذّر الوصول/.test(document.querySelector('#exc_e').textContent));ok(true,'exception without its photo is refused');
  await p.setInputFiles('#exc_cam',png('a'));await p.waitForSelector('#excShot.ok');await p.click('#sb');await p.waitForSelector('#screen-success');
  const a1=await p.evaluate(()=>{const c=S.collections.find(x=>x.serial==='NV51-A');return {k:c.exc_kind,r:c.exc_reason,ph:!!c.exc_photo,ai:!!c.asset_image,z:c.zone,cond:c.condition_id}});
  ok(a1.k==='access'&&a1.r==='مرتفع — يحتاج سلّماً أو رافعة'&&a1.ph&&!a1.ai&&!a1.cond,'saved: access exception with reason + photo, no asset photo / condition');ok(a1.z==='الجناح الشرقي','zone saved on the record');
- const L=await p.evaluate(()=>window.__lines.map(l=>l.join(' | ')));ok(L.length===1&&L[0].includes('استثناء')&&!/\d{2}\.\d{5}/.test(L[0]),'exception photo stamped without coordinates ('+L[0]+')');
+ const L=await p.evaluate(()=>window.__lines.map(l=>l.join(' | ')));ok(L.length===1&&L[0].includes('تعذّر')&&!/\d{2}\.\d{5}/.test(L[0]),'exception photo stamped without coordinates ('+L[0]+')');
  // room card on the success page
  ok(!!await p.$('#rmCard'),'success page: room completion card');const pct1=await p.$eval('#rmCard',e=>+e.dataset.pct);ok(pct1===0,'room progress 0% (the asset has no label yet) — '+pct1);
  // asset 2 in the same room, with a photo; zone copied
@@ -90,7 +90,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  await p.click('a[href="#admin/production?tab=rooms"]');await p.waitForSelector('[data-kpi=rooms]');ok(await p.getAttribute('[data-kpi=rooms]','data-val')==='1,1,50','rooms: 1 room, 1 complete, 50% average');
  await p.click('[data-rm51="0"]');await p.waitForSelector('[data-rm51="1"]');ok((await p.getAttribute('[data-kpi=rooms]','data-val')).startsWith('1,0'),'admin reopens the room');await p.click('[data-rm51="1"]');await p.waitForSelector('[data-rm51="0"]');
  await p.screenshot({path:B+'/shots/nv51-rooms.png'});
- await p.evaluate(()=>location.hash='#admin/quality');await p.waitForSelector('.sx36-grid');ok((await p.textContent('.sx36-grid')).includes('استثناءات'),'quality page: exceptions card');
+ await p.evaluate(()=>location.hash='#admin/quality');await p.waitForSelector('.sx36-grid');ok((await p.textContent('.sx36-grid')).includes('تعذّر الوصول'),'quality page: exceptions card');
  await p.evaluate(()=>location.hash='#admin/quality?issue=exceptions');await p.waitForFunction(()=>document.querySelectorAll('.sx36-table tbody tr').length===2);ok(true,'quality filter «الاستثناءات»: 2 assets');
  // label settings: format + barcode on the printed label
  await p.evaluate(()=>location.hash='#admin/label');await p.waitForSelector('#lbl_fmt');await p.fill('#lbl_fmt','QSM-{N:6}');await p.waitForFunction(()=>/QSM-\d{6}/.test(document.querySelector('#lbl_fmt_x').textContent));
@@ -98,12 +98,12 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  await p.click('#f button[type=submit]');await p.waitForFunction(()=>S.settings.label&&S.settings.label.fmt==='QSM-{N:6}'&&S.settings.label.bc===true);
  const lb=await p.evaluate(()=>{const c=S.collections.find(x=>x.serial==='NV51-B');return {t:assetLabel(c),h:labelHTML(c,labelSize())}});ok(/^QSM-\d{6}$/.test(lb.t)&&lb.h.includes('class="bc"')&&lb.h.includes(lb.t),'label: new Tag Number + barcode ('+lb.t+')');
  // full Excel: «الاستثناءات» sheet
- const sh=await p.evaluate(async()=>{const b=await buildFullXlsx(S.collections.filter(x=>/^NV51-/.test(x.serial)),'t');const wb=new ExcelJS.Workbook();await wb.xlsx.load(await b.arrayBuffer());const w=wb.getWorksheet('الاستثناءات');return {names:wb.worksheets.map(x=>x.name),rows:w?w.rowCount:0,img:w?w.getImages().length:0}});
- ok(sh.names.includes('الاستثناءات')&&sh.rows===3&&sh.img===2,'full Excel: sheet «الاستثناءات» with 2 rows and their photos ('+sh.names.join(', ')+')');
+ const sh=await p.evaluate(async()=>{const b=await buildFullXlsx(S.collections.filter(x=>/^NV51-/.test(x.serial)),'t');const wb=new ExcelJS.Workbook();await wb.xlsx.load(await b.arrayBuffer());const w=wb.getWorksheet('تعذر الوصول');return {names:wb.worksheets.map(x=>x.name),rows:w?w.rowCount:0,img:w?w.getImages().length:0}});
+ ok(sh.names.includes('تعذر الوصول')&&sh.rows===3&&sh.img===2,'full Excel: sheet «تعذر الوصول» with 2 rows and their photos ('+sh.names.join(', ')+')');
  // building report: rooms + exceptions
  const sid=await p.evaluate(()=>S.collections.find(x=>x.serial==='NV51-A').school_id);await p.evaluate(id=>location.hash='#admin/collections/building/'+encodeURIComponent(id),sid);await p.waitForSelector('#b48-pdf');
  const [r1]=await Promise.all([ctx.waitForEvent('page'),p.click('#b48-pdf')]);await r1.waitForSelector('.kpis',{timeout:30000});const rt=await r1.textContent('body');
- ok(rt.includes('اكتمال الغرف')&&rt.includes('سجل الاستثناءات (2)')&&rt.includes('الجناح الشرقي'),'building report: rooms and exceptions sections');ok((await r1.$$('section img[src^="data:image"]')).length>=2,'report: exception photos');
+ ok(rt.includes('اكتمال الغرف')&&rt.includes('سجل تعذّر الوصول (2)')&&rt.includes('الجناح الشرقي'),'building report: rooms and exceptions sections');ok((await r1.$$('section img[src^="data:image"]')).length>=2,'report: exception photos');
  await r1.screenshot({path:B+'/shots/nv51-report.png',fullPage:true,timeout:8000}).catch(()=>{});await r1.close();
  // cloud sync: the new columns are sent only once the database has them
  const cs=await p.evaluate(async()=>{const c=S.collections.find(x=>x.serial==='NV51-A');const sc=Cloud.scope;Cloud.scope=()=>'nv51.test';try{localStorage.removeItem('nv51_ok_nv51.test');const off=Object.keys(Cloud.canon('collections',c));

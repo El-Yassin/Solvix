@@ -13,11 +13,11 @@ const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVI
  // 1) sign-in page: the button is there; signed out on the front page it is not
  const u=await mk({width:1280,height:900});
  await u.goto(U+'#login');await u.waitForSelector('#pw');await u.waitForTimeout(900);
- ok(await u.isVisible('#sp92Btn'),'help button shown on the sign-in page');
- await u.evaluate(()=>location.hash='#home');await u.waitForTimeout(3000);ok(!(await u.isVisible('#sp92Btn')),'no help button on the public front page');
+ ok(await u.waitForSelector('[data-sp105]',{state:'visible',timeout:6000}).then(()=>true,()=>false),'support link shown on the sign-in page (NV105)');
+ await u.evaluate(()=>location.hash='#home');await u.waitForTimeout(3000);ok(!(await u.isVisible('[data-sp105]'))&&!(await u.isVisible('#sp92Btn')),'no support link on the public front page');
  await u.evaluate(()=>location.hash='#login');await u.waitForSelector('#pw');await u.waitForTimeout(900);
  // 2) ask: an answer with steps, then «لم تُحل» prefills the ticket form
- await u.click('#sp92Btn');await u.waitForSelector('#sp92.on #sp92Q');
+ await u.evaluate(()=>location.hash='#login');await u.waitForSelector('[data-sp105]',{state:'visible'});await u.click('[data-sp105]');await u.waitForSelector('#sp92.on #sp92Q');
  await u.fill('#sp92Q','نسيت كلمة المرور ولا أستطيع الدخول');await u.click('#sp92Send');await u.waitForSelector('#sp92 [data-sp92a]');
  const ans=await u.textContent('#sp92 [data-sp92a]');ok(/كلمة المرور/.test(ans),'quick answer about the password');
  await u.click('#sp92 [data-sp92tk]');await u.waitForSelector('#sp92Form');
@@ -58,7 +58,7 @@ const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVI
  ok(!mine.includes('ملاحظة داخلية'),'internal note not visible to the user');
  const a=await mk({width:1280,height:900});await a.goto(U+'#login');await a.waitForSelector('#pw');await a.fill('#em','admin@x.com');await a.fill('#pw','adminpass');await a.click('button[type=submit]');await a.waitForSelector('.app-sidebar').catch(()=>{});
  ok(!(await a.isVisible('a[href="#admin/support"]')),'no support page for a non-platform account');
- ok(await a.waitForSelector('#sp92Btn',{state:'visible',timeout:6000}).then(()=>true,()=>false),'help button for any signed-in account');
+ ok(await a.waitForSelector('.app-header [data-sp92-open]',{state:'visible',timeout:6000}).then(()=>true,()=>false),'support button in the top bar for any signed-in account');
  // 7) phone width: the window fits
  await u.setViewportSize({width:390,height:820});const bx=await u.evaluate(()=>{const r=document.getElementById('sp92').querySelector('.bx, .box, div').getBoundingClientRect();return [r.left,r.right]});
  ok(bx[0]>=-1&&bx[1]<=391,'help window fits a phone');
