@@ -1,0 +1,52 @@
+-- NV102 (migration 077): a building's own person for an approval block wins over the project rule, for that building only.
+\set ON_ERROR_STOP 1
+insert into auth.users(id,email) values ('00000000-0000-0000-0000-00000000c001','own102@x.com'),('00000000-0000-0000-0000-00000000c002','apv102@x.com'),
+ ('00000000-0000-0000-0000-00000000c003','bld102@x.com'),('00000000-0000-0000-0000-00000000c004','rd102@x.com') on conflict do nothing;
+insert into nv_staff(user_id,email,name,role) values ('00000000-0000-0000-0000-00000000c001','own102@x.com','مالك','owner'),('00000000-0000-0000-0000-00000000c002','apv102@x.com','معتمد المشروع','reader'),
+ ('00000000-0000-0000-0000-00000000c003','bld102@x.com','معتمد المبنى الخاص','reader'),('00000000-0000-0000-0000-00000000c004','rd102@x.com','قارئ','reader') on conflict do nothing;
+insert into nv_employees(id,number,name) values ('e102','10201','مقيم') on conflict do nothing;
+insert into nv_categories(id,ar) values ('c102','فئة') on conflict do nothing;
+insert into nv_types(id,cat,ar) values ('t102','c102','نوع') on conflict do nothing;
+insert into nv_projects(id,code,name,kind) values ('p102','P102','مشروع 102','baseline') on conflict do nothing;
+insert into nv_schools(id,ident,name,project_id) values ('b102a','B102A','مبنى أ','p102'),('b102b','B102B','مبنى ب','p102') on conflict do nothing;
+update nv_approval_paths set active=false where active;
+insert into nv_approval_paths(name,stages,active) values('العام','[{"id":"final","name":"نهائي","roles":["owner"],"users":[]}]',true);
+create or replace function pg_temp.ok(c boolean,m text) returns void language plpgsql as $$ begin if c is not true then raise exception 'FAIL %',m; end if; raise notice 'PASS %',m; end $$;
+create or replace function pg_temp.fails(q text,pat text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then if sqlerrm ~ pat then return true; end if; raise notice 'other error: %',sqlerrm; return false; end $$;
+create or replace function pg_temp.rev(a text) returns bigint language sql security definer as $$ select revision from nv_approval_runs where asset_id=a $$;
+create or replace function pg_temp.st(a text) returns text language sql security definer as $$ select status from nv_approval_runs where asset_id=a $$;
+insert into nv_collections(id,employee_id,school_id,category_id,type_id,submitted_at) values ('k102a','e102','b102a','c102','t102',now()),('k102b','e102','b102b','c102','t102',now());
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000c001',false);
+select public.nv_appr_route_set('p102','final','{"src":"users","users":["00000000-0000-0000-0000-00000000c002"]}',0,'معتمد المشروع');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_bld_appr_set('p102','b102a','final',array['00000000-0000-0000-0000-00000000c003']::uuid[],'')$q$,'reason required'),'a reason is required');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_bld_appr_set('p102','b102a','nope',array['00000000-0000-0000-0000-00000000c003']::uuid[],'سبب')$q$,'stage not found'),'an unknown block is refused');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_bld_appr_set('p102','b102a','final',array['00000000-0000-0000-0000-000000000999']::uuid[],'سبب')$q$,'unknown account'),'an unknown account is refused');
+select public.nv_bld_appr_set('p102','b102a','final',array['00000000-0000-0000-0000-00000000c003']::uuid[],'مبنى بمعتمد خاص');
+select pg_temp.ok(jsonb_array_length(public.nv_bld_appr_list('p102'))=1 and (public.nv_appr_route_get('p102')->'stages'->0->>'bld')::int=1,'the override is listed and counted on the block');
+select pg_temp.ok(jsonb_array_length(public.nv_appr_routes()->'bld')=1,'the device gets the overrides');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000c002',false);
+select pg_temp.ok(pg_temp.fails($q$select public.nv_approval_act('k102a',pg_temp.rev('k102a'),'approve','x')$q$,'another approver'),'the project approver no longer owns the building with its own person');
+select public.nv_approval_act('k102b',pg_temp.rev('k102b'),'approve','ok');
+select pg_temp.ok(pg_temp.st('k102b')='approved','the project approver still approves the other building');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000c003',false);
+select pg_temp.ok((public.nv_my_tasks(0)->>'approval')::int=1,'the building''s own person sees its asset in «مهامي»');
+select public.nv_approval_act('k102a',pg_temp.rev('k102a'),'approve','ok');
+select pg_temp.ok(pg_temp.st('k102a')='approved','the building''s own person approves it');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000c004',false);
+select pg_temp.ok(pg_temp.fails($q$select public.nv_bld_appr_set('p102','b102a','final',null,'سبب')$q$,'not allowed'),'a reader cannot change a building''s block');
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000c001',false);
+select public.nv_bld_appr_set('p102','b102a','final',null,'رجوع لقاعدة المشروع');
+select pg_temp.ok(jsonb_array_length(public.nv_bld_appr_list('p102'))=0,'clearing the override returns the building to the project rule');
+select pg_temp.ok((select count(*) from jsonb_array_elements(public.nv_appr_route_get('p102')->'log') l where l->>'action'='building')=2,'both building changes are in the log');
+reset role;
+insert into nv_projects(id,code,name,kind) values ('p102c','P102C','مشروع جديد','baseline') on conflict do nothing;
+insert into nv_schools(id,ident,name,project_id) values ('b102c','B102C','مبنى ج','p102c') on conflict do nothing;
+insert into nv_collections(id,employee_id,school_id,category_id,type_id,submitted_at) values ('k102c','e102','b102c','c102','t102',now());
+set role authenticated;
+select public.nv_project_path_set('p102c','[{"id":"x1","name":"قائد الفريق","roles":["owner"],"users":[]},{"id":"x2","name":"المشرف","roles":["owner"],"users":[]},{"id":"x3","name":"الجودة","roles":["owner"],"users":[]},{"id":"x4","name":"النهائي","roles":["owner"],"users":[]}]','بداية المشروع');
+reset role;
+select pg_temp.ok((select stage_index from nv_approval_runs where asset_id='k102c')=0,'a project leaving the general path: a waiting asset whose stage is not in the new blocks starts at the first block');
+set role authenticated;
+select pg_temp.ok(public.nv_schema_level()->>'latest'='077','the database status knows migration 077');
+reset role;

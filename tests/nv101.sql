@@ -57,5 +57,5 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000b001'
 select public.nv_project_path_reset('p101','رجوع للعام');
 select pg_temp.ok(public.nv_appr_route_get('p101')->>'own'='false' and pg_temp.st('k101a')='a' and pg_temp.st('k101z')='a','reset: back to the general path, waiting assets at the matching stage (or its first)');
 select pg_temp.ok(jsonb_array_length(public.nv_appr_route_get('p101')->'log')>=3,'every stage change is in the project log');
-select pg_temp.ok(public.nv_schema_level()->>'latest'='076','the database status knows migration 076');
+select pg_temp.ok(public.nv_schema_level()->>'latest'>='076','the database status knows migration 076');
 reset role;
