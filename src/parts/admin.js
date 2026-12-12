@@ -99,6 +99,7 @@ function adminShell(active,title,content){
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
       navItem('#admin/employees','bi-people','المستخدمون',active.startsWith('employees')||A('users')),
       navItem('#admin/asset-types','bi-journal-bookmark','بيانات المشروع',!!LK[active.split('.')[0]]||A('site-form')||A('asset-fields')||A('label')||A('room-templates')||A('approval-path')),
+      window.vSurvey99?navItem('#admin/survey','bi-people-fill','خطة الحصر وفرق المباني',A('survey')):'',
       navItem('#admin/inventory44','bi-calendar-check','خطط الجرد والمطابقة والنقل',A('inventory44'))],N73.prep)}
     ${navGrp('work','2','الحصر والتدقيق',active,[
       navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard')),
