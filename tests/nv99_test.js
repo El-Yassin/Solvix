@@ -15,7 +15,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await a.reload();await a.waitForSelector('.app-sidebar',{timeout:60000});await a.evaluate(()=>Cloud.pull());await a.waitForFunction(()=>S.categories.length>3&&S.schools.length>=8&&S.employees.length>=3,null,{timeout:30000});
  M.db.nv_staff.push({user_id:'u-tl',email:'tl@x.com',name:'قائد أول',role:'leader',active:true},{user_id:'u-ap',email:'ap@x.com',name:'معتمد أول',role:'manager',active:true});
  await a.evaluate(()=>location.hash='#admin/survey');await a.waitForSelector('#v99T');
- ok(await a.locator('a[href="#admin/survey"]').count()===1,'the sidebar has «خطة الحصر وفرق المباني» in the preparation group');
+ ok(await a.locator('.app-sidebar a[href="#admin/survey"]').count()===1,'the sidebar has «خطة الحصر وفرق المباني» in the preparation group');
  const kv=async()=>(await a.getAttribute('[data-kpi=v99]','data-val')).split(',').map(Number);
  let k=await kv();ok(k[0]===8&&k[1]===0&&k[2]===k[0],'every building of the project starts outside the plan ('+k[0]+')');
  ok(await a.locator('.v99-scope .v99-chip').count()>=3,'the asset scope is shown');
