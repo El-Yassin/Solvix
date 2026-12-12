@@ -275,14 +275,14 @@ function vSchoolForm(id){const isNew=!id;const s=isNew?{status:'active'}:get('sc
   for(const k of ['moe','site','district','city'])if(F[k].on)fields.push({k,l:F[k].l});
   fields.push({k:'status',l:'الحالة',req:1,type:'select',opts:[['active','نشطة'],['inactive','غير نشطة']]});
   if(P74.all().length)fields.push({k:'project_id',l:'المشروع',type:'select',blank:'— بدون مشروع —',opts:P74.all().map(p=>[p.id,p.code+' — '+p.name+(p.status==='closed'?' (مغلق)':'')])});
-  if(F.geo.on)fields.push({k:'geo',l:F.geo.l+' (خط العرض، خط الطول) — انسخها من خرائط Google، مثل: 26.3301, 43.9712'});
+  if(F.geo.on)fields.push({k:'geo',l:F.geo.l+' — الصق رابط الموقع من خرائط Google أو الرقمين، مثل: 26.3301, 43.9712'});
   for(const x of C.extra)fields.push({k:'x_'+x.k,l:x.l,req:x.req?1:0,type:x.t==='select'?'select':x.t==='number'||x.t==='date'?x.t:undefined,blank:x.t==='select'?'—':undefined,
     opts:x.t==='select'?[...new Set(siteOpts(x).concat(siteVal(s,x)?[siteVal(s,x)]:[]))].map(o=>[o,o]):undefined});
   if(F.description.on)fields.push({k:'description',l:F.description.l,type:'textarea'});
   const rec=Object.assign({},s,{geo:s.lat!=null&&s.lat!==''?`${s.lat}, ${s.lng}`:'',project_id:s.project_id||(isNew&&P74.cur()&&P74.cur()!=='none'?P74.cur():'')});for(const x of C.extra)rec['x_'+x.k]=siteVal(s,x);
   crudForm(isNew?'schools.create':'schools.edit',isNew?'إضافة مبنى':'تعديل مبنى',fields,rec,v=>{
     if(S.schools.some(x=>x.ident===v.ident&&x!==s))return ['ident','هذا المعرّف مستخدم لمبنى آخر.'];if('project_id' in v)v.project_id=v.project_id||null;
-    if('geo' in v){const g=parseGeo(v.geo);delete v.geo;if(g===false)return ['geo','اكتب خط العرض ثم خط الطول مفصولين بفاصلة، مثل 26.3301, 43.9712'];v.lat=g?g[0]:null;v.lng=g?g[1]:null}
+    if('geo' in v){const g=parseGeo(v.geo);delete v.geo;if(g===false)return ['geo','لم أتعرّف على الإحداثيات: الصق رابط خرائط Google أو الرقمين، مثل 26.3301, 43.9712'];v.lat=g?g[0]:null;v.lng=g?g[1]:null}
     const nx=Object.assign({},s.extra||{});for(const x of C.extra){const val=v['x_'+x.k];delete v['x_'+x.k];if(x.t==='number'&&val!==''&&isNaN(+val))return ['x_'+x.k,'اكتب رقماً.'];if(val==='')delete nx[x.k];else nx[x.k]=x.t==='number'?String(+val):val}v.extra=nx;
     Object.assign(s,v);if(isNew){Object.assign(s,{id:nextId('schools','s'),completed_at:null,completed_by:null,created_at:now()});S.schools.push(s)}reindex();save('schools');setAFlash(isNew?'تمت إضافة المبنى.':'تم تحديث المبنى.');go('#admin/schools')},'#admin/schools')}
 /* the buildings table follows the form: hidden built-in columns go, names change, the own fields become columns */
