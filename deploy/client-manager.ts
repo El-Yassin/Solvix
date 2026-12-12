@@ -89,6 +89,21 @@ function subscriptionHtml(c) {
 function welcomeHtml(c,pw=null) {
  return `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9"><h2>مرحباً بك في Solvix</h2><p>أهلاً ${esc(c.contact_name)}، تم تجهيز حساب ${esc(c.name)}.</p><p><a href="${esc(clientLink(c))}">الدخول إلى منصة Solvix</a></p>${pw?`<p>البريد: <b dir="ltr">${esc(c.email)}</b><br>كلمة المرور الأولية: <b dir="ltr">${esc(pw)}</b></p><p>يرجى تغيير كلمة المرور بعد تسجيل الدخول من قائمة حسابك.</p>`:'<p>أُرسلت بيانات الدخول في رسالة مستقلة إلى صاحب الحساب فقط.</p>'}${subscriptionHtml(c)}</div>`;
 }
+// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+async function sendMail(env,fetchImpl,m){
+ const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');
+ const cc=(m.cc||[]).filter(x=>x&&!(m.to||[]).includes(x)),att=m.attachments||[];
+ if(env.BREVO_API_KEY){
+  const x=from.match(/^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/),sender=x?{name:x[1].replace(/^"|"$/g,'').trim()||'Solvix',email:x[2]}:{name:'Solvix',email:from};
+  const r=await fetchImpl(env.BREVO_URL||'https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},
+   body:JSON.stringify({sender,to:m.to.map(email=>({email})),...(cc.length?{cc:cc.map(email=>({email}))}:{}),subject:m.subject,htmlContent:m.html,...(att.length?{attachment:att.map(a=>({name:a.filename,content:a.content}))}:{})})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error('Brevo: '+(d.message||d.code||r.status));return d.messageId||'brevo';
+ }
+ if(!env.RESEND_API_KEY)throw Error('mail not configured: BREVO_API_KEY or RESEND_API_KEY');
+ const r=await fetchImpl(env.RESEND_URL||'https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},
+  body:JSON.stringify({from,to:m.to,...(cc.length?{cc}:{}),subject:m.subject,html:m.html,...(att.length?{attachments:att}:{})})});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'mail delivery failed');return d.id;
+}
 
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-cron-secret','Access-Control-Allow-Methods':'POST,OPTIONS'};
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{...cors,'Content-Type':'application/json'}});
@@ -128,20 +143,18 @@ Deno.serve(async req=>{
    actor=user.user.id;actorEmail=user.user.email;
   }
   const audit=async(op,id,details={})=>checked(await central.from('nv_audit').insert({actor,table_name:'nv_clients',operation:op,row_id:id,new_data:details}));
-  const mail=async(to,cc,subject,html)=>{
-   const key=Deno.env.get('RESEND_API_KEY'),from=Deno.env.get('MAIL_FROM');if(!key||!from)throw Error('RESEND_API_KEY / MAIL_FROM are not configured');
-   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({from,to,...(cc.length?{cc}:{}),subject,html})});
-   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.message||'mail delivery failed');return data.id;
-  };
+  const mail=async(to,cc,subject,html)=>sendMail(Object.fromEntries(['MAIL_FROM','BREVO_API_KEY','BREVO_URL','RESEND_API_KEY','RESEND_URL'].map(k=>[k,Deno.env.get(k)])),fetch,{to,cc,subject,html});
   const remote=async c=>adminClient(c.project_url,await decryptCredential(c.credential_cipher,encryption,c.id));
   const welcome=async(c,pw)=>{
+   // NV103: the platform owner sees the new password once (never for the cron / contract path, never stored or logged)
+   const shown=pw&&!cron?{password:pw,login_email:c.email,login_url:clientLink(c)}:{};
    try{
     await mail([c.email],[],`Solvix — بيانات دخول ${c.name}`,welcomeHtml(c,pw));
     checked(await central.from('nv_clients').update({mail_status:'credentials_sent'}).eq('id',c.id));
     if(c.cc.length)await mail([c.email],c.cc,`Solvix — ملخص اشتراك ${c.name}`,welcomeHtml(c));
     checked(await central.from('nv_clients').update({mail_status:'sent',last_error:null}).eq('id',c.id));
-    await audit('WELCOME_SENT',c.id,{to:c.email,cc:c.cc});return {sent:true};
-   }catch(e){checked(await central.from('nv_clients').update({mail_status:'error',last_error:clean(e)}).eq('id',c.id));return {sent:false,error:clean(e)}}
+    await audit('WELCOME_SENT',c.id,{to:c.email,cc:c.cc});return {sent:true,...shown};
+   }catch(e){checked(await central.from('nv_clients').update({mail_status:'error',last_error:clean(e)}).eq('id',c.id));return {sent:false,error:clean(e),...shown}}
   };
   const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,max_projects:c.max_projects??null,modules:c.modules??null,max_client:c.max_client??null,signoff:!!c.signoff,stage:c.stage||'work',closed_note:c.closed_note||'',updated_at:new Date().toISOString(),updated_by:'provider'});
   // an older client database (before NV75) has no modules / max_projects: write the rest and say so

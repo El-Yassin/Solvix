@@ -3,7 +3,7 @@
 // Secrets: CLIENTS_ENCRYPTION_KEY (32 random bytes, base64), RESEND_API_KEY, MAIL_FROM,
 // CRON_SECRET, and standard SUPABASE_URL/ANON_KEY/SERVICE_ROLE_KEY.
 import {createClient} from 'jsr:@supabase/supabase-js@2';
-import {clientInput,clientLink,encryptCredential,decryptCredential,password,welcomeHtml,esc,isMail,isServiceKey} from './shared.js';
+import {clientInput,clientLink,encryptCredential,decryptCredential,password,welcomeHtml,esc,isMail,isServiceKey,sendMail} from './shared.js';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-cron-secret','Access-Control-Allow-Methods':'POST,OPTIONS'};
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{...cors,'Content-Type':'application/json'}});
 const checked=({data,error})=>{if(error)throw Error(error.message);return data};
@@ -42,20 +42,18 @@ Deno.serve(async req=>{
    actor=user.user.id;actorEmail=user.user.email;
   }
   const audit=async(op,id,details={})=>checked(await central.from('nv_audit').insert({actor,table_name:'nv_clients',operation:op,row_id:id,new_data:details}));
-  const mail=async(to,cc,subject,html)=>{
-   const key=Deno.env.get('RESEND_API_KEY'),from=Deno.env.get('MAIL_FROM');if(!key||!from)throw Error('RESEND_API_KEY / MAIL_FROM are not configured');
-   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({from,to,...(cc.length?{cc}:{}),subject,html})});
-   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.message||'mail delivery failed');return data.id;
-  };
+  const mail=async(to,cc,subject,html)=>sendMail(Object.fromEntries(['MAIL_FROM','BREVO_API_KEY','BREVO_URL','RESEND_API_KEY','RESEND_URL'].map(k=>[k,Deno.env.get(k)])),fetch,{to,cc,subject,html});
   const remote=async c=>adminClient(c.project_url,await decryptCredential(c.credential_cipher,encryption,c.id));
   const welcome=async(c,pw)=>{
+   // NV103: the platform owner sees the new password once (never for the cron / contract path, never stored or logged)
+   const shown=pw&&!cron?{password:pw,login_email:c.email,login_url:clientLink(c)}:{};
    try{
     await mail([c.email],[],`Solvix — بيانات دخول ${c.name}`,welcomeHtml(c,pw));
     checked(await central.from('nv_clients').update({mail_status:'credentials_sent'}).eq('id',c.id));
     if(c.cc.length)await mail([c.email],c.cc,`Solvix — ملخص اشتراك ${c.name}`,welcomeHtml(c));
     checked(await central.from('nv_clients').update({mail_status:'sent',last_error:null}).eq('id',c.id));
-    await audit('WELCOME_SENT',c.id,{to:c.email,cc:c.cc});return {sent:true};
-   }catch(e){checked(await central.from('nv_clients').update({mail_status:'error',last_error:clean(e)}).eq('id',c.id));return {sent:false,error:clean(e)}}
+    await audit('WELCOME_SENT',c.id,{to:c.email,cc:c.cc});return {sent:true,...shown};
+   }catch(e){checked(await central.from('nv_clients').update({mail_status:'error',last_error:clean(e)}).eq('id',c.id));return {sent:false,error:clean(e),...shown}}
   };
   const subscription=c=>({customer:c.name,contact_name:c.contact_name,contact_email:c.email,mail_cc:c.cc,portal_url:clientLink(c),provider_email:Deno.env.get('SUPPORT_EMAIL')||actorEmail||null,plan:c.plan,starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days,max_schools:c.max_schools,max_field:c.max_field,max_staff:c.max_staff,max_assets:c.max_assets,max_projects:c.max_projects??null,modules:c.modules??null,max_client:c.max_client??null,signoff:!!c.signoff,stage:c.stage||'work',closed_note:c.closed_note||'',updated_at:new Date().toISOString(),updated_by:'provider'});
   // an older client database (before NV75) has no modules / max_projects: write the rest and say so

@@ -81,3 +81,18 @@ export function subscriptionHtml(c) {
 export function welcomeHtml(c,pw=null) {
  return `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9"><h2>مرحباً بك في Solvix</h2><p>أهلاً ${esc(c.contact_name)}، تم تجهيز حساب ${esc(c.name)}.</p><p><a href="${esc(clientLink(c))}">الدخول إلى منصة Solvix</a></p>${pw?`<p>البريد: <b dir="ltr">${esc(c.email)}</b><br>كلمة المرور الأولية: <b dir="ltr">${esc(pw)}</b></p><p>يرجى تغيير كلمة المرور بعد تسجيل الدخول من قائمة حسابك.</p>`:'<p>أُرسلت بيانات الدخول في رسالة مستقلة إلى صاحب الحساب فقط.</p>'}${subscriptionHtml(c)}</div>`;
 }
+// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+export async function sendMail(env,fetchImpl,m){
+ const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');
+ const cc=(m.cc||[]).filter(x=>x&&!(m.to||[]).includes(x)),att=m.attachments||[];
+ if(env.BREVO_API_KEY){
+  const x=from.match(/^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/),sender=x?{name:x[1].replace(/^"|"$/g,'').trim()||'Solvix',email:x[2]}:{name:'Solvix',email:from};
+  const r=await fetchImpl(env.BREVO_URL||'https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'Content-Type':'application/json',accept:'application/json'},
+   body:JSON.stringify({sender,to:m.to.map(email=>({email})),...(cc.length?{cc:cc.map(email=>({email}))}:{}),subject:m.subject,htmlContent:m.html,...(att.length?{attachment:att.map(a=>({name:a.filename,content:a.content}))}:{})})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error('Brevo: '+(d.message||d.code||r.status));return d.messageId||'brevo';
+ }
+ if(!env.RESEND_API_KEY)throw Error('mail not configured: BREVO_API_KEY or RESEND_API_KEY');
+ const r=await fetchImpl(env.RESEND_URL||'https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},
+  body:JSON.stringify({from,to:m.to,...(cc.length?{cc}:{}),subject:m.subject,html:m.html,...(att.length?{attachments:att}:{})})});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'mail delivery failed');return d.id;
+}
