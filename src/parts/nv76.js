@@ -168,7 +168,7 @@ function ct76NewForm(box,c,tpls){const d=x=>x?new Date(new Date(x).getTime()+108
       toast(`أُنشئ العقد ${r.no}.`);await ct76Contracts(c);const out=document.querySelector('#ct76Dlg #ct_out');
       if(out){out.innerHTML=`<div class="alert alert-success"><b>${esc(r.no)}</b> جاهز. أرسل الرابط إلى المفوّض:</div>${ct76Share({...r,signer_email:v('smail')||c.email,signer_mobile:''},c)}`;ct76BindShare(out)}}
     catch(x){err.textContent=ct76AErr(x.message);err.classList.remove('d-none');b.disabled=false}}}
-async function ct76Templates(){const {el}=ct76Modal('ct76Tpl','📄 قوالب العقود',`<div id="ct76TL">${skel(100)}</div>`);
+async function ct76Templates(box){/* NV96: box = render inside the contracts page instead of a window */let el;if(box&&box.isConnected){box.innerHTML=`<div id="ct76TL">${skel(100)}</div>`;el=box}else{el=ct76Modal('ct76Tpl','📄 قوالب العقود',`<div id="ct76TL">${skel(100)}</div>`).el;box=null}
   let tpls;try{tpls=await ct76Rpc('nv_contract_tpl_list')}catch(e){el.querySelector('#ct76TL').innerHTML=`<div class="alert alert-danger">${esc(e.message)}</div>`;return}
   const act=tpls.filter(t=>t.active);
   el.querySelector('#ct76TL').innerHTML=`<p class="small text-muted">كل حفظ ينشئ إصداراً جديداً ويوقف السابق؛ العقود المنشأة تحتفظ بنصها كما أُرسل. المتغيرات: <code dir="ltr">{{no}} {{customer}} {{contact}} {{plan}} {{starts_at}} {{ends_at}} {{fee}} {{vat}} {{total}} {{payment}}</code> — سطر يبدأ بـ <code>#</code> عنوان و<code>##</code> عنوان قسم.</p>
@@ -182,7 +182,7 @@ async function ct76Templates(){const {el}=ct76Modal('ct76Tpl','📄 قوالب �
    <div class="col-12 d-flex gap-2"><button class="btn btn-primary btn-sm" id="tp_save">حفظ كإصدار جديد</button><div class="alert alert-danger py-1 px-2 small d-none mb-0" id="tp_err"></div></div></form>`;
   const pick=el.querySelector('#ct76Pick'),f=k=>el.querySelector('#tp_'+k);
   const fill=()=>{const t=act.find(x=>x.id===pick.value)||{};f('code').value=t.code||'';f('code').readOnly=!!t.id;f('kind').value=t.kind||'licence';f('title').value=t.title||'';f('ar').value=t.body_ar||'';f('en').value=t.body_en||''};pick.onchange=fill;if(act[0]){pick.value=act[0].id}fill();
-  el.querySelector('#ct76TF').onsubmit=async e=>{e.preventDefault();const b=f('save');b.disabled=true;try{const r=await ct76Rpc('nv_contract_tpl_save',{p:{code:f('code').value,kind:f('kind').value,title:f('title').value,body_ar:f('ar').value,body_en:f('en').value}});toast(`حُفظ القالب ${r.code} — الإصدار ${r.version}.`);ct76Templates()}
+  el.querySelector('#ct76TF').onsubmit=async e=>{e.preventDefault();const b=f('save');b.disabled=true;try{const r=await ct76Rpc('nv_contract_tpl_save',{p:{code:f('code').value,kind:f('kind').value,title:f('title').value,body_ar:f('ar').value,body_en:f('en').value}});toast(`حُفظ القالب ${r.code} — الإصدار ${r.version}.`);ct76Templates(box)}
     catch(x){const er=f('err');er.textContent=ct76AErr(x.message);er.classList.remove('d-none');b.disabled=false}}}
 /* clients page: «انتظار قبول العقد» on create, a contracts button and the contract state on each card */
 {const _ca=clientAction;clientAction=async function(action,values={}){if(action==='create'&&$('#cl_defer')&&$('#cl_defer').checked)values={...values,defer:true};const r=await _ca.call(this,action,values);
@@ -191,8 +191,7 @@ async function ct76Templates(){const {el}=ct76Modal('ct76Tpl','📄 قوالب �
   let list=[];try{list=Cloud.chk(await (await Cloud.sb()).rpc('nv_clients_list'))||[]}catch(e){return}
   const save=$('#clientSave');if(save&&!$('#cl_defer'))save.parentElement.insertAdjacentHTML('beforebegin',`<div class="col-12"><label class="small"><input type="checkbox" id="cl_defer"> انتظار قبول العقد قبل التجهيز — يُحفظ العميل ولا يُنشأ حسابه ولا يُرسل الترحيب حتى يقبل العقد إلكترونياً، فيُفعَّل تلقائياً بشروط العقد.</label></div>`);
   const head=$('#clientReminders');if(head&&!$('#ct76TplBtn'))head.insertAdjacentHTML('beforebegin',`<button type="button" class="btn btn-outline-secondary btn-sm ms-auto me-2" id="ct76TplBtn">📄 قوالب العقود</button>`);
-  const tb=$('#ct76TplBtn');if(tb)tb.onclick=()=>ct76Templates();
-  if(/ct=tpl/.test(location.hash)&&!document.getElementById('ct76Tpl'))ct76Templates();
+  const tb=$('#ct76TplBtn');if(tb)tb.onclick=()=>window.vContracts96?go('#admin/contracts?t=tpl'):ct76Templates();
   for(const c of list){const eb=document.querySelector(`[data-client-edit="${c.id}"]`);if(!eb||eb.parentElement.querySelector('[data-ct76]'))continue;
     eb.insertAdjacentHTML('beforebegin',`<button type="button" class="btn btn-sm btn-outline-dark" data-ct76="${esc(c.id)}">📝 العقود</button>`);
     const k=c.contract,line=k?`العقد ${esc(k.no)}: <span class="ct76a-chip ${esc(k.status)}">${esc(CT76_ST[k.status]||k.status)}</span>${k.accepted_at?` — قُبل ${esc(fmtYmd(k.accepted_at))}`:''}${k.activate_error?` <span class="text-danger">تعذّر التفعيل: ${esc(k.activate_error)}</span>`:''}`

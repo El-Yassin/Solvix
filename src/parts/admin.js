@@ -90,8 +90,8 @@ function adminShell(active,title,content){
    <div class="sidebar-wrapper" style="overflow-y:auto"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" role="menu" data-accordion="false">
     ${platOn()?navGrp('plat','٠','البيع وإنشاء المشاريع',active,[
       Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'',
-      navItem('#admin/clients','bi-buildings','العملاء وإنشاء مشاريعهم',A('clients')&&!/ct=tpl/.test(location.hash)),
-      window.ct76Templates?navItem('#admin/clients?ct=tpl','bi-file-earmark-text','العقود وقوالبها',A('clients')&&/ct=tpl/.test(location.hash)):'',
+      navItem('#admin/clients','bi-buildings','العملاء وإنشاء مشاريعهم',A('clients')),
+      window.vContracts96?navItem('#admin/contracts','bi-file-earmark-text','العقود وقوالبها',A('contracts')):'',
       Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'']):''}
     ${navGrp('prep','1','التحضير للمشروع',active,[
       window.vTpl94&&can('view')?navItem('#admin/template','bi-file-earmark-check','اتفاق المشروع مع المالك',A('template')):'',
