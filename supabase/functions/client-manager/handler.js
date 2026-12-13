@@ -3,7 +3,7 @@
 // Secrets: CLIENTS_ENCRYPTION_KEY (32 random bytes, base64), RESEND_API_KEY, MAIL_FROM,
 // CRON_SECRET, and standard SUPABASE_URL/ANON_KEY/SERVICE_ROLE_KEY.
 import {createClient} from 'jsr:@supabase/supabase-js@2';
-import {clientInput,clientLink,encryptCredential,decryptCredential,password,welcomeHtml,esc,isMail,isServiceKey,sendMail} from './shared.js';
+import {clientInput,clientLink,encryptCredential,decryptCredential,password,welcomeHtml,esc,isMail,isServiceKey,sendMail,pwCode,sha256hex,pwMailHtml} from './shared.js';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-cron-secret','Access-Control-Allow-Methods':'POST,OPTIONS'};
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{...cors,'Content-Type':'application/json'}});
 const checked=({data,error})=>{if(error)throw Error(error.message);return data};
@@ -20,6 +20,53 @@ Deno.serve(async req=>{
   const url=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),encryption=Deno.env.get('CLIENTS_ENCRYPTION_KEY');
   if(!encryption)throw Error('CLIENTS_ENCRYPTION_KEY is not configured');
   central=adminClient(url,service);
+  // NV108: public sign-in help (no account needed): which case a failed sign-in is, and a password reset by a 6-digit code.
+  // The account is looked up in the project the page is connected to (this provider project, or a provisioned client project
+  // through its stored service key); the new password is set here, so no reset link / Redirect URL is involved.
+  if(['login_check','pw_send','pw_reset'].includes(body.action)){
+   const email=String(body.email||'').trim().toLowerCase(),purl=String(body.project_url||'').trim().replace(/\/+$/,''),now=Date.now(),act=body.action;
+   if(!isMail(email)||!/^https:\/\/[a-z0-9.-]+$/i.test(purl))return json({ok:false,error:'invalid request'},400);
+   const rate=async(k,max)=>{const rows=checked(await central.from('nv_pw_log').select('k,at').eq('k',k))||[];
+    if(rows.filter(r=>now-new Date(r.at).getTime()<3600e3).length>=max)throw Error('too many attempts');checked(await central.from('nv_pw_log').insert({k,at:new Date(now).toISOString()}))};
+   try{
+    let tdb,tname;
+    if(purl===url.replace(/\/+$/,'')){tdb=central;tname='Solvix'}
+    else{const c=(checked(await central.from('nv_clients').select('*').eq('project_url',purl))||[])[0];
+     if(!c||!c.provisioned_at)return json({ok:false,state:'project',error:'unknown project'});
+     tdb=adminClient(c.project_url,await decryptCredential(c.credential_cipher,encryption,c.id));tname=c.name}
+    const findUser=async()=>{for(let page=1;page<=50;page++){const d=checked(await tdb.auth.admin.listUsers({page,perPage:1000}));
+     const u=(d.users||[]).find(x=>String(x.email||'').toLowerCase()===email);if(u)return u;if((d.users||[]).length<1000)return null}return null};
+    const stateOf=async()=>{const u=await findUser();if(!u)return {state:'none'};
+     if(u.banned_until&&new Date(u.banned_until).getTime()>now)return {state:'stopped',u};
+     try{const st=checked(await tdb.from('nv_staff').select('user_id,active').eq('user_id',u.id))||[],em=checked(await tdb.from('nv_employees').select('id').eq('user_id',u.id))||[];
+      if(!st.length&&!em.length)return {state:'nologin',u};if(!em.length&&!st.some(x=>x.active!==false))return {state:'stopped',u}}catch(e){}
+     return {state:'ok',u}};
+    if(act==='login_check'){
+     await rate('c:'+purl+'|'+email,20);const st=await stateOf();
+     const others=st.state==='none'?(checked(await central.from('nv_clients').select('name,code,project_url,email,provisioned_at').eq('email',email))||[]).filter(x=>x.provisioned_at&&x.project_url!==purl).map(x=>({name:x.name,code:x.code||''})):[];
+     return json({ok:true,state:st.state,project:tname,others});
+    }
+    if(act==='pw_send'){
+     await rate('s:'+purl+'|'+email,5);await rate('s:*',300);const st=await stateOf();
+     if(st.state!=='ok')return json({ok:false,state:st.state,project:tname});
+     const code=pwCode(),salt=crypto.randomUUID(),minutes=15;
+     checked(await central.from('nv_pw_codes').insert({id:crypto.randomUUID(),created_at:new Date(now).toISOString(),project_url:purl,email,user_id:st.u.id,salt,hash:await sha256hex(code+':'+salt),expires_at:new Date(now+minutes*60e3).toISOString(),tries:0}));
+     await sendMail(Object.fromEntries(['MAIL_FROM','BREVO_API_KEY','BREVO_URL','RESEND_API_KEY','RESEND_URL'].map(k=>[k,Deno.env.get(k)])),fetch,{to:[email],cc:[],subject:`Solvix — رمز استعادة كلمة المرور (${tname})`,html:pwMailHtml(tname,code,minutes)});
+     return json({ok:true,sent:true,project:tname,minutes});
+    }
+    // pw_reset
+    const pw=String(body.password||'');if(pw.length<8||pw.length>72)return json({ok:false,error:'weak password'});
+    await rate('r:'+purl+'|'+email,20);
+    const rows=(checked(await central.from('nv_pw_codes').select('*').eq('project_url',purl).eq('email',email))||[]).filter(r=>!r.used_at).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+    const r=rows[0];if(!r||new Date(r.expires_at).getTime()<now)return json({ok:false,error:'expired'});
+    if(r.tries>=5)return json({ok:false,error:'locked'});
+    if(await sha256hex(String(body.code||'').trim()+':'+r.salt)!==r.hash){checked(await central.from('nv_pw_codes').update({tries:r.tries+1}).eq('id',r.id));return json({ok:false,error:'wrong code',left:4-r.tries})}
+    checked(await central.from('nv_pw_codes').update({used_at:new Date(now).toISOString()}).eq('id',r.id));
+    checked(await tdb.auth.admin.updateUserById(r.user_id,{password:pw,email_confirm:true}));
+    try{await central.from('nv_audit').insert({actor:null,table_name:'auth.users',operation:'PW_RESET_CODE',row_id:String(r.user_id),new_data:{project:purl}})}catch(e){}
+    return json({ok:true,project:tname});
+   }catch(e){const m=clean(e);return json({ok:false,error:/too many/.test(m)?'too many attempts':m})}
+  }
   const cron=!!Deno.env.get('CRON_SECRET')&&req.headers.get('x-cron-secret')===Deno.env.get('CRON_SECRET');
   let actor=null,actorEmail=null,delegate=null;
   if(cron){if(!['reminders','usage','contract_activate'].includes(body.action))return json({error:'not allowed'},403)}
