@@ -153,5 +153,23 @@ try{
   const r=await call('projects_sync',{client_id:first});assert.equal(r.ok,true);assert.ok(r.added>=1);
   assert.ok(db.nv_client_projects.some(x=>x.remote_id==='local-7'&&x.code==='LOCAL-7'&&x.status==='paused'));assert.equal(db.nv_client_projects.find(x=>x.id==='reg-1').status,'closed')});
  await test('NV98: a viewer of the platform team cannot push or sync',async()=>{assert.equal((await call('project_push',{client_id:first,project_id:'reg-1'},'admin2')).status,403)});
+ await test('NV108: login_check names the case without signing in (ok / none + the project that has the e-mail)',async()=>{
+  const A='https://tenant-a.supabase.co',B='https://tenant-b.supabase.co';
+  let r=await call('login_check',{email:'OWNER-a@test.invalid',project_url:A},'nobody');assert.equal(r.ok,true);assert.equal(r.state,'ok');assert.equal(r.project,'عميل a');
+  r=await call('login_check',{email:'ghost@test.invalid',project_url:A},'nobody');assert.equal(r.state,'none');
+  r=await call('login_check',{email:'owner-a@test.invalid',project_url:B},'nobody');assert.equal(r.state,'none');assert.equal(r.others[0].name,'عميل a');
+  r=await call('login_check',{email:'owner-a@test.invalid',project_url:'https://unknown.supabase.co'},'nobody');assert.equal(r.state,'project')});
+ await test('NV108: a 6-digit code by mail resets the password in the client project; wrong / reused codes are refused',async()=>{
+  const A='https://tenant-a.supabase.co',n0=mail.length;
+  let r=await call('pw_send',{email:'owner-a@test.invalid',project_url:A},'nobody');assert.equal(r.ok,true);assert.equal(r.minutes,15);
+  const m=mail[mail.length-1];assert.equal(mail.length,n0+1);assert.deepEqual(m.to,['owner-a@test.invalid']);const code=m.html.match(/>(\d{6})</)[1];
+  assert.ok(!JSON.stringify(db.nv_pw_codes).includes(code),'the code is stored hashed');
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code:code==='000000'?'111111':'000000',password:'NewPass-108'},'nobody');assert.equal(r.error,'wrong code');
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code,password:'short'},'nobody');assert.equal(r.error,'weak password');
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code,password:'NewPass-108'},'nobody');assert.equal(r.ok,true);
+  const u=[...backend(A).users.values()].find(x=>x.email==='owner-a@test.invalid');assert.equal(u.password,'NewPass-108');assert.equal(u.email_confirm,true);
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code,password:'Again-108x'},'nobody');assert.equal(r.error,'expired');
+  r=await call('pw_send',{email:'ghost@test.invalid',project_url:A},'nobody');assert.equal(r.ok,false);assert.equal(r.state,'none')});
+ await test('NV108: at most 5 codes an hour for one e-mail',async()=>{const A='https://tenant-a.supabase.co';let last;for(let i=0;i<6;i++)last=await call('pw_send',{email:'owner-a@test.invalid',project_url:A},'nobody');assert.equal(last.error,'too many attempts')});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}

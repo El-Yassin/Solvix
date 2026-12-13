@@ -16,8 +16,8 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  // Fixture-only data: production initialization now loads dictionaries without buildings or users.
  await a.evaluate(async()=>{const demo=seedLists({});S.schools=demo.schools;S.employees=demo.employees;reindex();save('schools');save('employees');await Cloud.sync()});
  ok(M.db.nv_schools.length===2170&&M.db.nv_types.length===279&&M.db.nv_types.every(t=>t.code&&t.l2&&t.l3)&&M.db.nv_employees.length===142,`lists in cloud ${M.db.nv_schools.length}/${M.db.nv_types.length}/${M.db.nv_employees.length}`);
- await a.goto(U+'#admin/employees?search=22912');await a.waitForSelector('[data-setpw]');await a.click('[data-setpw]');await a.waitForTimeout(800);
- const pw=(dlg.match(/كلمة المرور: (\S+)/)||[])[1];ok(!!pw&&M.db.nv_employees.find(e=>e.number==='22912').user_id,'technician login created '+pw);
+ await a.goto(U+'#admin/employees?search=22912');await a.waitForSelector('[data-setpw]');await a.click('[data-setpw]');await a.waitForSelector('#cr105',{timeout:15000});const crt=await a.textContent('#cr105');await a.click('#cr105X');
+ const pw=(crt.match(/كلمة المرور المؤقتة: (\S+)/)||[])[1];ok(!!pw&&M.db.nv_employees.find(e=>e.number==='22912').user_id,'technician login created '+pw);
  // second technician gets a login straight in the mock
  M.handle(JSON.stringify({user:{id:'u-admin'},op:'rpc',fn:'nv_emp_set_login',args:{p_emp:M.db.nv_employees.find(e=>e.number==='21426').id,p_password:'87654321'}}));
  // ---- technician phone

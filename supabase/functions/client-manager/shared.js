@@ -96,3 +96,12 @@ export async function sendMail(env,fetchImpl,m){
   body:JSON.stringify({from,to:m.to,...(cc.length?{cc}:{}),subject:m.subject,html:m.html,...(att.length?{attachments:att}:{})})});
  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'mail delivery failed');return d.id;
 }
+
+// NV108: password reset codes (6 digits from the crypto RNG; stored as SHA-256 of code + salt)
+export const pwCode=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(a[0]%1000000).padStart(6,'0')};
+export const sha256hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+export const pwMailHtml=(project,code,minutes)=>`<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:520px;margin:auto;color:#0f172a">
+<h2 style="color:#1e3a8a">رمز استعادة كلمة المرور</h2><p>طُلب تعيين كلمة مرور جديدة لحسابك في <b>${esc(project)}</b> على منصة Solvix.</p>
+<p style="font-size:32px;font-weight:bold;letter-spacing:8px;background:#eef2ff;border-radius:12px;padding:14px;text-align:center;direction:ltr">${esc(code)}</p>
+<p>اكتب هذا الرمز في صفحة «استعادة كلمة المرور» مع كلمة المرور الجديدة. الرمز صالح ${minutes} دقيقة ولمرة واحدة.</p>
+<p style="color:#64748b;font-size:13px">إن لم تطلب ذلك فتجاهل هذه الرسالة؛ كلمة مرورك الحالية لم تتغير.</p></div>`;

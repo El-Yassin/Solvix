@@ -522,7 +522,7 @@ async function loadStaff(){const box=$('#staffBox');if(!box)return;let list=[],e
   $$('[data-role]',box).forEach(x=>x.onchange=()=>{const u=list.find(y=>y.user_id===x.dataset.role);rpc('nv_staff_set',{p_user:u.user_id,p_role:x.value,p_active:u.active},`تم تغيير دور ${u.name} إلى ${ROLE_L[x.value]}.`)});
   $$('[data-act]',box).forEach(x=>x.onchange=()=>{const u=list.find(y=>y.user_id===x.dataset.act);rpc('nv_staff_set',{p_user:u.user_id,p_role:R(u.role),p_active:x.checked},x.checked?'تم تفعيل المستخدم.':'تم إيقاف المستخدم.')});
   $$('[data-user-delete]',box).forEach(b=>b.onclick=async()=>{try{if(await deleteLogin(b.dataset.userDelete))vEmployees()}catch(e){alert(e.message)}});
-  $$('[data-pw]',box).forEach(b=>b.onclick=()=>{const u=list.find(y=>y.user_id===b.dataset.pw);const pw=prompt(`كلمة مرور جديدة لـ ${u.email} (8 أحرف على الأقل):`,genPw());if(!pw)return;rpc('nv_staff_set_password',{p_user:u.user_id,p_password:pw},`تم تغيير كلمة المرور. أعطها لـ ${u.email}: ${pw}`)});
+  $$('[data-pw]',box).forEach(b=>b.onclick=()=>{const u=list.find(y=>y.user_id===b.dataset.pw);const pw=prompt(`كلمة مرور جديدة لـ ${u.email} (8 أحرف على الأقل):`,genPw());if(!pw)return;if(!window.cr105)return rpc('nv_staff_set_password',{p_user:u.user_id,p_password:pw},`تم تغيير كلمة المرور. أعطها لـ ${u.email}: ${pw}`);(async()=>{try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_staff_set_password',{p_user:u.user_id,p_password:pw}));setAFlash('تم تغيير كلمة المرور.');await vEmployees();cr105({name:u.name||u.email,role:(typeof ROLE_L!=='undefined'&&ROLE_L[u.role])||u.role,email:u.email,pw})}catch(er){setAFlash(er.message,'danger');vEmployees()}})()});
 }
 </script>
 <script id="nv-nv12">
@@ -863,7 +863,7 @@ function vEmployees(){const cnt=new Map();for(const c of S.collections)cnt.set(c
   document.getElementById('nvt-employees').addEventListener('click',async e=>{const b=e.target.closest('[data-delemp]');if(b&&await deleteEmployees([b.dataset.delemp]))vEmployees()})}
 async function setEmpPw(id){const e=get('employees',id);if(!e)return;if(Cloud.pendingCount())await Cloud.sync();
   const pw=prompt(`كلمة المرور لـ ${e.name} (${e.number}) — 8 أحرف على الأقل. اترك المقترحة أو اكتب غيرها:`,genPw());if(!pw)return;
-  try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_emp_set_login',{p_emp:e.id,p_password:pw}));alert(`تم.\n\nالبريد: ${e.email||'(بدون بريد — يدخل بالرقم الوظيفي '+e.number+')'}\nكلمة المرور: ${pw}\n\nيفتح مشرف الميدان رابط Solvix ويدخل بهما.`);await loadEmpLogins(true);vEmployees()}catch(er){alert(er.message)}}
+  try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_emp_set_login',{p_emp:e.id,p_password:pw}));if(window.cr105){await loadEmpLogins(true);await vEmployees();return cr105({name:e.name,role:'مشرف ميدان',email:e.email||('الرقم الوظيفي '+e.number),pw})}alert(`تم.\n\nالبريد: ${e.email||'(بدون بريد — يدخل بالرقم الوظيفي '+e.number+')'}\nكلمة المرور: ${pw}\n\nيفتح مشرف الميدان رابط Solvix ويدخل بهما.`);await loadEmpLogins(true);vEmployees()}catch(er){alert(er.message)}}
 async function createLogins(list){if(!list.length)return alert('لكل المحددين حسابات دخول بالفعل.');
   if(!confirm(`إنشاء حسابات دخول لـ ${list.length} مشرف ميدان؟ سيُنزَّل ملف Excel بكلمات المرور — احفظه بأمان وأعطِ كل مشرف سطره فقط.`))return;
   await Cloud.sync();const c=await Cloud.sb();const rows=[['الرقم الوظيفي','الاسم','البريد (للدخول)','كلمة المرور','الرابط']];let ok=0;toast('جارٍ إنشاء الحسابات…',4000);
