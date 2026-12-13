@@ -61,3 +61,29 @@ self.addEventListener('message', (e) => {
     if (e.source) e.source.postMessage({ type: 'nv56-prefetched', n });
   })());
 });
+
+// NV106: Web Push — show the notification, tell open windows (they refresh the bell), open the right page when tapped
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: 'Solvix', body: e.data ? e.data.text() : '' }; }
+  const url = String(d.url || '#');
+  e.waitUntil((async () => {
+    await self.registration.showNotification(d.title || 'Solvix', {
+      body: d.body || '', tag: d.tag || ('nv-' + (d.id || Date.now())), renotify: true, dir: 'rtl', lang: 'ar',
+      icon: SCOPE + 'icons/icon-192.png', badge: SCOPE + 'icons/icon-192.png', data: { url, id: d.id || null },
+      requireInteraction: d.kind === 'appr' || d.kind === 'msg' || d.kind === 'appr_ret' || d.kind === 'review_ret'
+    });
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'nv106-push', id: d.id || null });
+  })());
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const { url, id } = e.notification.data || {};
+  const hash = String(url || '#').startsWith('#') ? String(url || '#') : '#';
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const w = list.find((c) => c.url.startsWith(SCOPE)) || list[0];
+    if (w) { try { await w.focus(); } catch (err) { /* ignore */ } w.postMessage({ type: 'nv106-open', url: hash, id }); return; }
+    await self.clients.openWindow(SCOPE + hash);
+  })());
+});
