@@ -37,6 +37,8 @@ const staffRole=()=>Cloud.on?(Cloud.staffRole||(Cloud.role==='admin'?'owner':Clo
 const canUsers=()=>can('users');
 const isOwnerRole=()=>['owner','sysadmin'].includes(staffRole());
 const isSys=()=>!!(Cloud.on&&Cloud.sys);
+/* NV109 — only the platform owner (system Admin) changes the application logo; offline (one device) stays free */
+const logoLock109=()=>!!(Cloud.on&&!Cloud.sys);
 /* NV77: companies, subscriptions, contracts and client requests — only the platform owner and the Admins he delegates (server: nv_platform; a database before 059 has no flag: any Admin, as before) */
 const platOn=()=>(isSys()&&Cloud.platform!==false)||!!(window.Cloud&&Cloud.on&&Cloud.plat84);
 
@@ -366,12 +368,12 @@ function vSettings(){if(!can('settings'))return go('#admin/asset-types');
    <div class="row g-2 align-items-end"><div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="ai_on" ${aiCfg().on?'checked':''}><label class="form-check-label small" for="ai_on">تفعيل المساعد لكل المستخدمين</label></div></div>
     <div class="col-6"><label class="form-label small mb-0" for="ai_daily">الحد اليومي لكل مستخدم (طلب / يوم)</label><input type="number" id="ai_daily" class="form-control form-control-sm" min="1" max="1000" value="${esc(aiCfg().daily)}"></div></div>
    ${Cloud.on?'<button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="aiUsageBtn"><i class="bi bi-bar-chart me-1"></i>الاستخدام في آخر 30 يوماً</button><div id="aiUsage" class="mt-2"></div>':''}</div>
-  <div class="mb-3"><label for="application_logo" class="form-label">شعار التطبيق</label><input type="file" id="application_logo" class="form-control" accept="image/png,image/jpeg,image/jpg,image/gif,image/svg+xml,image/webp">
+  <div class="mb-3" id="logo109"><label for="application_logo" class="form-label">شعار التطبيق</label>${logoLock109()?'<div class="alert alert-secondary py-2 small mb-0" data-logo109="lock"><i class="bi bi-lock me-1"></i>شعار Solvix يغيّره مالك المنصة فقط.</div>':'<input type="file" id="application_logo" class="form-control" accept="image/png,image/jpeg,image/jpg,image/gif,image/svg+xml,image/webp">'}
    <div class="mt-2"><p class="text-muted small mb-1">الشعار الحالي:</p><img src="${esc(logoURL())}" alt="شعار التطبيق" class="img-thumbnail" style="max-height: 80px; max-width: 200px;" id="logo-preview"></div></div>
   </div><div class="card-footer"><button type="submit" class="btn btn-primary">حفظ</button></div></form></div></div></div>`);
   if($('#aiUsageBtn'))$('#aiUsageBtn').onclick=()=>ai55Usage($('#aiUsage'));
-  let logo=null;$('#application_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{logo=await blobToData(await resizeImage(f,600,.9));$('#logo-preview').src=logo}catch(er){alert(er.message)}};
-  $('#f').onsubmit=async e=>{e.preventDefault();const n=$('#application_name').value.trim();if(!n)return;S.settings.app_name=n;S.settings.admin_email=$('#admin_email').value.trim();if(logo)S.settings.logo=logo;S.settings.geo={m:Math.min(5000,Math.max(50,Math.round(+$('#geo_m').value||300))),block:$('#geo_block').checked,stamp:!$('#geo_nostamp').checked};S.settings.ops=Object.assign({},S.settings.ops||{},{target:Math.min(2000,Math.max(1,Math.round(+$('#ops_target').value||40))),zone:{on:$('#ops_zone').checked,l:$('#ops_zone_l').value.trim().slice(0,40)||'المنطقة / القسم'}});
+  let logo=null;if($('#application_logo'))$('#application_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{logo=await blobToData(await resizeImage(f,600,.9));$('#logo-preview').src=logo}catch(er){alert(er.message)}};
+  $('#f').onsubmit=async e=>{e.preventDefault();const n=$('#application_name').value.trim();if(!n)return;S.settings.app_name=n;S.settings.admin_email=$('#admin_email').value.trim();if(logo&&!logoLock109())S.settings.logo=logo;S.settings.geo={m:Math.min(5000,Math.max(50,Math.round(+$('#geo_m').value||300))),block:$('#geo_block').checked,stamp:!$('#geo_nostamp').checked};S.settings.ops=Object.assign({},S.settings.ops||{},{target:Math.min(2000,Math.max(1,Math.round(+$('#ops_target').value||40))),zone:{on:$('#ops_zone').checked,l:$('#ops_zone_l').value.trim().slice(0,40)||'المنطقة / القسم'}});
     if($('#ai_on')&&($('#ai_on').checked||S.settings.ai))S.settings.ai={on:$('#ai_on').checked,daily:Math.min(1000,Math.max(1,Math.round(+$('#ai_daily').value||50)))};
     await saveNow('settings');if(Cloud.on){await Cloud.sync();if(Cloud.err){setAFlash('لم يُحفظ في قاعدة البيانات: '+Cloud.err.message,'danger');return vSettings()}}setAFlash('تم حفظ الإعدادات.');vSettings()};
 }
