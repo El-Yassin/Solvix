@@ -45,10 +45,10 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  ok(Object.keys(w1).join('|')==='الملخص|حسب نوع المبنى|المباني','status Excel: three sheets');
  const sum=w1['الملخص'];ok(sum.some(r=>r[0]==='النطاق'&&String(r[1]).includes('بريدة'))&&sum.some(r=>r[0]==='المباني'&&r[1]==='2')&&sum.some(r=>r[0]==='مكتملة'&&r[1]==='1'),'summary sheet: scope + 2 buildings, 1 completed');
  const bl=w1['المباني'],hi=bl[0];const row0=bl.find(r=>r[2]===D.names[0]);
- ok(!!row0&&row0[hi.indexOf('حالة الجرد')]==='مكتملة'&&row0[hi.indexOf('أصول مرسلة')]===2&&row0[hi.indexOf('الوحدات')]===3&&row0[hi.indexOf('القيمة (ريال)')]===200&&row0[hi.indexOf('ملصقات مؤكدة')]===1&&row0[hi.indexOf('نوع المبنى')]==='إداري','buildings sheet: state, assets, units, value, labels, own field');
+ ok(!!row0&&row0[hi.indexOf('حالة الحصر')]==='مكتملة'&&row0[hi.indexOf('أصول مرسلة')]===2&&row0[hi.indexOf('الوحدات')]===3&&row0[hi.indexOf('القيمة (ريال)')]===200&&row0[hi.indexOf('ملصقات مؤكدة')]===1&&row0[hi.indexOf('نوع المبنى')]==='إداري','buildings sheet: state, assets, units, value, labels, own field');
  // ---- status print
  const [pw]=await Promise.all([ctx.waitForEvent('page'),p.click('[data-r68p="status"]')]);await pw.waitForSelector('.kpis',{timeout:30000});const pt=await pw.textContent('body');
- ok(pt.includes('تقرير حالة الجرد للمباني')&&pt.includes('النطاق: المحافظة: بريدة')&&pt.includes(D.names[1])&&await pw.$$eval('.bar',x=>x.length)===2,'print: title, scope, buildings, area bars');await pw.close();
+ ok(pt.includes('تقرير حالة الحصر للمباني')&&pt.includes('النطاق: المحافظة: بريدة')&&pt.includes(D.names[1])&&await pw.$$eval('.bar',x=>x.length)===2,'print: title, scope, buildings, area bars');await pw.close();
  // ---- other reports
  const sheet=async k=>{const [d]=await Promise.all([p.waitForEvent('download'),p.click(`[data-r68x="${k}"]`)]);return xl(d)};
  const m=await sheet('maint');ok(m['الأصول'].length===2&&m['الأصول'][1][3]==='حرج'&&m['حسب المبنى'][1][0]===D.names[0],'maintenance: 1 weak critical asset, by building');
