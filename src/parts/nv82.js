@@ -19,7 +19,7 @@ tr.c82-arch td{opacity:.6}
    with a reason) and the client's history. The clients list gets «📁 ملف العميل» on every card. */
 const C82_KIND={contract:'عقد موقّع',po:'أمر شراء / تعميد',invoice:'فاتورة / إيصال',letter:'مراسلة',handover:'محضر تسليم',legal:'مستند قانوني / سجل تجاري',tech:'مستند فني',other:'أخرى'};
 const C82_ST={active:'نشط',contract:'بانتظار العقد',pending:'قيد التجهيز',error:'خطأ',suspended:'موقوف',closed:'مغلق'};
-const C82={tab:'sum',arch:false,seq:0};
+const C82={tab:'acc',arch:false,seq:0};
 const c82Rpc=async(fn,a)=>Cloud.chk(await (await Cloud.sb()).rpc(fn,a||{}));
 const c82Size=n=>n>1048576?(n/1048576).toFixed(1)+' م.ب':Math.max(1,Math.round(n/1024))+' ك.ب';
 const c82Day=d=>d?new Date(d).toLocaleDateString('ar-SA-u-ca-gregory',{year:'numeric',month:'short',day:'numeric'}):'—';
@@ -36,12 +36,12 @@ function draw82(){const c=C82.c,L=c.logos||{},N=L.names||{},u=c.usage||{};
    <div class="d-flex flex-wrap gap-2"><button class="btn btn-sm btn-outline-primary" data-c82a="edit"><i class="bi bi-pencil me-1"></i>تعديل الاشتراك والشعارات</button>
     ${window.ct76Contracts?'<button class="btn btn-sm btn-outline-dark" data-c82a="ct">📝 العقود</button>':''}${window.ob78?'<button class="btn btn-sm btn-outline-success" data-c82a="ob">🚀 التهيئة</button>':''}${window.vBilling78?'<a class="btn btn-sm btn-outline-secondary" href="#admin/billing">🧾 الفواتير</a>':''}</div></div>
    ${logos?`<div class="c82-logos mt-3">${logos}</div>`:''}</div></div>
-  <div class="c82-tabs" role="tablist">${[['sum','📋 البيانات'],...(window.pp98ClientTab?[['proj','🗂️ المشاريع']]:[]),['docs','📎 المرفقات والأرشيف'],['ct','📝 العقود'],['bill','🧾 الفواتير والمدفوعات'],['log','🕘 السجل']].map(([k,l])=>`<button type="button" role="tab" data-c82t="${k}" class="${C82.tab===k?'on':''}" aria-selected="${C82.tab===k}">${l}</button>`).join('')}</div>
+  <div class="c82-tabs" role="tablist">${[...(window.acc110?[['acc','👤 المالك والتحكم']]:[]),['sum','📋 بيانات الاشتراك'],...(window.pp98ClientTab?[['proj','🗂️ المشاريع']]:[]),['docs','📎 المرفقات والأرشيف'],['ct','📝 العقود'],['bill','🧾 الفواتير والمدفوعات'],['log','🕘 السجل']].map(([k,l])=>`<button type="button" role="tab" data-c82t="${k}" class="${C82.tab===k?'on':''}" aria-selected="${C82.tab===k}">${l}</button>`).join('')}</div>
   <div id="c82b"></div>`;
   $$('[data-c82t]').forEach(b=>b.onclick=()=>{C82.tab=b.dataset.c82t;draw82()});
   const cb=$('[data-c82code]');if(cb)cb.onclick=async()=>{if(await c98Code(c))draw82()};
   $$('[data-c82a]').forEach(b=>b.onclick=()=>{const a=b.dataset.c82a;if(a==='ct')ct76Contracts(c);else if(a==='ob')ob78(c);else{sessionStorage.setItem('c82_edit',c.id);go('#admin/clients')}});
-  ({sum:tabSum82,proj:()=>pp98ClientTab(C82.c,$('#c82b')),docs:tabDocs82,ct:tabCt82,bill:tabBill82,log:tabLog82})[C82.tab]()}
+  (C82.tab==='acc'&&!window.acc110&&(C82.tab='sum'),{acc:()=>acc110(C82.c,$('#c82b')),sum:tabSum82,proj:()=>pp98ClientTab(C82.c,$('#c82b')),docs:tabDocs82,ct:tabCt82,bill:tabBill82,log:tabLog82})[C82.tab]()}
 function tabSum82(){const c=C82.c,u=c.usage||{},m=c.modules,lim=v=>v==null||v===''?'بلا حد':nf(v);
   const rows=[['كود المالك',c.code||'—'],['الباقة',c.plan],['بداية الاشتراك',c82Day(c.starts_at)],['انتهاء الاشتراك',c82Day(c.ends_at)],['أيام السماح',c.grace_days],['البريد الإضافي (CC)',(c.cc||[]).join('، ')||'—'],
    ['رابط المنصة',c.portal_url],['مشروع Supabase',c.project_url],['الرقم الضريبي',c.vat_no||'—'],['السجل التجاري',c.cr_no||'—'],['العنوان',[c.address,c.city].filter(Boolean).join('، ')||'—'],

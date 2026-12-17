@@ -171,5 +171,20 @@ try{
   r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code,password:'Again-108x'},'nobody');assert.equal(r.error,'expired');
   r=await call('pw_send',{email:'ghost@test.invalid',project_url:A},'nobody');assert.equal(r.ok,false);assert.equal(r.state,'none')});
  await test('NV108: at most 5 codes an hour for one e-mail',async()=>{const A='https://tenant-a.supabase.co';let last;for(let i=0;i<6;i++)last=await call('pw_send',{email:'owner-a@test.invalid',project_url:A},'nobody');assert.equal(last.error,'too many attempts')});
+ await test('NV110: team lists the client project accounts with role and owner mark',async()=>{const c=db.nv_clients.find(x=>x.id===first),B=backend(c.project_url);
+  const m={id:crypto.randomUUID(),email:'mgr110@test.invalid',user_metadata:{full_name:'مدير 110'}};B.users.set(m.id,m);B.tables.nv_staff.push({user_id:m.id,email:m.email,name:'مدير 110',role:'manager',active:true});
+  const r=await call('team',{client_id:first});assert.equal(r.ok,true);const o=r.users.find(u=>u.owner),g=r.users.find(u=>u.id===m.id);
+  assert.equal(o.role,'owner');assert.equal(g.role,'manager');assert.equal(g.active,true);assert.ok(r.link);assert.ok(r.sub);assert.ok(!JSON.stringify(r).includes('password'))});
+ await test('NV110: user_pw sets a new password on that account only and returns it once',async()=>{const c=db.nv_clients.find(x=>x.id===first),B=backend(c.project_url),u=[...B.users.values()].find(x=>x.email==='mgr110@test.invalid');
+  const r=await call('user_pw',{client_id:first,user_id:u.id});assert.equal(r.ok,true);assert.ok(r.password.length>=8);assert.equal(B.users.get(u.id).password,r.password);assert.equal(r.login_email,'mgr110@test.invalid');
+  assert.ok(!JSON.stringify(db.nv_audit.slice(-1)).includes(r.password));
+  assert.equal((await call('user_pw',{client_id:first,user_id:u.id,password:'short'})).ok,false);
+  assert.equal((await call('user_pw',{client_id:second,user_id:u.id})).ok,false,'another client cannot reach this account')});
+ await test('NV110: user_set stops / enables and changes the title, never the main owner',async()=>{const c=db.nv_clients.find(x=>x.id===first),B=backend(c.project_url),u=[...B.users.values()].find(x=>x.email==='mgr110@test.invalid');
+  assert.equal((await call('user_set',{client_id:first,user_id:u.id,active:false})).ok,true);assert.equal(B.tables.nv_staff.find(x=>x.user_id===u.id).active,false);assert.equal(B.users.get(u.id).ban_duration,'876000h');
+  assert.equal((await call('user_set',{client_id:first,user_id:u.id,active:true,role:'coordinator'})).ok,true);assert.equal(B.tables.nv_staff.find(x=>x.user_id===u.id).role,'coordinator');
+  assert.equal((await call('user_set',{client_id:first,user_id:u.id,role:'sysadmin'})).ok,false);
+  assert.equal((await call('user_set',{client_id:first,user_id:c.remote_user_id,active:false})).ok,false);
+  assert.equal((await call('user_pw',{client_id:first,user_id:u.id},'team-view')).status,403)});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}
