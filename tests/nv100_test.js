@@ -7,6 +7,8 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1360,height:900}});
  await ctx.route(/^https:\/\/(cdnjs|cdn\.jsdelivr|fonts|[abc]\.tile)/,async r=>{if(/supabase-js/.test(r.request().url()))return r.abort();try{const res=await fetch(r.request().url());await r.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:{'content-type':res.headers.get('content-type')||'text/plain','access-control-allow-origin':'*'}})}catch(e){await r.abort()}});
  await ctx.exposeFunction('__mockCall',j=>M.handle(j));await ctx.addInitScript({path:B+'/mock-client.js'});
+ // NV111 folds the old stage cards into «متقدم» and hides the block chain behind the stepper: show them for these older checks
+ await ctx.addInitScript(()=>{new MutationObserver(()=>document.querySelectorAll('details.s111-adv:not([open])').forEach(d=>d.open=true)).observe(document,{subtree:true,childList:true});document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.sx36-card .b102-chain{display:flex!important}';document.head.append(s)})});
  const a=await ctx.newPage();a.on('pageerror',e=>errs.push('PAGEERR '+e.message));a.on('dialog',d=>d.accept());
  await a.goto(U+'#admin');await a.waitForSelector('#em');await a.fill('#em','sys@x.com');await a.fill('#pw','syspass');await a.click('button[type=submit]');await a.waitForSelector('#initCloud');await a.click('#initCloud');await a.waitForSelector('.alert-success',{timeout:60000});
  for(let i=1;i<=3;i++)M.db.nv_schools.push({id:'s10'+i,ident:'S100-'+i,moe:'10'+i,name:'مبنى 100-'+i,city:'بريدة',status:'active'});
