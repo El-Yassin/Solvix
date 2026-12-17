@@ -33,7 +33,7 @@
    (writeXlsx: a «الملخص» sheet + one sheet per table) or to a printable A4 page (r68Print → «طباعة / حفظ PDF»), so the two never differ.
    The building report reuses NV48 buildingReport48 (summary / full with every photo and the label QR), exportFull (Excel with photos + QR),
    exportPhotosZip and printLabels. Asset reports follow the supervisor filter at asset level too. Read-only: nothing is written. */
-PAGE_META.reports=['bi-file-earmark-bar-graph','اختر التقرير ونطاقه (المنطقة، المكتب، حالة الجرد، المشرف…) ثم نزّله Excel أو اطبعه PDF'];
+PAGE_META.reports=['bi-file-earmark-bar-graph','اختر التقرير ونطاقه (المنطقة، المكتب، حالة الحصر، المشرف…) ثم نزّله Excel أو اطبعه PDF'];
 const R68_DEF={city:'',district:'',site:'',st:'',act:'',emp:'',q:'',x:{},grp:'city',bid:''};
 const R68=Object.assign({},R68_DEF,lsGet('nv68_f',{}));if(!R68.x||typeof R68.x!=='object')R68.x={};
 const r68Save=()=>lsSet('nv68_f',R68);
@@ -68,7 +68,7 @@ const r68Pct=(a,b)=>b?Math.round(a/b*1000)/10:0;
 const r68Date=iso=>iso?fmtYmd(iso):'';
 /* the filter text written at the top of every report */
 function r68ScopeText(sc){const t=[];const pc=P74.cur();if(pc)t.push('المشروع: '+(pc==='none'?'بدون مشروع':P74.name(pc)));for(const f of sc.FL){const w=f.k.startsWith('x:')?R68.x[f.x.k]:R68[f.k];if(w)t.push(f.l+': '+(w===R68_NONE?'(بدون)':w))}
-  if(R68.st)t.push('حالة الجرد: '+SCH_ST[R68.st]);if(R68.act)t.push('حالة المبنى: '+(R68.act==='active'?'نشطة':'غير نشطة'));if(R68.emp)t.push('المُقيِّم: '+empName(R68.emp));if(R68.q)t.push('بحث: '+R68.q);
+  if(R68.st)t.push('حالة الحصر: '+SCH_ST[R68.st]);if(R68.act)t.push('حالة المبنى: '+(R68.act==='active'?'نشطة':'غير نشطة'));if(R68.emp)t.push('المُقيِّم: '+empName(R68.emp));if(R68.q)t.push('بحث: '+R68.q);
   return t.length?t.join(' · '):'كل المباني المسجلة'}
 
 /* ---------------- report definitions ---------------- */
@@ -80,9 +80,9 @@ function r68Def(kind,sc){const B=()=>sc.L.map(s=>r68Bld(s,sc));
       const G=[...m.values()].sort((a,b)=>b.n-a.n||String(a.k).localeCompare(String(b.k),'ar'));
       tables.push({t:'حسب '+g.l,bar:true,head:[g.l,'المباني','مكتملة','قيد التنفيذ','لم تبدأ','نسبة الاكتمال %','أصول مرسلة','الوحدات','القيمة (ريال)'],rows:G.map(x=>[x.k,x.n,x.c,x.i,x.z,r68Pct(x.c,x.n),x.a,x.q,Math.round(x.v)])})}
     const xh=sc.FL.map(f=>f.l);
-    tables.push({t:'المباني',head:['معرّف المبنى','رقم المبنى','اسم المبنى',...xh,'حالة الجرد','حالة المبنى','المُقيِّمون','أصول مرسلة','الوحدات','القيمة (ريال)','الغرف المكتملة','الغرف','ملصقات مؤكدة','بلا صورة','استثناءات','آخر نشاط','تاريخ الاكتمال'],
+    tables.push({t:'المباني',head:['معرّف المبنى','رقم المبنى','اسم المبنى',...xh,'حالة الحصر','حالة المبنى','المُقيِّمون','أصول مرسلة','الوحدات','القيمة (ريال)','الغرف المكتملة','الغرف','ملصقات مؤكدة','بلا صورة','استثناءات','آخر نشاط','تاريخ الاكتمال'],
       st:true,ids:rows.map(r=>r.s.id),rows:rows.map(r=>[r.s.ident||'',r.s.moe||'',r.s.name||'',...sc.FL.map(f=>f.v(r.s)),SCH_ST[r.st],(r.s.status||'active')==='active'?'نشطة':'غير نشطة',r.emps.join('، '),r.sub.length,r.q,Math.round(r.v),r.roomsDone,r.rooms,r.lblOk,r.noPh,r.exc,r68Date(r.last),r68Date(r.s.completed_at)])});
-    return {title:'تقرير حالة الجرد للمباني',kpis,tables,file:'solvix-buildings-status'}}
+    return {title:'تقرير حالة الحصر للمباني',kpis,tables,file:'solvix-buildings-status'}}
   if(kind==='maint'){const L=sc.sub.filter(c=>isWeak(c.condition_id)).sort((a,b)=>(r68T(b).critical?1:0)-(r68T(a).critical?1:0)||r68V([b])-r68V([a]));
     const bs=new Map();for(const c of L){const x=bs.get(c.school_id)||{n:0,q:0,cr:0,v:0};x.n++;x.q+=num(c.quantity);x.v+=r68V([c]);if(r68T(c).critical)x.cr++;bs.set(c.school_id,x)}
     return {title:'تقرير الأصول التي تحتاج صيانة',file:'solvix-maintenance',kpis:[['أصول تحتاج صيانة',nf(L.length)],['الوحدات',nf(r68Q(L))],['منها حرجة',nf(L.filter(c=>r68T(c).critical).length)],['القيمة التقديرية (ريال)',sar(r68V(L))],['مبانٍ متأثرة',nf(bs.size)]],
@@ -92,7 +92,7 @@ function r68Def(kind,sc){const B=()=>sc.L.map(s=>r68Bld(s,sc));
   if(kind==='labels'){const rows=B().filter(r=>r.sub.length);const z=r=>{const s=r.sub;const pr=s.filter(c=>c.label_printed_at).length,ok=s.filter(c=>c.label_at&&c.label_check!=='fail').length,un=s.filter(c=>c.label_check==='unread').length,fa=s.filter(c=>c.label_check==='fail').length;return {pr,ok,un,fa,np:s.filter(c=>!c.label_printed_at&&!c.label_at&&c.label_check!=='fail').length}};
     const Z=rows.map(r=>[r,z(r)]),sum=k=>Z.reduce((a,[,x])=>a+x[k],0),n=rows.reduce((a,r)=>a+r.sub.length,0);
     return {title:'تقرير حالة ملصقات الأصول',file:'solvix-labels',kpis:[['أصول مرسلة',nf(n)],['طُبع ملصقها',nf(sum('pr'))],['لصقها مؤكد',nf(sum('ok'))],['QR غير مقروء',nf(sum('un'))],['تعذّر اللصق',nf(sum('fa'))],['لم تُطبع',nf(sum('np'))],['نسبة التأكيد',r68Pct(sum('ok'),n)+'%']],
-      tables:[{t:'حسب المبنى',head:['المبنى','رقم المبنى','حالة الجرد','أصول مرسلة','طُبع','مؤكد اللصق','QR غير مقروء','تعذّر اللصق','لم يُطبع','نسبة التأكيد %'],rows:Z.sort((a,b)=>r68Pct(a[1].ok,a[0].sub.length)-r68Pct(b[1].ok,b[0].sub.length)).map(([r,x])=>[r.s.name||'',r.s.moe||'',SCH_ST[r.st],r.sub.length,x.pr,x.ok,x.un,x.fa,x.np,r68Pct(x.ok,r.sub.length)])}]}}
+      tables:[{t:'حسب المبنى',head:['المبنى','رقم المبنى','حالة الحصر','أصول مرسلة','طُبع','مؤكد اللصق','QR غير مقروء','تعذّر اللصق','لم يُطبع','نسبة التأكيد %'],rows:Z.sort((a,b)=>r68Pct(a[1].ok,a[0].sub.length)-r68Pct(b[1].ok,b[0].sub.length)).map(([r,x])=>[r.s.name||'',r.s.moe||'',SCH_ST[r.st],r.sub.length,x.pr,x.ok,x.un,x.fa,x.np,r68Pct(x.ok,r.sub.length)])}]}}
   if(kind==='emps'){const m=new Map();for(const c of sc.A){if(!c.employee_id)continue;let x=m.get(c.employee_id);if(!x){x={b:new Set(),bc:new Set(),n:0,q:0,days:new Set(),first:'',last:'',noPh:0,exc:0,ok:0};m.set(c.employee_id,x)}
       x.b.add(c.school_id);if(hasExc(c))x.exc++;if(!r68Sent(c))continue;x.n++;x.q+=num(c.quantity);const d=fmtYmd(c.submitted_at);x.days.add(d);if(!x.first||c.submitted_at<x.first)x.first=c.submitted_at;if(c.submitted_at>x.last)x.last=c.submitted_at;
       if(!c.asset_image&&c.exc_kind!=='access')x.noPh++;if(c.label_at&&c.label_check!=='fail')x.ok++}
@@ -137,7 +137,7 @@ ${d.tables.map(tbl).join('')}
 
 /* ---------------- the page ---------------- */
 const R68_CARDS=[
-  ['status','bi-buildings','حالة الجرد للمباني','كل مبنى مسجّل في النطاق: حالة الجرد، المشرفون، الأصول والقيمة، الغرف والملصقات — مع ملخص حسب المنطقة.'],
+  ['status','bi-buildings','حالة الحصر للمباني','كل مبنى مسجّل في النطاق: حالة الحصر، المشرفون، الأصول والقيمة، الغرف والملصقات — مع ملخص حسب المنطقة.'],
   ['maint','bi-tools','أصول تحتاج صيانة','الأصول بحالة ضعيفة / تحتاج صيانة، الحرجة أولاً، مع ملخص لكل مبنى.'],
   ['labels','bi-upc-scan','حالة الملصقات','لكل مبنى: كم ملصقاً طُبع وكم تأكد لصقه، وما تعذّر لصقه أو لم يُطبع بعد.'],
   ['emps','bi-person-badge','أداء المُقيِّمين','لكل مشرف: المباني، الأصول المرسلة، أيام العمل، المتوسط اليومي، والنواقص.'],
@@ -156,7 +156,7 @@ function vReports68(){if(Cloud.on&&!can('view'))return go('#admin');const FL=r68
   adminShell('reports','التقارير',`<div class="r68">
    <div class="r68-scope"><div class="d-flex align-items-center gap-2 mb-2"><b><i class="bi bi-funnel me-1 text-primary"></i>نطاق التقرير</b><span class="small text-secondary">ينطبق على كل التقارير أدناه</span><button class="btn btn-sm btn-link ms-auto" id="r68Clear">مسح الفلاتر</button></div>
     <div class="row">${fsel}
-     ${sel('r68-st','حالة الجرد',`<option value="">الكل</option>${Object.entries(SCH_ST).map(([k,l])=>`<option value="${k}" ${R68.st===k?'selected':''}>${l}</option>`).join('')}`)}
+     ${sel('r68-st','حالة الحصر',`<option value="">الكل</option>${Object.entries(SCH_ST).map(([k,l])=>`<option value="${k}" ${R68.st===k?'selected':''}>${l}</option>`).join('')}`)}
      ${sel('r68-act','حالة المبنى',`<option value="">الكل</option><option value="active" ${R68.act==='active'?'selected':''}>نشطة</option><option value="inactive" ${R68.act==='inactive'?'selected':''}>غير نشطة</option>`)}
      ${sel('r68-emp','المُقيِّم',`<option value="">الكل</option>${emps.map(([id,n])=>`<option value="${esc(id)}" ${R68.emp===id?'selected':''}>${esc(n)}</option>`).join('')}`)}
      <div class="col-12 col-md-4 col-xl-2"><label for="r68-q">بحث بالاسم أو الرقم</label><input class="form-control form-control-sm" id="r68-q" value="${esc(R68.q)}" placeholder="اسم المبنى، المعرّف، الرقم"></div></div>

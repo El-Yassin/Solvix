@@ -4,7 +4,7 @@ details.s111-adv.g114>summary{font-weight:700;color:#2563eb}
 </style>
 <script id="nv-nv114">
 /* NV114 — one place for the approval cycle: the stepper of «خطة الحصر ← مسار الاعتماد» (NV111). The old settings page
-   «مسار اعتماد الجرد» (#admin/approval-path) now opens the stepper on «المسار الافتراضي (المباني بلا مشروع)»; its form (stages of the
+   «مسار اعتماد الحصر» (#admin/approval-path) now opens the stepper on «المسار الافتراضي (المباني بلا مشروع)»; its form (stages of the
    general path, final-approval conditions, versions and moving waiting assets) is shown there inside a folded box (opsShell captured). */
 const _vAP114=vApprovalPath;
 vApprovalPath=window.vApprovalPath=async function(){if(!/[?&]form=1/.test(location.hash))return go('#admin/survey?t=appr&p=none');return _vAP114.apply(this,arguments)};

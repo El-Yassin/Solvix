@@ -1,7 +1,7 @@
 <script id="nv-core">
 /* Solvix (formerly Novaro) asset collection — single-file app. Data lives on this device (IndexedDB). */
 'use strict';
-const NV={version:'NV116',date:'2026-12-17'};
+const NV={version:'NV117',date:'2026-12-17'};
 const FLOORS=['الأرضي','الأول','الثاني','الثالث','الرابع','الملعب','المقصف'];
 const ROOM_NUMBERS=Array.from({length:20},(_,i)=>String(i+1));
 const TABLES=['schools','employees','categories','types','conditions','rooms','collections','log','settings','approval_paths','approvals','trash'];
@@ -184,7 +184,7 @@ const EXPORT_AR={'ID':'الرقم','Employee':'المُقيِّم','Employee #':
   'Quantity':'الكمية','Price':'السعر','Manufacturer':'الشركة المصنعة','Brand':'الماركة','Model':'الموديل','Capacity':'السعة','Serial Number':'الرقم التسلسلي','Agency':'الوكيل','Warranty':'الضمان','Installation Date':'تاريخ التركيب',
   'Tag Number':'رقم الأصل (Tag)','Parent/Child':'رئيسي / فرعي','Notes':'ملاحظات','Building Image URL':'صورة المبنى','Location Diagram URL':'مخطط الموقع','Asset Image URL':'صورة الأصل','Asset Image 2 URL':'صورة لوحة البيانات',
   'Submitted At':'وقت الإرسال','Created At':'وقت الإنشاء','Label Number':'رقم الملصق','Label Confirmed At':'تأكيد لصق الملصق','Zone':'المنطقة / القسم','Exception':'الاستثناء','Exception Reason':'سبب الاستثناء','Exception Image URL':'صورة الاستثناء',
-  'building_identifier':'معرّف المبنى','Name (Arabic)':'اسم المبنى','Status':'الحالة','Collection Status':'حالة الجرد','Field Supervisor':'المُقيِّم','Asset Collections Count':'عدد سجلات الجرد','Completed At':'تاريخ الاكتمال','Description':'الوصف'};
+  'building_identifier':'معرّف المبنى','Name (Arabic)':'اسم المبنى','Status':'الحالة','Collection Status':'حالة الحصر','Field Supervisor':'المُقيِّم','Asset Collections Count':'عدد سجلات الحصر','Completed At':'تاريخ الاكتمال','Description':'الوصف'};
 const XL_SITE={'Building Name':'name','Name (Arabic)':'name','Building Number':'moe','Building Identifier':'ident','building_identifier':'ident','City':'city','District':'district','Site':'site','Description':'description'};
 const xlLang=()=>lsGet('nv_xl_lang','en')==='ar'?'ar':'en';
 function xlAr(h){const k=XL_SITE[h];if(k&&window.siteCfg){const l=siteCfg().f[k].l;if(l)return l.replace(/ \(Site\)$/,'')}return EXPORT_AR[h]||h}
@@ -192,7 +192,7 @@ const xlHead=H=>xlLang()==='ar'?H.map(xlAr):H;
 /* an Arabic header row back to the English keys the importers read (English columns win when both exist) */
 function xlFromAr(rows){const m=new Map();for(const h of Object.keys(EXPORT_AR)){const a=xlAr(h);m.set(a,(m.get(a)||[]).concat(h))}
   // NV113: files exported before the rename still say «مشرف الميدان»
-  m.set('مشرف الميدان',['Employee','Field Supervisor']);return rows.map(r=>{const o=Object.assign({},r);for(const [k,v] of Object.entries(r))for(const en of m.get(String(k).trim())||[])if(!(en in o))o[en]=v;return o})}
+  m.set('مشرف الميدان',['Employee','Field Supervisor']);m.set('حالة الجرد',['Collection Status']);return rows.map(r=>{const o=Object.assign({},r);for(const [k,v] of Object.entries(r))for(const en of m.get(String(k).trim())||[])if(!(en in o))o[en]=v;return o})}
 async function exportCollections(list,name){list=list.slice().sort((a,b)=>(b.created_at||'')<(a.created_at||'')?-1:1);await writeXlsx([['Worksheet',[xlHead(EXPORT_HEAD),...list.map(exportRow)]]],name||('collections-'+stamp()+'.xlsx'))}
 /* NV51 — every photo in the archive is named by the asset number, in one folder per building:
    <building>/<Tag>_asset.jpg, _nameplate, _label, _exception, _extra-1 …; the building photo once per building; index.csv lists every file */

@@ -134,7 +134,7 @@ function addInRoom52(sid,r){const e=E52(),sc=get('schools',sid);if(!e||!sc)retur
 const NAV52=()=>{const T=todo52().total;return [
   {h:'#employee-data',i:'🏠',l:tx('الرئيسية','Home'),m:/^#?(employee-data)?$/},
   {h:'#buildings',i:'🏫',l:tx('مبانيّ ومتابعة الجرد','My buildings'),m:/^#(buildings|bmap)/},
-  {h:'#school',i:'➕',l:tx('جرد أصل جديد','Collect an asset'),m:/^#(school|location|asset|success)/,hide:Cloud.on&&!can('collect')},
+  {h:'#school',i:'➕',l:tx('حصر أصل جديد','Collect an asset'),m:/^#(school|location|asset|success)/,hide:Cloud.on&&!can('collect')},
   {scan:1,i:'📷',l:tx('مسح ملصق','Scan a label')},
   {h:'#todo',i:'⚠️',l:tx('ما يحتاج إجراء','Needs action'),m:/^#todo/,bd:T},
   {h:'#labels',i:'🏷️',l:tx('الملصقات','Labels'),m:/^#labels/},
@@ -204,7 +204,7 @@ function vEmployee(){
    ${f0?`<div class="nv-ret" id="empMsg"><b>${esc(f0.t)}</b></div>`:''}
    ${T.ret.length?`<div class="nv-ret" id="retBox"><b>↩️ ${tx('أصول أعادتها الإدارة للتعديل','Assets returned by the management')} (${T.ret.length})</b>${T.ret.map(x=>`<a href="javascript:void 0" data-ret="${esc(x.id)}"><span>${esc(tyName52(x))} — ${esc(sName52(x.school_id))} · ${esc(x.floor||'')} ${esc(roomName(x)||'')}</span><small>${esc(x.review_note||'')}</small></a>`).join('')}</div>`:''}
    <div class="h52-acts">${res?`<a href="javascript:void 0" id="homeResume" class="h52-btn go">▶ ${tx('متابعة من حيث توقفت','Continue where you stopped')}<small>${esc(sName52(res.school_id))}${loc52(res)?' · '+esc(loc52(res)):''}</small></a>`:''}
-    ${canC?`<a href="#school" id="homeStart" class="h52-btn main">🏫 ${tx('بدء / متابعة جرد مبنى','Start / continue a building')}</a>`:`<span class="h52-btn" id="homeStart" style="opacity:.6;cursor:not-allowed">🔒 ${Cloud.sub&&Cloud.sub.ok===false?tx('انتهى الاشتراك','Subscription ended'):tx('لا توجد صلاحية جرد','No collect permission')}</span>`}
+    ${canC?`<a href="#school" id="homeStart" class="h52-btn main">🏫 ${tx('بدء / متابعة حصر مبنى','Start / continue a building')}</a>`:`<span class="h52-btn" id="homeStart" style="opacity:.6;cursor:not-allowed">🔒 ${Cloud.sub&&Cloud.sub.ok===false?tx('انتهى الاشتراك','Subscription ended'):tx('لا توجد صلاحية جرد','No collect permission')}</span>`}
     <a href="javascript:void 0" data-scan52="1" class="h52-btn">📷 ${tx('مسح ملصق أصل','Scan an asset label')}</a></div>
    <div class="h52-card" id="h52Today" data-kpi="today" data-val="${today.length},${tgt},${ph},${lbT},${rT}"><h3>📊 ${tx('إنتاج اليوم','Today')}<a href="#account">${tx('ملخص الشهر','Month summary')} ›</a></h3>
     <div class="h52-kpis"><div class="h52-kpi"><span>${tx('الأصول / الهدف','Assets / target')}</span><b>${today.length}</b> <small class="h52-muted">/ ${tgt}</small></div><div class="h52-kpi"><span>${tx('الصور','Photos')}</span><b>${ph}</b></div><div class="h52-kpi"><span>${tx('ملصقات مؤكدة','Labels confirmed')}</span><b>${lbT}</b></div><div class="h52-kpi"><span>${tx('غرف مكتملة','Rooms complete')}</span><b>${rT}</b></div></div>
@@ -242,7 +242,7 @@ function vBMap52(sid){if(!needEmp())return;const s=get('schools',sid);if(!s)retu
   const st=r=>r.done?'done':r.pct>=100?'ready':'';const sel=R.find(r=>r.k===BM52.sel);
   const assets=sel?all.filter(c=>c.submitted_at&&c.type_id&&RD.key(c)===sel.k):[];
   const done=R.filter(r=>r.done).length;
-  page52('screen-bmap',`🗺️ ${esc(s.name)}`,`${esc(s.moe||s.ident||'')} · ${esc(s.city||'')} ${esc(s.district||'')} · ${tx('الغرف المكتملة','complete rooms')} ${done}/${R.length}${s.completed_at?' · ✅ '+tx('أُنهي جرد المبنى','building finished'):''}`,
+  page52('screen-bmap',`🗺️ ${esc(s.name)}`,`${esc(s.moe||s.ident||'')} · ${esc(s.city||'')} ${esc(s.district||'')} · ${tx('الغرف المكتملة','complete rooms')} ${done}/${R.length}${s.completed_at?' · ✅ '+tx('أُنهي حصر المبنى','building finished'):''}`,
    `<div class="h52-card" data-kpi="bmap" data-val="${R.length},${done},${R.filter(r=>!r.done&&r.pct>=100).length}"><div class="h52-legend"><span><i style="border-color:#86efac;background:#f0fdf4"></i>${tx('مكتملة','Complete')}</span><span><i style="border-color:#93c5fd;background:#eff6ff"></i>${tx('جاهزة للتعليم (100%)','Ready to mark (100%)')}</span><span><i style="border-color:#fde68a;background:#fffbeb"></i>${tx('جارية','In progress')}</span></div>
     ${floors.length?floors.map(f=>`<div class="h52-floor"><b>🏢 ${esc(f.f)} <small class="h52-muted">(${f.rooms.length} ${tx('غرفة','rooms')})</small></b><div class="h52-rooms">${f.rooms.map(r=>`<button type="button" class="h52-room ${st(r)} ${r.k===BM52.sel?'sel':''}" data-room52="${esc(r.k)}"><b>${esc(roomName51(r)||tx('غرفة','Room'))}</b>${r.zone?`<small>${esc(r.zone)}</small>`:''}<em>${r.closed?tx('مغلقة','Closed'):r.pct+'%'}</em><small>${r.n} ${tx('أصل','assets')}${r.done?' · ✅':''}</small></button>`).join('')}</div></div>`).join('')
       :`<div class="h52-empty">${tx('لا توجد غرف مسجلة في هذا المبنى بعد.','No rooms recorded in this building yet.')}</div>`}
@@ -304,7 +304,7 @@ async function vAccount52(){if(!needEmp())return;const e=E52(),A=sent52();
   const R=months.map(mo),email=Cloud.user&&Cloud.user.email&&!/novaro\.local$/.test(Cloud.user.email)?Cloud.user.email:(e.email||'');
   let ph=0,phAll=0;try{const k=await IDB.keys('photos');phAll=k.length;ph=Cloud.on?k.filter(x=>!Cloud.uploaded.has(x)).length:k.length}catch(er){}
   const pend=(Cloud.on?Cloud.pendingCount():0)+(Cloud.on?ph:0)+labelQ().length+RD.q().length;
-  const P=[['collect',tx('جرد أصول جديدة','Collect new assets')],['edit_sent',tx('تعديل أصل بعد إرساله','Edit a sent asset')],['finish',tx('إنهاء جرد مبنى','Finish a building')],['gallery',tx('الصور من المعرض','Photos from the gallery')],['extra',tx('صور إضافية','Extra photos')]];
+  const P=[['collect',tx('جرد أصول جديدة','Collect new assets')],['edit_sent',tx('تعديل أصل بعد إرساله','Edit a sent asset')],['finish',tx('إنهاء حصر مبنى','Finish a building')],['gallery',tx('الصور من المعرض','Photos from the gallery')],['extra',tx('صور إضافية','Extra photos')]];
   page52('screen-account',`⚙️ ${tx('حسابي','My account')}`,'',
    `<div class="h52-card"><h3>👤 ${tx('بياناتي','My details')}</h3><table class="h52-tbl"><tr><th>${t('Full Name')}</th><td>${esc(e.name)}</td></tr><tr><th>${t('Employee ID')}</th><td>${esc(e.number)}</td></tr>${email?`<tr><th>${tx('البريد','E-mail')}</th><td dir="ltr">${esc(email)}</td></tr>`:''}<tr><th>${tx('الصلاحيات','Permissions')}</th><td>${P.map(([k,l])=>`${can(k)?'✅':'⛔'} ${l}`).join('<br>')}</td></tr></table></div>
    <div class="h52-card"><h3>📅 ${tx('ملخص إنتاجي الشهري','My monthly summary')}</h3><div style="overflow-x:auto"><table class="h52-tbl" data-kpi="months" data-val="${R.map(r=>r.n).join(',')}"><thead><tr><th>${tx('الشهر','Month')}</th><th>${tx('الأصول','Assets')}</th><th>${tx('الكمية','Qty')}</th><th>${tx('المباني','Buildings')}</th><th>${tx('مبانٍ أنهيتها','Finished')}</th><th>${tx('ملصقات مؤكدة','Labels')}</th><th>${tx('غرف مكتملة','Rooms')}</th><th>${tx('استثناءات','Exceptions')}</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r.k}</td><td><b>${r.n}</b></td><td>${r.u}</td><td>${r.b}</td><td>${r.fin}</td><td>${r.l}</td><td>${r.r}</td><td>${r.x}</td></tr>`).join('')}</tbody></table></div></div>
