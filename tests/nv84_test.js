@@ -14,7 +14,7 @@ const rpc=(user,fn,args)=>JSON.parse(M.handle(JSON.stringify({user:{id:user},op:
  M.db.nv_projects=M.db.nv_projects||[];for(const [c,n] of [['P1','مشروع 1'],['P2','مشروع 2']])M.db.nv_projects.push({id:'p'+c,code:c,name:n,status:'active',created_at:new Date().toISOString()});
  // ---- the add-user form lists the new titles and the projects
  await a.evaluate(()=>location.hash='#admin/employees?add=1');await a.waitForSelector('#u_role');
- const roles=await a.$$eval('#u_role option',x=>x.map(o=>o.textContent));ok(['مشرف','مدقق','قائد فريق','ممثل الجهة المالكة','ممثل الاستشاري','مدير المشروع','منسق المشروع'].every(t=>roles.includes(t)),'add user: the job titles '+roles.join('، '));
+ const roles=await a.$$eval('#u_role option',x=>x.map(o=>o.textContent));ok(['المشرف','ضمان الجودة الفنية','قائد الفريق','ممثل الجهة المالكة','ممثل الاستشاري','مدير المشروع','منسق المشروع'].every(t=>roles.includes(t)),'add user: the job titles '+roles.join('، '));
  await a.selectOption('#u_role','auditor');await a.waitForTimeout(200);ok(!!await a.$('#u_proj84:not(.d-none)')&&(await a.$$('[data-up84]')).length>=2,'add user: choose his projects');
  await a.fill('#u_name','مدقق 84');await a.fill('#u_email','aud84@x.com');await a.fill('#u_pw','auditor84');await a.uncheck('#u_pall');
  const p1=await a.$eval('[data-up84]',x=>x.dataset.up84);await a.check(`[data-up84="${p1}"]`);await a.click('#fu button.btn-primary');
