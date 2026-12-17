@@ -21,7 +21,7 @@ tr[data-d75row]{cursor:pointer}tr[data-d75row] td.nm b{color:#2563eb;text-decora
    The owners table on the clients page opens this page with one click. */
 const O110={seq:0};
 const o110Day=d=>d?new Date(d).toLocaleString('ar-SA-u-ca-gregory',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'لم يدخل بعد';
-const o110Role=r=>r==='field'?'مشرف ميدان':r?(ROLE_L[r]||r):'غير مرتبط';
+const o110Role=r=>r==='field'?ROLE_L.field:r?(ROLE_L[r]||r):'غير مرتبط';
 const O110_ROLES=['owner','manager','coordinator','reader','supervisor','auditor','leader','client','owner_rep','consultant_rep'];
 function o110Copy(t){try{navigator.clipboard.writeText(t);toast('تم النسخ.')}catch(e){prompt('انسخ:',t)}}
 async function acc110(c,box){const seq=++O110.seq;box.innerHTML=skel(220);
