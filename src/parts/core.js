@@ -1,7 +1,7 @@
 <script id="nv-core">
 /* Solvix (formerly Novaro) asset collection — single-file app. Data lives on this device (IndexedDB). */
 'use strict';
-const NV={version:'NV112',date:'2026-12-17'};
+const NV={version:'NV114',date:'2026-12-17'};
 const FLOORS=['الأرضي','الأول','الثاني','الثالث','الرابع','الملعب','المقصف'];
 const ROOM_NUMBERS=Array.from({length:20},(_,i)=>String(i+1));
 const TABLES=['schools','employees','categories','types','conditions','rooms','collections','log','settings','approval_paths','approvals','trash'];
@@ -179,18 +179,20 @@ const ymdhms=iso=>{if(!iso)return '';const d=new Date(iso);const p=n=>String(n).
 function exportRow(c){const e=get('employees',c.employee_id)||{},s=get('schools',c.school_id)||{},t=get('types',c.type_id)||{};return exportCols90().map(x=>x[1](c,e,s,t))}
 /* NV48 — Excel headers in Arabic or English (per user and browser; English = the owner's approved template, the default).
    Imports accept both (xlFromAr). Building columns follow the customer's building form names. */
-const EXPORT_AR={'ID':'الرقم','Employee':'مشرف الميدان','Employee #':'الرقم الوظيفي','Building Name':'اسم المبنى','Building Number':'رقم المبنى','Building Identifier':'معرّف المبنى','City':'المحافظة','District':'الحي / المكتب','Site':'الموقع',
+const EXPORT_AR={'ID':'الرقم','Employee':'المُقيِّم','Employee #':'الرقم الوظيفي','Building Name':'اسم المبنى','Building Number':'رقم المبنى','Building Identifier':'معرّف المبنى','City':'المحافظة','District':'الحي / المكتب','Site':'الموقع',
   'Floor':'الدور','Room Number':'رقم الغرفة','Room Name':'اسم الغرفة','Category':'الفئة الرئيسية','Asset Type':'نوع الأصل','Level 2':'المستوى الثاني','Level 3':'المستوى الثالث','Asset Code':'كود الأصل','Critical':'الأهمية','Condition':'الحالة الفنية',
   'Quantity':'الكمية','Price':'السعر','Manufacturer':'الشركة المصنعة','Brand':'الماركة','Model':'الموديل','Capacity':'السعة','Serial Number':'الرقم التسلسلي','Agency':'الوكيل','Warranty':'الضمان','Installation Date':'تاريخ التركيب',
   'Tag Number':'رقم الأصل (Tag)','Parent/Child':'رئيسي / فرعي','Notes':'ملاحظات','Building Image URL':'صورة المبنى','Location Diagram URL':'مخطط الموقع','Asset Image URL':'صورة الأصل','Asset Image 2 URL':'صورة لوحة البيانات',
   'Submitted At':'وقت الإرسال','Created At':'وقت الإنشاء','Label Number':'رقم الملصق','Label Confirmed At':'تأكيد لصق الملصق','Zone':'المنطقة / القسم','Exception':'الاستثناء','Exception Reason':'سبب الاستثناء','Exception Image URL':'صورة الاستثناء',
-  'building_identifier':'معرّف المبنى','Name (Arabic)':'اسم المبنى','Status':'الحالة','Collection Status':'حالة الجرد','Field Supervisor':'مشرف الميدان','Asset Collections Count':'عدد سجلات الجرد','Completed At':'تاريخ الاكتمال','Description':'الوصف'};
+  'building_identifier':'معرّف المبنى','Name (Arabic)':'اسم المبنى','Status':'الحالة','Collection Status':'حالة الجرد','Field Supervisor':'المُقيِّم','Asset Collections Count':'عدد سجلات الجرد','Completed At':'تاريخ الاكتمال','Description':'الوصف'};
 const XL_SITE={'Building Name':'name','Name (Arabic)':'name','Building Number':'moe','Building Identifier':'ident','building_identifier':'ident','City':'city','District':'district','Site':'site','Description':'description'};
 const xlLang=()=>lsGet('nv_xl_lang','en')==='ar'?'ar':'en';
 function xlAr(h){const k=XL_SITE[h];if(k&&window.siteCfg){const l=siteCfg().f[k].l;if(l)return l.replace(/ \(Site\)$/,'')}return EXPORT_AR[h]||h}
 const xlHead=H=>xlLang()==='ar'?H.map(xlAr):H;
 /* an Arabic header row back to the English keys the importers read (English columns win when both exist) */
-function xlFromAr(rows){const m=new Map();for(const h of Object.keys(EXPORT_AR)){const a=xlAr(h);m.set(a,(m.get(a)||[]).concat(h))}return rows.map(r=>{const o=Object.assign({},r);for(const [k,v] of Object.entries(r))for(const en of m.get(String(k).trim())||[])if(!(en in o))o[en]=v;return o})}
+function xlFromAr(rows){const m=new Map();for(const h of Object.keys(EXPORT_AR)){const a=xlAr(h);m.set(a,(m.get(a)||[]).concat(h))}
+  // NV113: files exported before the rename still say «مشرف الميدان»
+  m.set('مشرف الميدان',['Employee','Field Supervisor']);return rows.map(r=>{const o=Object.assign({},r);for(const [k,v] of Object.entries(r))for(const en of m.get(String(k).trim())||[])if(!(en in o))o[en]=v;return o})}
 async function exportCollections(list,name){list=list.slice().sort((a,b)=>(b.created_at||'')<(a.created_at||'')?-1:1);await writeXlsx([['Worksheet',[xlHead(EXPORT_HEAD),...list.map(exportRow)]]],name||('collections-'+stamp()+'.xlsx'))}
 /* NV51 — every photo in the archive is named by the asset number, in one folder per building:
    <building>/<Tag>_asset.jpg, _nameplate, _label, _exception, _extra-1 …; the building photo once per building; index.csv lists every file */
@@ -233,7 +235,7 @@ async function mergePackage(pkg){if(!await duplicatePreflight(pkg.data.collectio
   for(const l of (d.log||[]))if(!S.log.some(y=>y.id===l.id))S.log.push(l);S.log.sort((a,b)=>a.at<b.at?1:-1);
   for(const [k,v] of Object.entries(pkg.photos||{})){if(!(await IDB.get('photos',k).catch(()=>null))){await IDB.put('photos',k,await dataToBlob(v));rep.photos++}}
   reindex();await saveAll();return rep}
-async function restorePackage(pkg){if(!await duplicatePreflight(pkg.data.collections||[]))throw Error('لم تتم الاستعادة بسبب فحص التكرار أو إلغاء المتابعة.');if(pkg.kind!=='full')throw new Error('هذا ملف فني وليس نسخة كاملة — استخدم «دمج ملفات مشرفي الميدان».');const adm=S.settings.admin_login;for(const t of TABLES)S[t]=pkg.data[t]||(t==='settings'?{}:[]);S.settings.admin_login=adm;await IDB.clear('photos');urlCache.clear();for(const [k,v] of Object.entries(pkg.photos||{}))await IDB.put('photos',k,await dataToBlob(v));reindex();await saveAll()}
+async function restorePackage(pkg){if(!await duplicatePreflight(pkg.data.collections||[]))throw Error('لم تتم الاستعادة بسبب فحص التكرار أو إلغاء المتابعة.');if(pkg.kind!=='full')throw new Error('هذا ملف فني وليس نسخة كاملة — استخدم «دمج ملفات المُقيِّمين».');const adm=S.settings.admin_login;for(const t of TABLES)S[t]=pkg.data[t]||(t==='settings'?{}:[]);S.settings.admin_login=adm;await IDB.clear('photos');urlCache.clear();for(const [k,v] of Object.entries(pkg.photos||{}))await IDB.put('photos',k,await dataToBlob(v));reindex();await saveAll()}
 
 /* ---------- admin PIN ---------- */
 async function hashPin(p){const data=new TextEncoder().encode('novaro:'+p);if(window.crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('')}let h=5381;for(const b of data)h=((h<<5)+h+b)>>>0;return 'd'+h.toString(16)}

@@ -1,7 +1,7 @@
 <script id="nv41-analytics">
 /* Client-side analytical model: only the currently authorized, loaded asset rows. */
 const A41={
- dimensions:{category:'الفئة الرئيسية',l2:'المستوى الثاني',l3:'المستوى الثالث',type:'نوع الأصل',condition:'الحالة الفنية',city:'المحافظة',district:'الحي',building:'المبنى',floor:'الدور',room:'اسم الغرفة',employee:'مشرف الميدان',review:'مراجعة الصور',critical:'الأهمية',month:'شهر الإرسال'},
+ dimensions:{category:'الفئة الرئيسية',l2:'المستوى الثاني',l3:'المستوى الثالث',type:'نوع الأصل',condition:'الحالة الفنية',city:'المحافظة',district:'الحي',building:'المبنى',floor:'الدور',room:'اسم الغرفة',employee:'المُقيِّم',review:'مراجعة الصور',critical:'الأهمية',month:'شهر الإرسال'},
  metrics:{qty:'مجموع الكمية',value:'إجمالي القيمة (ريال)',records:'عدد سجلات الجرد',buildings:'عدد المباني المميز',average:'متوسط سعر الوحدة المسعّرة (ريال)'},
  defaults(){return {rows:['category','type'],column:'condition',metric:'qty',chart:'category',sort:'desc',filters:{},search:'',from:'',to:''}},
  finite(v){const n=Number(v);return Number.isFinite(n)?n:0},

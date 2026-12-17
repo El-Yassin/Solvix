@@ -45,7 +45,7 @@ function draw82(){const c=C82.c,L=c.logos||{},N=L.names||{},u=c.usage||{};
 function tabSum82(){const c=C82.c,u=c.usage||{},m=c.modules,lim=v=>v==null||v===''?'بلا حد':nf(v);
   const rows=[['كود المالك',c.code||'—'],['الباقة',c.plan],['بداية الاشتراك',c82Day(c.starts_at)],['انتهاء الاشتراك',c82Day(c.ends_at)],['أيام السماح',c.grace_days],['البريد الإضافي (CC)',(c.cc||[]).join('، ')||'—'],
    ['رابط المنصة',c.portal_url],['مشروع Supabase',c.project_url],['الرقم الضريبي',c.vat_no||'—'],['السجل التجاري',c.cr_no||'—'],['العنوان',[c.address,c.city].filter(Boolean).join('، ')||'—'],
-   ['المباني',lim(c.max_schools)],['مشرفو الميدان',lim(c.max_field)],['حسابات الإدارة',lim(c.max_staff)],['الأصول',lim(c.max_assets)],['المشاريع',lim(c.max_projects)],['حسابات ممثلي العميل',lim(c.max_client)],
+   ['المباني',lim(c.max_schools)],['المُقيِّمون',lim(c.max_field)],['حسابات الإدارة',lim(c.max_staff)],['الأصول',lim(c.max_assets)],['المشاريع',lim(c.max_projects)],['حسابات ممثلي العميل',lim(c.max_client)],
    ['أجزاء المنصة',m?Object.entries(m).filter(([,v])=>v).map(([k])=>MOD75[k]||k).join('، ')||'—':'كل الأجزاء'],['آخر استخدام مُسجَّل',u&&u.last_activity?c82Day(u.last_activity):'—'],['المباني / الأصول المستخدمة',u&&(u.schools!=null)?nf(u.schools)+' / '+nf(u.assets||0):'—']];
   $('#c82b').innerHTML=`<div class="card"><div class="card-body"><div class="c82-kv">${rows.map(([l,v])=>`<div><span>${esc(l)}</span>${esc(v==null||v===''?'—':String(v))}</div>`).join('')}</div></div></div>`}
 async function tabDocs82(){const c=C82.c,box=$('#c82b');box.innerHTML=skel(160);let list;try{list=await c82Rpc('nv_client_files_list',{p_client:c.id})}catch(e){box.innerHTML=`<div class="alert alert-warning">${esc(c82Err(e.message))}</div>`;return}

@@ -26,7 +26,7 @@ M.handle=j=>{const s=JSON.parse(j);
  ok(M.db.nv_collections.length===3&&Object.keys(M.files).length===3,'fixture: 3 assets and 3 photos in the cloud');
  await p.goto(U+'#admin/system');await p.waitForSelector('#projReset');ok(await p.$eval('#projReset',b=>b.previousElementSibling&&b.previousElementSibling.id==='subEnd'),'button next to «إنهاء الاشتراك الآن»');
  await p.click('#projReset');await p.waitForSelector('#resetDlg');const t=await p.textContent('#resetDlg');
- ok(/Land Sterling/.test(t)&&/2 مبنى و3 أصل/.test(t)&&/1 مشرف ميدان/.test(t),'dialog: customer and what will be deleted');
+ ok(/Land Sterling/.test(t)&&/2 مبنى و3 أصل/.test(t)&&/1 مُقيِّم/.test(t),'dialog: customer and what will be deleted');
  ok(await p.$eval('#rsGo',b=>b.disabled),'delete disabled until the confirmation is typed');
  await p.fill('#rsTxt','حذف');ok(await p.$eval('#rsGo',b=>b.disabled),'«حذف» is not enough when the customer has a name');
  await p.click('#rsNo');ok(!(await p.$('#resetDlg')),'cancel closes without deleting');ok(M.db.nv_collections.length===3,'nothing deleted after cancel');

@@ -58,7 +58,7 @@ function findAcc99(v){const q=n99(v);if(!q)return {id:null};const L=acc99();
   const h=L.filter(a=>n99(a.email)===q||n99(a.num)===q);if(h.length===1)return {id:h[0].id};
   const n=L.filter(a=>n99(a.name)===q);if(n.length===1)return {id:n[0].id};return {err:n.length>1?'اسم يطابق أكثر من حساب: '+v:'لا يوجد حساب: '+v}}
 function findEmp99(v){const q=n99(v);const L=emps99();const h=L.filter(e=>n99(e.number)===q||n99(e.email)===q);if(h.length===1)return {id:h[0].id};
-  const n=L.filter(e=>n99(e.name)===q);if(n.length===1)return {id:n[0].id};return {err:n.length>1?'اسم يطابق أكثر من مقيّم: '+v:'لا يوجد مقيّم (مشرف ميدان) بهذا الرقم / البريد / الاسم: '+v}}
+  const n=L.filter(e=>n99(e.name)===q);if(n.length===1)return {id:n[0].id};return {err:n.length>1?'اسم يطابق أكثر من مقيّم: '+v:'لا يوجد مقيّم (مُقيِّم) بهذا الرقم / البريد / الاسم: '+v}}
 /* ---------- data ---------- */
 function sch99(){const p=V99.proj;return S.schools.filter(s=>s.status!=='inactive'&&(p==='none'?P74.inP(s,'none'):P74.all().length?P74.inP(s,p):true))}
 const pkey99=()=>V99.proj==='none'?'':(V99.proj||'');
@@ -179,9 +179,9 @@ async function tpl99(){const R=rows99(),B=sch99(),sc=scope99(V99.proj).cats,rows
   const acc=id=>{const a=acc99().find(x=>x.id===id);return a?(a.email||a.name):''};
   for(const s of B){const r=R.find(x=>x.school_id===s.id);const A=r&&r.assess&&r.assess.length?r.assess:[{emp:'',cats:[]}];
     for(const a of A){const e=emps99().find(x=>x.id===a.emp);rows.push([s.moe||s.ident,s.name,e?e.number:'',(a.cats||[]).map(cat99).join('؛ '),acc(r&&r.leader_id),acc(r&&r.supervisor_id),acc(r&&r.approver_id),(r&&r.start_on)||'',(r&&r.end_on)||'',(r&&r.wave)||'',(r&&r.note)||''])}}
-  const help=[['الحقل','القيم المسموحة'],['الفئات',sc.map(k=>k.ar).join('؛ ')],['المقيّم','الرقم الوظيفي لمشرف الميدان (أو بريده أو اسمه الكامل)'],['قائد الفريق / المشرف / المعتمِد','بريد الحساب (أو اسمه الكامل) — يجب أن يكون له حساب في «المستخدمون»'],['التاريخ','YYYY-MM-DD مثل 2027-01-15'],
+  const help=[['الحقل','القيم المسموحة'],['الفئات',sc.map(k=>k.ar).join('؛ ')],['المقيّم','الرقم الوظيفي للمُقيِّم (أو بريده أو اسمه الكامل)'],['قائد الفريق / المشرف / المعتمِد','بريد الحساب (أو اسمه الكامل) — يجب أن يكون له حساب في «المستخدمون»'],['التاريخ','YYYY-MM-DD مثل 2027-01-15'],
     ['فريق من أكثر من مقيّم','كرّر صف المبنى لكل مقيّم مع فئاته؛ القائد والمشرف والمعتمِد والتواريخ تكفي في صف واحد'],['الرفع','لا يُحفظ شيء إذا وُجد خطأ في أي صف — تظهر الأخطاء قبل الاعتماد']];
-  const ppl=[['النوع','الاسم','الرقم / البريد']].concat(emps99().map(e=>['مقيّم (مشرف ميدان)',e.name,e.number]),acc99().map(a=>[a.sub,a.name,a.email||a.num||'']));
+  const ppl=[['النوع','الاسم','الرقم / البريد']].concat(emps99().map(e=>['مُقيِّم',e.name,e.number]),acc99().map(a=>[a.sub,a.name,a.email||a.num||'']));
   try{await needXLSX()}catch(e){return toast(e.message)}const wb=XLSX.utils.book_new();
   for(const [n,a] of [['خطة الحصر',rows],['طريقة التعبئة',help],['الأشخاص',ppl]]){const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=a[0].map((_,i)=>({wch:i===3||i===1?34:20}));ws['!views']=[{RTL:true}];XLSX.utils.book_append_sheet(wb,ws,n)}
   XLSX.writeFile(wb,'solvix-survey-plan.xlsx')}

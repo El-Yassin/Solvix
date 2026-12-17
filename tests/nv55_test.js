@@ -37,9 +37,9 @@ M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&s.fn==='nv_schema_level'){if
  // chat
  reply=b=>({answer:'افتح «المستخدمون» ثم «إضافة مستخدم».',quota:{used:1,limit:5}});
  await a.click('[data-ai55-open]');await a.waitForSelector('#ai55Panel.on');ok(await a.$$eval('[data-ai55q]',x=>x.length)===4,'chat: 4 suggested questions');
- await a.fill('#ai55Q','كيف أضيف مشرف ميدان؟');await a.click('#ai55Send');await a.waitForSelector('.ai55-a');
+ await a.fill('#ai55Q','كيف أضيف مُقيِّم؟');await a.click('#ai55Send');await a.waitForSelector('.ai55-a');
  ok((await a.textContent('.ai55-a')).includes('إضافة مستخدم'),'chat: answer shown');
- const c0=calls[0];ok(c0&&c0.kind==='chat'&&c0.messages.length===1&&c0.messages[0].content.includes('مشرف ميدان')&&/المباني: 2170/.test(c0.context)&&c0.guide.length>50,'chat request: question, own numbers, guide');
+ const c0=calls[0];ok(c0&&c0.kind==='chat'&&c0.messages.length===1&&c0.messages[0].content.includes('مُقيِّم')&&/المباني: 2170/.test(c0.context)&&c0.guide.length>50,'chat request: question, own numbers, guide');
  ok(!JSON.stringify(c0).match(/sk-ant|service_role/),'no secret in the request');
  // limit reached → Arabic message, history kept
  reply={code:'limit'};await a.fill('#ai55Q','سؤال آخر');await a.press('#ai55Q','Enter');await a.waitForSelector('.ai55-a.err');ok((await a.textContent('.ai55-a.err')).includes('الحد اليومي'),'limit message');
@@ -53,7 +53,7 @@ M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&s.fn==='nv_schema_level'){if
  reply={answer:'هذا مكيف سبليت جداري، الماركة Carrier.',quota:{used:1,limit:5}};
  await t.click('#ai55Btn');await t.waitForSelector('#ai55Panel.on');const pw=await t.$eval('#ai55Panel',e=>e.getBoundingClientRect().width);ok(pw>=388,'phone: the window is full width');
  await t.setInputFiles('#ai55Gal',B+'/a.png');await t.waitForSelector('#ai55Att.on');await t.click('#ai55Send');await t.waitForSelector('.ai55-a');
- const c2=calls[calls.length-1];ok(c2.images&&c2.images.length===1&&/^image\/(jpeg|png)$/.test(c2.images[0].media_type)&&c2.images[0].data.length>100&&/مشرف ميدان/.test(c2.context),'photo question: one image + supervisor context');
+ const c2=calls[calls.length-1];ok(c2.images&&c2.images.length===1&&/^image\/(jpeg|png)$/.test(c2.images[0].media_type)&&c2.images[0].data.length>100&&/مُقيِّم/.test(c2.context),'photo question: one image + supervisor context');
  ok((await t.textContent('.ai55-q')).includes('📷'),'the question shows the photo mark');await t.click('#ai55X');
  // asset form: fill from the photo
  await t.click('#homeStart');await t.fill('#q','الضياء');await t.waitForSelector('#res li');await t.click('#res li >> nth=0');await t.setInputFiles('#school-image',B+'/a.png');await t.click('#next');

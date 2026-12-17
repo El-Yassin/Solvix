@@ -108,7 +108,7 @@ function nt106Panel(redraw){let p=document.getElementById('nt106p');if(!p){if(re
 // broadcast dialog (owner / manager / system Admin)
 function nt106SendDlg(){nt106Close('#nt106s');const d=document.createElement('div');d.id='nt106s';
   d.innerHTML=`<form class="bx"><h5 class="fw-bold mb-3">📣 إرسال إشعار</h5>
-   <label class="form-label small">إلى</label><select class="form-select mb-2" id="nt106to"><option value="all">الجميع</option><option value="staff">حسابات الإدارة</option><option value="field">مشرفو الميدان</option></select>
+   <label class="form-label small">إلى</label><select class="form-select mb-2" id="nt106to"><option value="all">الجميع</option><option value="staff">حسابات الإدارة</option><option value="field">المُقيِّمون</option></select>
    <label class="form-label small">العنوان</label><input class="form-control mb-2" id="nt106ti" maxlength="80" required>
    <label class="form-label small">الرسالة</label><textarea class="form-control mb-3" id="nt106bo" maxlength="400" rows="3"></textarea>
    <div class="d-flex gap-2"><button class="btn btn-primary" id="nt106sgo">إرسال</button><button type="button" class="btn btn-outline-secondary" data-x>إلغاء</button></div></form>`;

@@ -17,7 +17,7 @@
 /* NV56 — (1) live monitoring of the field supervisors: heartbeat nv_presence_ping from the field app, page «المتابعة المباشرة»
    #admin/live (nv_presence_list, migration 051); (2) working without internet: the service worker sw.js keeps the app and its libraries on
    the phone, «تنزيل المبنى» refreshes the data and saves the building's photos on the phone (dl56). */
-PAGE_META.live=['bi-broadcast','من يعمل الآن من مشرفي الميدان، وأين، وآخر نشاط له، وما ينتظر الرفع على جهازه'];
+PAGE_META.live=['bi-broadcast','من يعمل الآن من المُقيِّمين، وأين، وآخر نشاط له، وما ينتظر الرفع على جهازه'];
 const SW56=()=>'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&(!navigator.webdriver||(()=>{try{return localStorage.getItem('nv56_sw_test')==='1'}catch(e){return false}})());
 if(SW56())window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e))});
 const appURL56=()=>location.href.split(/[?#]/)[0];
@@ -68,7 +68,7 @@ function draw56(){const d=L56.data,box=$('#l56Box');if(!d||!box)return;const T=o
     ${[['','الكل',rows.length],['active','يعمل الآن (آخر 10 دقائق)',cnt('active')],['idle','خامل (10 دقائق – ساعتان)',cnt('idle')],['stopped','متوقف (أكثر من ساعتين)',cnt('stopped')],['off','لم يبدأ اليوم',cnt('off')]].map(([k,l,n])=>`<button type="button" class="l56-k ${L56.f===k?'on':''}" data-l56f="${k}"><span>${k?`<i class="l56-dot ${ST56[k][0]}"></i>`:''}${l}</span><b>${n}</b></button>`).join('')}
     <div class="l56-k" style="cursor:default"><span>أصول اليوم / ينتظر الرفع</span><b>${todayN}</b> <small class="l56-sub">/ ${pend}</small></div></div>
    ${alerts.length?`<div class="mb-3" id="l56Alerts">${alerts.join('')}</div>`:''}
-   <div class="card"><div class="card-header d-flex flex-wrap gap-2 align-items-center"><h3 class="card-title mb-0 me-auto">مشرفو الميدان</h3>
+   <div class="card"><div class="card-header d-flex flex-wrap gap-2 align-items-center"><h3 class="card-title mb-0 me-auto">المُقيِّمون</h3>
     <span class="l56-sub" id="l56Upd">آخر تحديث: ${new Date(L56.at).toLocaleTimeString('ar-SA-u-ca-gregory',{hour:'2-digit',minute:'2-digit'})}</span>
     ${d.local?'':`<label class="form-check form-switch small mb-0"><input class="form-check-input" type="checkbox" id="l56Auto" ${L56.auto?'checked':''}> تحديث تلقائي كل دقيقة</label>`}
     <button class="btn btn-sm btn-outline-primary" id="l56Re"><i class="bi bi-arrow-clockwise"></i> تحديث</button></div>

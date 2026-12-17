@@ -37,7 +37,7 @@ const h0=M.handle;M.handle=j=>{const s=JSON.parse(j);
  await a.evaluate(async()=>{const demo=seedLists({});S.employees=demo.employees.slice(0,3);reindex();save('employees');await Cloud.sync()});
  await a.evaluate(()=>location.hash='#admin/employees');await a.waitForSelector('[data-setpw]',{timeout:20000});await a.click('[data-setpw] >> nth=0');
  await a.waitForSelector('#cr105',{timeout:15000});const ctext=await a.textContent('#cr105');
- ok(/مشرف ميدان/.test(ctext)&&/project=/.test(ctext),'a new field password opens the send window; its link opens this company project');
+ ok(/مُقيِّم/.test(ctext)&&/project=/.test(ctext),'a new field password opens the send window; its link opens this company project');
  ok(!errs.length,'no page errors '+errs.join(' | '));
  await br.close();
 })();

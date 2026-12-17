@@ -17,7 +17,7 @@ function resetDialog57(usage,customer){const need=(customer||'').trim()||'حذف
   root.innerHTML=`<div class="modal-dialog modal-dialog-centered"><div class="modal-content" dir="rtl"><div class="modal-header bg-danger text-white"><h5 class="modal-title"><i class="bi bi-trash3 me-2"></i>حذف الاشتراك وكل بياناته</h5></div>
    <div class="modal-body"><p class="mb-2">سيُحذف نهائياً من هذا المشروع${customer?` (<b>${esc(customer)}</b>)`:''}:</p>
     <ul class="small mb-2"><li>${num(usage.schools)} مبنى و${num(usage.assets)} أصل بصورها وتاريخها (المراجعة، الاعتماد، دورات الجرد، الغرف، الملصقات، تعذّر الوصول، سلة المحذوفات)</li>
-     <li>${num(usage.field)} مشرف ميدان و${num(usage.staff)} حساب إدارة مع حسابات دخولهم (تبقى حسابات مدير النظام)</li><li>بيانات الاشتراك وسجله وحدوده</li></ul>
+     <li>${num(usage.field)} مُقيِّم و${num(usage.staff)} حساب إدارة مع حسابات دخولهم (تبقى حسابات مدير النظام)</li><li>بيانات الاشتراك وسجله وحدوده</li></ul>
     <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="rsSet" checked><label class="form-check-label small" for="rsSet">إعادة إعدادات العميل للوضع الافتراضي أيضاً (الاسم، الشعار، البريد، نموذج المباني، قوالب الغرف، نصوص الملصق وشعاره وصيغة الرقم)</label></div>
     <p class="small text-muted mb-2">يبقى: دليل الأصول، أسماء الغرف، حالات الأصول، مسار الاعتماد، إعدادات المنصة (المساعد الذكي، مسافة التصوير)، وسجل التدقيق.</p>
     <div class="alert alert-warning py-2 small mb-2">لا يمكن التراجع عن الحذف. خذ نسخة احتياطية أولاً من «البيانات والنسخ».</div>
@@ -34,7 +34,7 @@ function resetDialog57(usage,customer){const need=(customer||'').trim()||'حذف
       say('تنظيف النسخة على هذا الجهاز…');try{await IDB.clear('photos');Cloud.uploaded.clear()}catch(e){}
       try{for(const k of Object.keys(localStorage))if(/^(nv_label_q_|nv51_room|nv56_dl_|nv52_pend_since_|nv_mail_queue)/.test(k))localStorage.removeItem(k)}catch(e){}
       await Cloud.pull().catch(()=>{});
-      setAFlash(`تم حذف الاشتراك وكل بياناته: ${num(r.schools)} مبنى، ${num(r.assets)} أصل، ${num(r.field)} مشرف ميدان، ${num(r.staff)} حساب إدارة، ${num(ph.removed)} صورة${ph.failed?` (تعذر حذف ${ph.failed} صورة — أعد المحاولة لاحقاً)`:''}${ph.error?` (الصور: ${ph.error})`:''}.`);
+      setAFlash(`تم حذف الاشتراك وكل بياناته: ${num(r.schools)} مبنى، ${num(r.assets)} أصل، ${num(r.field)} مُقيِّم، ${num(r.staff)} حساب إدارة، ${num(ph.removed)} صورة${ph.failed?` (تعذر حذف ${ph.failed} صورة — أعد المحاولة لاحقاً)`:''}${ph.error?` (الصور: ${ph.error})`:''}.`);
       close();if(location.hash==='#admin/system')route();else location.hash='#admin/system'}
     catch(e){const m=e.message||String(e);say(/nv_project_reset|schema cache|does not exist|Could not find/.test(m)?'قاعدة البيانات تحتاج تحديث NV57: شغّل migrations/052_project_reset.sql ثم أعد المحاولة.':/confirmation/.test(m)?'نص التأكيد غير مطابق.':'تعذر الحذف: '+m);msg.className='small mt-2 text-danger';
       go.disabled=false;root.querySelector('#rsNo').disabled=false;txt.disabled=false}}}
