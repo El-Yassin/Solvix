@@ -39,7 +39,7 @@ function fieldLayout(inner){
   <div id="lb" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-4" x-cloak style="display:none">
     <button type="button" id="lbX" class="absolute top-4 right-4 text-white hover:text-gray-300 z-10"><svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
     <div class="relative max-w-full max-h-full overflow-auto flex items-center justify-center"><img id="lbImg" class="max-w-full max-h-[90vh] object-contain cursor-zoom-in rounded-lg shadow-2xl" alt=""></div></div>
-  <footer class="py-6 text-center text-gray-400 text-sm">&copy; ${new Date().getFullYear()} ${esc(appName())} — ${tx('حصر الأصول وتوثيقها','Asset inventory &amp; documentation')} <a href="#admin" class="text-gray-300 hover:text-gray-500">Admin</a> <span data-nv-sync class="text-gray-400"></span></footer>`;
+  <footer class="py-6 text-center text-gray-400 text-sm">&copy; ${new Date().getFullYear()} ${esc(appName())} — ${tx('حصر الأصول وتوثيقها','Asset inventory &amp; documentation')} <span data-nv-sync class="text-gray-400"></span></footer>`;
   if(window.Cloud)Cloud.badge();
   $('#langSw').onclick=()=>{lsSet('nv_lang',ar?'en':'ar');route()};if($('#scanQR'))$('#scanQR').onclick=()=>scanQR();
   const lb=$('#lb'),li=$('#lbImg');
@@ -101,9 +101,9 @@ function vSchool(err){
   <p class="text-gray-500 text-center mb-8">${t('Please search by building name, building number or identifier and select a building from the list')}</p>
   <div class="relative mb-8"><label class="block text-sm font-medium text-gray-700 mb-2">${t('Search Building')}</label>
    <div class="grid grid-cols-2 gap-3 mb-3"><select id="fcity" class="${INPUT}"><option value="">${tx('كل المحافظات','All cities')}</option>${[...new Set(S.schools.filter(s=>fieldOpen74(s)).map(s=>s.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
-    <select id="fdist" class="${INPUT}"><option value="">${tx('كل الأحياء / المكاتب','All districts')}</option></select></div>
+    <select id="fdist" class="${INPUT}"><option value="">${tx('كل الأحياء','All districts')}</option></select></div>
    <label class="flex items-center gap-2 mb-3 text-sm text-gray-600"><input type="checkbox" id="favail" checked class="w-4 h-4"> ${tx('المباني المتاحة فقط (غير المحجوزة)','Available buildings only (not claimed)')}</label>
-   <input type="text" id="q" autocomplete="off" class="${INPUT}" placeholder="${esc(t('Search by Name, Building Number or ID (2+ characters)...'))}">
+   <input type="text" id="q" autocomplete="off" class="${INPUT}" placeholder="${esc(tx('ابحث باسم المبنى أو رقمه…','Search by name or number…'))}">
    <ul id="res" class="absolute z-10 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto" style="display:none"></ul>
    <p id="hint" class="mt-2 text-xs text-blue-500 italic" style="display:none">${t('Type at least 2 characters to search')}</p></div>
   <form id="f">
@@ -120,7 +120,7 @@ function vSchool(err){
   const q=$('#q'),res=$('#res'),hint=$('#hint');
   /* NV12 — directory filters: city, district, available only */
   const fc=$('#fcity'),fd=$('#fdist'),fa=$('#favail');
-  fc.onchange=()=>{fd.innerHTML=`<option value="">${tx('كل الأحياء / المكاتب','All districts')}</option>`+[...new Set(S.schools.filter(s=>fieldOpen74(s)&&(!fc.value||s.city===fc.value)).map(s=>s.district).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(d=>`<option>${esc(d)}</option>`).join('');search()};
+  fc.onchange=()=>{fd.innerHTML=`<option value="">${tx('كل الأحياء','All districts')}</option>`+[...new Set(S.schools.filter(s=>fieldOpen74(s)&&(!fc.value||s.city===fc.value)).map(s=>s.district).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(d=>`<option>${esc(d)}</option>`).join('');search()};
   fd.onchange=()=>search();fa.onchange=()=>search();
   const search=()=>{const v=q.value.trim();const flt=fc.value||fd.value;hint.style.display=v.length>0&&v.length<2&&!flt?'':'none';if(v.length<2&&!flt){res.style.display='none';return}
     const n=v.length>=2?norm(v):'';const other=fa.checked?new Set(S.collections.filter(c=>c.employee_id!==e.id).map(c=>c.school_id)):null;const list=S.schools.filter(s=>fieldOpen74(s)&&(!fc.value||s.city===fc.value)&&(!fd.value||s.district===fd.value)&&(!other||!(s.completed_at||other.has(s.id)||(Cloud.on&&Cloud.busy.has(s.id))))&&(!n||norm(s.moe).includes(n)||norm(s.ident).includes(n)||norm(s.name).includes(n))).slice(0,60);
