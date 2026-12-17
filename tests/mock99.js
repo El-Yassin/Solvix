@@ -4,10 +4,10 @@ module.exports=function({db,err}){
  const ok=d=>({data:d,error:null});
  const row=p=>({...p,assess:p.assess.map(a=>({emp:a.emp,cats:a.cats.slice()}))});
  const accOk=id=>!id||db.nv_staff.some(s=>s.user_id===id)||db.nv_employees.some(e=>e.user_id===id)||id==='u-sys';
- const bld=[];const route={},rlog=[];let rrev=0;let pv=100;
+ const bld=[];const route={},rlog=[],M99days={};let rrev=0;let pv=100;
  const pathOf=pr=>db.nv_approval_paths.find(x=>x.active&&(x.project_id||'')===pr)||db.nv_approval_paths.find(x=>x.active&&!x.project_id);
  const migrate=(pr,to,first)=>{let n=0;const prj=c=>c.project_id||((db.nv_schools.find(x=>x.id===c.school_id)||{}).project_id)||'';for(const r of db.nv_approval_runs){const c=db.nv_collections.find(x=>x.id===r.asset_id);if(!c||r.status==='approved'||r.path_id===to.id||prj(c)!==pr)continue;const old=db.nv_approval_paths.find(x=>x.id===r.path_id);let ni=null;for(let k=r.stage_index;k<old.stages.length;k++){const i=to.stages.findIndex(s=>s.id===old.stages[k].id);if(i>=0){ni=i;break}}r.path_id=to.id;r.stage_index=ni==null?(first?0:to.stages.length-1):ni;r.revision++;n++}return n};
- return (s,me)=>{if(s.op!=='rpc'||!/^nv_(survey_|appr_route|appr_routes|project_path|bld_appr)/.test(s.fn))return null;const a=s.args||{},pr=a.p_project||null,admin=me.role==='admin';
+ return (s,me)=>{if(s.op!=='rpc'||!/^nv_(survey_|appr_route|appr_routes|appr_days|project_path|bld_appr)/.test(s.fn))return null;const a=s.args||{},pr=a.p_project||null,admin=me.role==='admin';
   switch(s.fn){
    case 'nv_survey_people':if(!admin)return err('not allowed');return ok({staff:db.nv_staff.filter(x=>x.active!==false).map(x=>({id:x.user_id,name:x.name||x.email,email:x.email,role:x.role})).concat([{id:'u-sys',name:'System',email:'sys@x.com',role:'sysadmin'}]),emps:db.nv_employees.map(e=>({id:e.id,number:e.number,name:e.name,email:e.email||null,user_id:e.user_id||null}))});
    case 'nv_survey_list':if(!admin)return err('not allowed');return ok({mode:cfg.mode,can:true,can_cfg:true,rows:plan.filter(p=>p.project_id===pr).map(row)});
@@ -47,6 +47,8 @@ module.exports=function({db,err}){
    case 'nv_appr_route_summary':{const o={};for(const pr of [...(db.nv_projects||[]).map(x=>x.id),'']){const P=pathOf(pr),cf=route[pr]||{},n=P.stages.length;o[pr]={own:!!P.project_id,stages:P.stages.map((st,i)=>({name:st.name,src:(cf[st.id]||{}).src||(i===n-1?'approver':'path')}))}}return ok(o)}
    case 'nv_bld_appr_set':{if(String(a.p_reason||'').trim().length<3)return err('reason required');const pr=a.p_project||'';const i=bld.findIndex(b=>b.p===pr&&b.s===a.p_school&&b.st===a.p_stage);if(i>=0)bld.splice(i,1);
     if((a.p_users||[]).length)bld.push({p:pr,s:a.p_school,st:a.p_stage,users:a.p_users});rlog.push({p:pr,at:new Date().toISOString(),stage_id:a.p_stage,action:'building',before_data:null,after_data:{school:a.p_school,users:a.p_users},reason:a.p_reason,actor:'System'});return ok({ok:true})}
+   case 'nv_appr_days_all':return ok(M99days);
+   case 'nv_appr_days_set':{if(!a.p_reason||a.p_reason.trim().length<3)return err('reason required');const pr=a.p_project||'';M99days[pr]=M99days[pr]||{};if(a.p_days==null)delete M99days[pr][a.p_stage];else M99days[pr][a.p_stage]=Math.round(a.p_days*2)/2;rlog.push({p:pr,at:new Date().toISOString(),stage_id:a.p_stage,action:'days',before_data:null,after_data:{days:a.p_days},reason:a.p_reason,actor:'System'});return ok({ok:true})}
    case 'nv_bld_appr_list':return ok(bld.filter(b=>b.p===(a.p_project||'')).map(b=>({school:b.s,stage:b.st,users:b.users})));
    case 'nv_survey_my':{const e=me.emp&&me.emp.id;return ok({mode:cfg.mode,emp:e||null,rows:e?plan.filter(p=>p.assess.some(x=>x.emp===e)).map(p=>({school_id:p.school_id,project_id:p.project_id,wave:p.wave,start_on:p.start_on,end_on:p.end_on,cats:p.assess.find(x=>x.emp===e).cats,
      team:p.assess.map(x=>({emp:x.emp,name:(db.nv_employees.find(y=>y.id===x.emp)||{}).name,cats:x.cats})),leader:null,supervisor:null,approver:p.approver_id==='u-sys'?'System':null})):[]})}}

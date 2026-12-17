@@ -37,6 +37,8 @@ const staffRole=()=>Cloud.on?(Cloud.staffRole||(Cloud.role==='admin'?'owner':Clo
 const canUsers=()=>can('users');
 const isOwnerRole=()=>['owner','sysadmin'].includes(staffRole());
 const isSys=()=>!!(Cloud.on&&Cloud.sys);
+/* NV109 — only the platform owner (system Admin) changes the application logo; offline (one device) stays free */
+const logoLock109=()=>!!(Cloud.on&&!Cloud.sys);
 /* NV77: companies, subscriptions, contracts and client requests — only the platform owner and the Admins he delegates (server: nv_platform; a database before 059 has no flag: any Admin, as before) */
 const platOn=()=>(isSys()&&Cloud.platform!==false)||!!(window.Cloud&&Cloud.on&&Cloud.plat84);
 
@@ -366,12 +368,12 @@ function vSettings(){if(!can('settings'))return go('#admin/asset-types');
    <div class="row g-2 align-items-end"><div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="ai_on" ${aiCfg().on?'checked':''}><label class="form-check-label small" for="ai_on">تفعيل المساعد لكل المستخدمين</label></div></div>
     <div class="col-6"><label class="form-label small mb-0" for="ai_daily">الحد اليومي لكل مستخدم (طلب / يوم)</label><input type="number" id="ai_daily" class="form-control form-control-sm" min="1" max="1000" value="${esc(aiCfg().daily)}"></div></div>
    ${Cloud.on?'<button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="aiUsageBtn"><i class="bi bi-bar-chart me-1"></i>الاستخدام في آخر 30 يوماً</button><div id="aiUsage" class="mt-2"></div>':''}</div>
-  <div class="mb-3"><label for="application_logo" class="form-label">شعار التطبيق</label><input type="file" id="application_logo" class="form-control" accept="image/png,image/jpeg,image/jpg,image/gif,image/svg+xml,image/webp">
+  <div class="mb-3" id="logo109"><label for="application_logo" class="form-label">شعار التطبيق</label>${logoLock109()?'<div class="alert alert-secondary py-2 small mb-0" data-logo109="lock"><i class="bi bi-lock me-1"></i>شعار Solvix يغيّره مالك المنصة فقط.</div>':'<input type="file" id="application_logo" class="form-control" accept="image/png,image/jpeg,image/jpg,image/gif,image/svg+xml,image/webp">'}
    <div class="mt-2"><p class="text-muted small mb-1">الشعار الحالي:</p><img src="${esc(logoURL())}" alt="شعار التطبيق" class="img-thumbnail" style="max-height: 80px; max-width: 200px;" id="logo-preview"></div></div>
   </div><div class="card-footer"><button type="submit" class="btn btn-primary">حفظ</button></div></form></div></div></div>`);
   if($('#aiUsageBtn'))$('#aiUsageBtn').onclick=()=>ai55Usage($('#aiUsage'));
-  let logo=null;$('#application_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{logo=await blobToData(await resizeImage(f,600,.9));$('#logo-preview').src=logo}catch(er){alert(er.message)}};
-  $('#f').onsubmit=async e=>{e.preventDefault();const n=$('#application_name').value.trim();if(!n)return;S.settings.app_name=n;S.settings.admin_email=$('#admin_email').value.trim();if(logo)S.settings.logo=logo;S.settings.geo={m:Math.min(5000,Math.max(50,Math.round(+$('#geo_m').value||300))),block:$('#geo_block').checked,stamp:!$('#geo_nostamp').checked};S.settings.ops=Object.assign({},S.settings.ops||{},{target:Math.min(2000,Math.max(1,Math.round(+$('#ops_target').value||40))),zone:{on:$('#ops_zone').checked,l:$('#ops_zone_l').value.trim().slice(0,40)||'المنطقة / القسم'}});
+  let logo=null;if($('#application_logo'))$('#application_logo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{logo=await blobToData(await resizeImage(f,600,.9));$('#logo-preview').src=logo}catch(er){alert(er.message)}};
+  $('#f').onsubmit=async e=>{e.preventDefault();const n=$('#application_name').value.trim();if(!n)return;S.settings.app_name=n;S.settings.admin_email=$('#admin_email').value.trim();if(logo&&!logoLock109())S.settings.logo=logo;S.settings.geo={m:Math.min(5000,Math.max(50,Math.round(+$('#geo_m').value||300))),block:$('#geo_block').checked,stamp:!$('#geo_nostamp').checked};S.settings.ops=Object.assign({},S.settings.ops||{},{target:Math.min(2000,Math.max(1,Math.round(+$('#ops_target').value||40))),zone:{on:$('#ops_zone').checked,l:$('#ops_zone_l').value.trim().slice(0,40)||'المنطقة / القسم'}});
     if($('#ai_on')&&($('#ai_on').checked||S.settings.ai))S.settings.ai={on:$('#ai_on').checked,daily:Math.min(1000,Math.max(1,Math.round(+$('#ai_daily').value||50)))};
     await saveNow('settings');if(Cloud.on){await Cloud.sync();if(Cloud.err){setAFlash('لم يُحفظ في قاعدة البيانات: '+Cloud.err.message,'danger');return vSettings()}}setAFlash('تم حفظ الإعدادات.');vSettings()};
 }
@@ -522,7 +524,7 @@ async function loadStaff(){const box=$('#staffBox');if(!box)return;let list=[],e
   $$('[data-role]',box).forEach(x=>x.onchange=()=>{const u=list.find(y=>y.user_id===x.dataset.role);rpc('nv_staff_set',{p_user:u.user_id,p_role:x.value,p_active:u.active},`تم تغيير دور ${u.name} إلى ${ROLE_L[x.value]}.`)});
   $$('[data-act]',box).forEach(x=>x.onchange=()=>{const u=list.find(y=>y.user_id===x.dataset.act);rpc('nv_staff_set',{p_user:u.user_id,p_role:R(u.role),p_active:x.checked},x.checked?'تم تفعيل المستخدم.':'تم إيقاف المستخدم.')});
   $$('[data-user-delete]',box).forEach(b=>b.onclick=async()=>{try{if(await deleteLogin(b.dataset.userDelete))vEmployees()}catch(e){alert(e.message)}});
-  $$('[data-pw]',box).forEach(b=>b.onclick=()=>{const u=list.find(y=>y.user_id===b.dataset.pw);const pw=prompt(`كلمة مرور جديدة لـ ${u.email} (8 أحرف على الأقل):`,genPw());if(!pw)return;rpc('nv_staff_set_password',{p_user:u.user_id,p_password:pw},`تم تغيير كلمة المرور. أعطها لـ ${u.email}: ${pw}`)});
+  $$('[data-pw]',box).forEach(b=>b.onclick=()=>{const u=list.find(y=>y.user_id===b.dataset.pw);const pw=prompt(`كلمة مرور جديدة لـ ${u.email} (8 أحرف على الأقل):`,genPw());if(!pw)return;if(!window.cr105)return rpc('nv_staff_set_password',{p_user:u.user_id,p_password:pw},`تم تغيير كلمة المرور. أعطها لـ ${u.email}: ${pw}`);(async()=>{try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_staff_set_password',{p_user:u.user_id,p_password:pw}));setAFlash('تم تغيير كلمة المرور.');await vEmployees();cr105({name:u.name||u.email,role:(typeof ROLE_L!=='undefined'&&ROLE_L[u.role])||u.role,email:u.email,pw})}catch(er){setAFlash(er.message,'danger');vEmployees()}})()});
 }
 </script>
 <script id="nv-nv12">
@@ -863,7 +865,7 @@ function vEmployees(){const cnt=new Map();for(const c of S.collections)cnt.set(c
   document.getElementById('nvt-employees').addEventListener('click',async e=>{const b=e.target.closest('[data-delemp]');if(b&&await deleteEmployees([b.dataset.delemp]))vEmployees()})}
 async function setEmpPw(id){const e=get('employees',id);if(!e)return;if(Cloud.pendingCount())await Cloud.sync();
   const pw=prompt(`كلمة المرور لـ ${e.name} (${e.number}) — 8 أحرف على الأقل. اترك المقترحة أو اكتب غيرها:`,genPw());if(!pw)return;
-  try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_emp_set_login',{p_emp:e.id,p_password:pw}));alert(`تم.\n\nالبريد: ${e.email||'(بدون بريد — يدخل بالرقم الوظيفي '+e.number+')'}\nكلمة المرور: ${pw}\n\nيفتح مشرف الميدان رابط Solvix ويدخل بهما.`);await loadEmpLogins(true);vEmployees()}catch(er){alert(er.message)}}
+  try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_emp_set_login',{p_emp:e.id,p_password:pw}));if(window.cr105){await loadEmpLogins(true);await vEmployees();return cr105({name:e.name,role:'مشرف ميدان',email:e.email||('الرقم الوظيفي '+e.number),pw})}alert(`تم.\n\nالبريد: ${e.email||'(بدون بريد — يدخل بالرقم الوظيفي '+e.number+')'}\nكلمة المرور: ${pw}\n\nيفتح مشرف الميدان رابط Solvix ويدخل بهما.`);await loadEmpLogins(true);vEmployees()}catch(er){alert(er.message)}}
 async function createLogins(list){if(!list.length)return alert('لكل المحددين حسابات دخول بالفعل.');
   if(!confirm(`إنشاء حسابات دخول لـ ${list.length} مشرف ميدان؟ سيُنزَّل ملف Excel بكلمات المرور — احفظه بأمان وأعطِ كل مشرف سطره فقط.`))return;
   await Cloud.sync();const c=await Cloud.sb();const rows=[['الرقم الوظيفي','الاسم','البريد (للدخول)','كلمة المرور','الرابط']];let ok=0;toast('جارٍ إنشاء الحسابات…',4000);

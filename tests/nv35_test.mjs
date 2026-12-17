@@ -153,5 +153,38 @@ try{
   const r=await call('projects_sync',{client_id:first});assert.equal(r.ok,true);assert.ok(r.added>=1);
   assert.ok(db.nv_client_projects.some(x=>x.remote_id==='local-7'&&x.code==='LOCAL-7'&&x.status==='paused'));assert.equal(db.nv_client_projects.find(x=>x.id==='reg-1').status,'closed')});
  await test('NV98: a viewer of the platform team cannot push or sync',async()=>{assert.equal((await call('project_push',{client_id:first,project_id:'reg-1'},'admin2')).status,403)});
+ await test('NV108: login_check names the case without signing in (ok / none + the project that has the e-mail)',async()=>{
+  const A='https://tenant-a.supabase.co',B='https://tenant-b.supabase.co';
+  let r=await call('login_check',{email:'OWNER-a@test.invalid',project_url:A},'nobody');assert.equal(r.ok,true);assert.equal(r.state,'ok');assert.equal(r.project,'عميل a');
+  r=await call('login_check',{email:'ghost@test.invalid',project_url:A},'nobody');assert.equal(r.state,'none');
+  r=await call('login_check',{email:'owner-a@test.invalid',project_url:B},'nobody');assert.equal(r.state,'none');assert.equal(r.others[0].name,'عميل a');
+  r=await call('login_check',{email:'owner-a@test.invalid',project_url:'https://unknown.supabase.co'},'nobody');assert.equal(r.state,'project')});
+ await test('NV108: a 6-digit code by mail resets the password in the client project; wrong / reused codes are refused',async()=>{
+  const A='https://tenant-a.supabase.co',n0=mail.length;
+  let r=await call('pw_send',{email:'owner-a@test.invalid',project_url:A},'nobody');assert.equal(r.ok,true);assert.equal(r.minutes,15);
+  const m=mail[mail.length-1];assert.equal(mail.length,n0+1);assert.deepEqual(m.to,['owner-a@test.invalid']);const code=m.html.match(/>(\d{6})</)[1];
+  assert.ok(!JSON.stringify(db.nv_pw_codes).includes(code),'the code is stored hashed');
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code:code==='000000'?'111111':'000000',password:'NewPass-108'},'nobody');assert.equal(r.error,'wrong code');
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code,password:'short'},'nobody');assert.equal(r.error,'weak password');
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code,password:'NewPass-108'},'nobody');assert.equal(r.ok,true);
+  const u=[...backend(A).users.values()].find(x=>x.email==='owner-a@test.invalid');assert.equal(u.password,'NewPass-108');assert.equal(u.email_confirm,true);
+  r=await call('pw_reset',{email:'owner-a@test.invalid',project_url:A,code,password:'Again-108x'},'nobody');assert.equal(r.error,'expired');
+  r=await call('pw_send',{email:'ghost@test.invalid',project_url:A},'nobody');assert.equal(r.ok,false);assert.equal(r.state,'none')});
+ await test('NV108: at most 5 codes an hour for one e-mail',async()=>{const A='https://tenant-a.supabase.co';let last;for(let i=0;i<6;i++)last=await call('pw_send',{email:'owner-a@test.invalid',project_url:A},'nobody');assert.equal(last.error,'too many attempts')});
+ await test('NV110: team lists the client project accounts with role and owner mark',async()=>{const c=db.nv_clients.find(x=>x.id===first),B=backend(c.project_url);
+  const m={id:crypto.randomUUID(),email:'mgr110@test.invalid',user_metadata:{full_name:'مدير 110'}};B.users.set(m.id,m);B.tables.nv_staff.push({user_id:m.id,email:m.email,name:'مدير 110',role:'manager',active:true});
+  const r=await call('team',{client_id:first});assert.equal(r.ok,true);const o=r.users.find(u=>u.owner),g=r.users.find(u=>u.id===m.id);
+  assert.equal(o.role,'owner');assert.equal(g.role,'manager');assert.equal(g.active,true);assert.ok(r.link);assert.ok(r.sub);assert.ok(!JSON.stringify(r).includes('password'))});
+ await test('NV110: user_pw sets a new password on that account only and returns it once',async()=>{const c=db.nv_clients.find(x=>x.id===first),B=backend(c.project_url),u=[...B.users.values()].find(x=>x.email==='mgr110@test.invalid');
+  const r=await call('user_pw',{client_id:first,user_id:u.id});assert.equal(r.ok,true);assert.ok(r.password.length>=8);assert.equal(B.users.get(u.id).password,r.password);assert.equal(r.login_email,'mgr110@test.invalid');
+  assert.ok(!JSON.stringify(db.nv_audit.slice(-1)).includes(r.password));
+  assert.equal((await call('user_pw',{client_id:first,user_id:u.id,password:'short'})).ok,false);
+  assert.equal((await call('user_pw',{client_id:second,user_id:u.id})).ok,false,'another client cannot reach this account')});
+ await test('NV110: user_set stops / enables and changes the title, never the main owner',async()=>{const c=db.nv_clients.find(x=>x.id===first),B=backend(c.project_url),u=[...B.users.values()].find(x=>x.email==='mgr110@test.invalid');
+  assert.equal((await call('user_set',{client_id:first,user_id:u.id,active:false})).ok,true);assert.equal(B.tables.nv_staff.find(x=>x.user_id===u.id).active,false);assert.equal(B.users.get(u.id).ban_duration,'876000h');
+  assert.equal((await call('user_set',{client_id:first,user_id:u.id,active:true,role:'coordinator'})).ok,true);assert.equal(B.tables.nv_staff.find(x=>x.user_id===u.id).role,'coordinator');
+  assert.equal((await call('user_set',{client_id:first,user_id:u.id,role:'sysadmin'})).ok,false);
+  assert.equal((await call('user_set',{client_id:first,user_id:c.remote_user_id,active:false})).ok,false);
+  assert.equal((await call('user_pw',{client_id:first,user_id:u.id},'team-view')).status,403)});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}

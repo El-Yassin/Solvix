@@ -8684,3 +8684,86 @@ revoke all on function public.nv_login_route_rate(text) from public, anon, authe
 revoke all on function public.nv_login_route(text), public.nv_login_code(text) from public;
 grant execute on function public.nv_login_route(text), public.nv_login_code(text) to anon, authenticated;
 notify pgrst, 'reload schema';
+
+-- NV108: password reset by a 6-digit code + a clear sign-in message, in the SITE / provider project (where «client-manager» runs).
+-- client-manager (public actions login_check / pw_send / pw_reset) keeps the codes and the attempt log here, finds the account in the
+-- site project or in a client project (with that client's stored service key) and sets the new password itself — no reset link,
+-- so no «Redirect URLs» setting is needed in each new project. Codes are stored hashed (SHA-256 with a random salt). Re-run safe.
+create table if not exists public.nv_pw_codes(
+  id uuid primary key default gen_random_uuid(), project_url text not null, email text not null, user_id uuid not null,
+  salt text not null, hash text not null, expires_at timestamptz not null, tries int not null default 0, used_at timestamptz,
+  created_at timestamptz not null default now());
+create index if not exists nv_pw_codes_k on public.nv_pw_codes(project_url, email, created_at desc);
+create table if not exists public.nv_pw_log(id bigint generated always as identity primary key, k text not null, at timestamptz not null default now());
+create index if not exists nv_pw_log_k on public.nv_pw_log(k, at desc);
+alter table public.nv_pw_codes enable row level security;
+alter table public.nv_pw_log enable row level security;
+revoke all on public.nv_pw_codes, public.nv_pw_log from public, anon, authenticated;
+do $g$ begin
+  execute 'grant select, insert, update, delete on public.nv_pw_codes, public.nv_pw_log to service_role';
+exception when undefined_object then null; end $g$;
+create or replace function public.nv_pw_cleanup() returns int language plpgsql security definer set search_path = public as $$
+declare k int; begin
+  delete from public.nv_pw_codes where created_at < now() - interval '2 days';
+  delete from public.nv_pw_log where at < now() - interval '2 days'; get diagnostics k = row_count; return k; end $$;
+revoke all on function public.nv_pw_cleanup() from public, anon, authenticated;
+do $do$ begin
+  if exists(select 1 from pg_namespace where nspname = 'cron') then
+    begin
+      execute $c$select cron.unschedule(jobid) from cron.job where jobname = 'nv-pw-clean'$c$;
+      execute $c$select cron.schedule('nv-pw-clean', '41 3 * * *', 'select public.nv_pw_cleanup()')$c$;
+    exception when others then null; end;
+  end if;
+end $do$;
+notify pgrst, 'reload schema';
+
+-- NV109: only the platform owner (an active system Admin) changes the application logo «شعار التطبيق».
+-- Run in EVERY database (site project and every client project). Re-run safe.
+-- A trigger guards every write path (nv_settings_save, direct updates); the service role / SQL editor (no auth.uid()) is allowed.
+create or replace function public.nv_logo_guard_trg() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (new.data->'logo') is distinct from (old.data->'logo') and auth.uid() is not null and not public.nv_is_sys() then
+    raise exception 'logo is platform only' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+revoke all on function public.nv_logo_guard_trg() from public, anon, authenticated;
+drop trigger if exists nv_logo_guard_t on public.nv_settings;
+create trigger nv_logo_guard_t before update on public.nv_settings for each row execute function public.nv_logo_guard_trg();
+notify pgrst, 'reload schema';
+
+-- NV111: a deadline («المهلة») per approval stage of each project, shown on the approval stepper.
+-- Run in EVERY client database (after 075 / 076). Re-run safe. A stage without a row uses the default of 2 days.
+create table if not exists public.nv_appr_days(
+  project_id text not null default '', stage_id text not null, days numeric(4,1) not null check(days>=0.5 and days<=60),
+  updated_at timestamptz not null default now(), updated_by uuid, primary key(project_id, stage_id));
+alter table public.nv_appr_days enable row level security;
+revoke all on public.nv_appr_days from public, anon, authenticated;
+grant all on public.nv_appr_days to service_role;
+-- every project's deadlines for the devices that show approvals ({project: {stage: days}}, '' = buildings without a project)
+create or replace function public.nv_appr_days_all() returns jsonb language sql stable security definer set search_path=public as $$
+  select case when public.nv_can_read() or public.nv_perm('review') or public.nv_member()
+    then coalesce((select jsonb_object_agg(p, m) from (select project_id p, jsonb_object_agg(stage_id, days) m from public.nv_appr_days group by project_id) x),'{}'::jsonb)
+    else '{}'::jsonb end $$;
+revoke all on function public.nv_appr_days_all() from public, anon;
+grant execute on function public.nv_appr_days_all() to authenticated;
+create or replace function public.nv_appr_days_set(p_project text, p_stage text, p_days numeric, p_reason text) returns jsonb
+language plpgsql security definer set search_path=public as $$
+declare pr text:=coalesce(p_project,''); old numeric;
+begin
+  if not public.nv_perm('settings') then raise exception 'not allowed' using errcode='42501'; end if;
+  if length(trim(coalesce(p_reason,'')))<3 then raise exception 'reason required'; end if;
+  if pr<>'' and not exists(select 1 from public.nv_projects where id=pr) then raise exception 'project not found'; end if;
+  if not exists(select 1 from public.nv_approval_paths p, jsonb_array_elements(p.stages) s where p.id=public.nv_appr_path_of(pr) and s->>'id'=p_stage) then raise exception 'stage not found'; end if;
+  if p_days is not null and (p_days<0.5 or p_days>60) then raise exception 'days between 0.5 and 60'; end if;
+  select days into old from public.nv_appr_days where project_id=pr and stage_id=p_stage;
+  if p_days is null then delete from public.nv_appr_days where project_id=pr and stage_id=p_stage;
+  else insert into public.nv_appr_days(project_id,stage_id,days,updated_by) values(pr,p_stage,round(p_days*2)/2,auth.uid())
+    on conflict(project_id,stage_id) do update set days=excluded.days,updated_at=now(),updated_by=auth.uid(); end if;
+  insert into public.nv_project_approval_log(actor,project_id,stage_id,action,before_data,after_data,reason)
+    values(auth.uid(),pr,p_stage,'days',case when old is null then null else jsonb_build_object('days',old) end,case when p_days is null then null else jsonb_build_object('days',round(p_days*2)/2) end,trim(p_reason));
+  return jsonb_build_object('ok',true);
+end $$;
+revoke all on function public.nv_appr_days_set(text,text,numeric,text) from public, anon;
+grant execute on function public.nv_appr_days_set(text,text,numeric,text) to authenticated;
+notify pgrst, 'reload schema';

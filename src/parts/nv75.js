@@ -62,6 +62,6 @@ function dash75(list){const F=list.map(c=>({c,fl:d75Flags(c)})),has=k=>x=>x.fl.s
 function bindDash75(list){const re=()=>{const d=$('#d75');if(d){d.outerHTML=dash75(list);bindDash75(list)}};
   $$('[data-d75f]').forEach(b=>b.onclick=()=>{D75.f=b.dataset.d75f;re()});
   const q=$('#d75Q');if(q)q.oninput=()=>{D75.q=q.value;const pos=q.selectionStart;re();const n=$('#d75Q');n.focus();n.setSelectionRange(pos,pos)};
-  $$('[data-d75row]').forEach(r=>r.ondblclick=()=>{const b=document.querySelector(`[data-client-edit="${r.dataset.d75row}"]`);if(b)b.click()});
+  $$('[data-d75row]').forEach(r=>{r.title='اضغط لفتح صفحة المالك';r.onclick=e=>{if(e.target.closest('a,button,input,select'))return;go('#admin/clients/'+r.dataset.d75row)}});
   const rb=$('#d75Refresh');if(rb)rb.onclick=async()=>{rb.disabled=true;try{const r=await clientAction('usage');const bad=(r.results||[]).filter(x=>x.error).length;toast(`تم تحديث ${nf(r.checked)} عميل${bad?` — تعذّر ${nf(bad)}`:''}.`,5000);vClients()}catch(e){toast(e.message,8000);rb.disabled=false}}}
 </script>

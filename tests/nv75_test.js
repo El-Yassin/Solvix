@@ -46,7 +46,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await a.click('[data-d75f="all"]');await a.fill('#d75Q','c@client');await a.waitForFunction(()=>document.querySelectorAll('#d75T tbody tr[data-d75row]').length===1);ok(true,'search by e-mail');
  await a.fill('#d75Q','');await a.waitForFunction(()=>document.querySelectorAll('#d75T tbody tr[data-d75row]').length===3);
  // edit client B: the form shows its project limit and parts, saving sends them
- await a.dblclick('#d75T tr[data-d75row="22222222-2222-2222-2222-222222222222"]');await a.waitForFunction(()=>document.querySelector('#cl_id').value.startsWith('2222'));
+ await a.evaluate(()=>{const b=document.querySelector('[data-client-edit="22222222-2222-2222-2222-222222222222"]');b&&b.click()});await a.waitForFunction(()=>document.querySelector('#cl_id').value.startsWith('2222'));
  ok(await a.evaluate(()=>!document.querySelector('#cl_mod_all').checked&&document.querySelector('[data-clmod=recon]').checked&&!document.querySelector('[data-clmod=ai]').checked&&!document.querySelector('[data-clmod=map]').checked),'the parts of client B are shown');
  await a.fill('#cl_max_projects','4');await a.check('[data-clmod=map]');await a.click('#clientSave');
  await a.waitForFunction(()=>!document.querySelector('#cl_id')||document.querySelector('#cl_id').value==='');
