@@ -65,6 +65,25 @@ Deno.serve(async (req) => {
       const sid = await send(to, [], `${l.app} — طلب عرض جديد: ${l.name}${l.company ? " (" + l.company + ")" : ""}`, html);
       return json({ ok: true, sent: true, id: sid });
     }
+    // NV118: a client rejected a building / project — the management and that building's team, once (nv_signoff_mail_claim)
+    if (body.kind === "signoff") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: "invalid request" }, 400);
+      const { data: r, error } = await adm().rpc("nv_signoff_mail_claim", { p_id: id });
+      if (error) return json({ error: error.message }, 500);
+      if (!r) return json({ ok: true, sent: false });
+      const to = [...new Set(((r.to || []) as string[]).filter(isMail))];
+      if (!to.length) return json({ ok: true, sent: false, reason: "no recipients" });
+      const t = r.target || {};
+      const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
+        <h3 style="margin:0 0 8px;color:#b91c1c">⛔ رفض ممثل العميل ${esc(t.kind || "")}: ${esc(t.name || r.ref)}</h3>
+        <table cellpadding="5" style="border-collapse:collapse"><tr><td style="color:#64748b">بواسطة</td><td><b>${esc(r.by_name || "")}</b></td></tr>
+        <tr><td style="color:#64748b">الوقت</td><td>${esc(String(r.at || "").slice(0, 16).replace("T", " "))}</td></tr></table>
+        <p style="background:#fef2f2;border:1px solid #fecaca;padding:8px 12px;border-radius:8px;white-space:pre-wrap"><b>السبب:</b> ${esc(r.note || "—")}</p>
+        <p>راجع الملاحظة وصحّح ما يلزم، ثم اطلب من العميل الاعتماد مرة أخرى من «بوابة العميل».</p></div>`;
+      const sid = await send(to, [], `${r.app} — رفض العميل ${t.kind || ""}: ${t.name || r.ref}`, html);
+      return json({ ok: true, sent: true, id: sid });
+    }
     if (body.kind === "support" || body.kind === "support_reply") {
       const id = String(body.id || "");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: "invalid request" }, 400);

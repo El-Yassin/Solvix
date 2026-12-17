@@ -77,7 +77,7 @@ async function vPortal77(){if(!(Cloud.on&&(Cloud.rep77||can('view'))))return go(
   const act=async(spec,dec)=>{const [kind,ref]=spec.split(':');let note='';
     if(dec==='rejected'){note=prompt('سبب الرفض (يظهر للفريق لمعالجته):');if(note==null)return;if(note.trim().length<3)return toast('اكتب سبب الرفض.',4000)}
     else{const q=prompt(kind==='project'?'اعتماد تسليم المشروع كاملاً. ملاحظة (اختيارية):':'اعتماد تسليم هذا المبنى. ملاحظة (اختيارية):','');if(q==null)return;note=q}
-    try{const r=await (await Cloud.sb()).rpc('nv_signoff_act',{p_kind:kind,p_ref:ref,p_decision:dec,p_note:note});if(r.error)throw Error(r.error.message);toast(dec==='approved'?'تم الاعتماد.':'سُجّل الرفض وسيُبلَّغ الفريق.',4000);vPortal77()}
+    try{const r=await (await Cloud.sb()).rpc('nv_signoff_act',{p_kind:kind,p_ref:ref,p_decision:dec,p_note:note});if(r.error)throw Error(r.error.message);if(dec==='rejected'&&r.data&&r.data.id)(await Cloud.sb()).functions.invoke('solvix-mail',{body:{kind:'signoff',id:r.data.id}}).catch(()=>{});toast(dec==='approved'?'تم الاعتماد.':'سُجّل الرفض وسيُبلَّغ الفريق.',4000);vPortal77()}
     catch(e){toast(so77Err(e.message),7000)}};
   $$('[data-p77ok]').forEach(b=>b.onclick=()=>act(b.dataset.p77ok,'approved'));$$('[data-p77no]').forEach(b=>b.onclick=()=>act(b.dataset.p77no,'rejected'))}
 const so77Err=m=>({'sign-off not in contract':'اعتماد التسليم غير مشمول في العقد.','building not completed':'المبنى لم يكتمل بعد.','project not completed':'لم تكتمل كل مباني المشروع.','reason required':'اكتب سبب الرفض.','subscription ended':'انتهى الاشتراك.'})[Object.keys({'sign-off not in contract':1,'building not completed':1,'project not completed':1,'reason required':1,'subscription ended':1}).find(k=>String(m).includes(k))]||m;
