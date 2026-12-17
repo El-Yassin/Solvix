@@ -23,7 +23,7 @@
 </style>
 <script id="nv-nv102">
 /* NV102 (migration 077): approval stages as connected blocks.
-   - «اعتماد الجرد»: every asset card shows its route as blocks (done ✓ / current glowing / returned red / next faded), each with its owner.
+   - «اعتماد الحصر»: every asset card shows its route as blocks (done ✓ / current glowing / returned red / next faded), each with its owner.
    - Route tab: blocks with icons; «⚡ ابدأ بأربع مراحل» names the 4 blocks and their owners at the start of a project (+ / − rows);
      «🏢 مسؤول خاص لمبنى» sets a building's own person per block (nv_bld_appr_set; wins over the project rule for that building only).
    - Plan table: ✅ per building opens the same building dialog. */

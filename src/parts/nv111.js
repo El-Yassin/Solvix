@@ -36,7 +36,7 @@ details.s111-adv>summary{cursor:pointer;font-size:.85rem;color:var(--bs-secondar
 /* NV111 — the approval cycle as one stepper (numbered circles; done ✓ green, current orange with the time left, late red),
    each stage with the people who approve it, «+» to add a person, × to remove, a click on a name to change him, and the stage deadline
    («المهلة», migration 083: nv_appr_days_all / nv_appr_days_set, default 2 days). Scope: the whole project (nv_appr_route_set) or
-   one building (nv_bld_appr_set). The same stepper heads every card of «اعتماد الجرد» with the time each stage took. */
+   one building (nv_bld_appr_set). The same stepper heads every card of «اعتماد الحصر» with the time each stage took. */
 const D111={days:null,at:0,scope:'',bld:null,bldP:null};
 const DEF111=2;
 async function days111(force){if(!Cloud.on)return D111.days={};if(!force&&D111.days&&Date.now()-D111.at<6e4)return D111.days;

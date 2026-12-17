@@ -36,7 +36,7 @@ async function loadApprovals(){if(!Cloud.on)throw Error('إدارة مسارات
  await saveNow('approval_paths');await saveNow('approvals');
 }
 PAGE_META.approvals=['bi-diagram-3','مسار الاعتماد ومراحله وسجل القرارات'];
-PAGE_META['approval-path']=['bi-signpost-split','ضبط مراحل اعتماد الجرد والمعتمد المسؤول'];
+PAGE_META['approval-path']=['bi-signpost-split','ضبط مراحل اعتماد الحصر والمعتمد المسؤول'];
 PAGE_META.conflicts=['bi-intersect','مقارنة التعديلات المحلية بنسخة الخادم'];
 PAGE_META.quality=['bi-clipboard-check','نواقص الصور والأرقام التسلسلية والمراجعة'];
 
@@ -55,7 +55,7 @@ async function vApprovals(){
  ${r?.status==='pending'&&allowed(r)?`<div class="sx36-actions"><input class="sx36-input" data-approval-note="${esc(c.id)}" maxlength="2000" placeholder="ملاحظة القرار — إلزامية عند الإرجاع"><button data-approve="${esc(c.id)}" ${opsOffline()?'disabled':''}>اعتماد هذه المرحلة</button><button class="danger" data-return="${esc(c.id)}" ${opsOffline()?'disabled':''}>إرجاع للتصحيح</button></div>`:''}
  ${r&&can('settings')?`<div class="sx36-actions"><select class="sx36-input" data-route="${esc(c.id)}">${(S.approval_paths||[]).slice().sort((a,b)=>b.version-a.version).map(x=>`<option value="${x.id}" ${x.id===(active?.id||r.path_id)?'selected':''}>${esc(x.name)} — إصدار ${x.version}</option>`).join('')}</select><button class="secondary" data-reroute="${esc(c.id)}" ${opsOffline()?'disabled':''}>تغيير المسار / إعادة فتح الاعتماد</button></div>`:''}
  ${asset?'<div id="approvalHistory"></div>':''}</article>`};
- opsShell('approvals','اعتماد الجرد',`<div class="sx36-row"><h3>اعتماد الجرد</h3>${can('settings')?'<a href="#admin/approval-path">إعداد مسار الاعتماد</a>':''}${window.vRoute100?'<a href="#admin/survey?t=appr">المسؤول عن كل مرحلة في المشروع</a>':''}<button class="secondary" id="approvalRefresh">تحديث الحالة</button></div>
+ opsShell('approvals','اعتماد الحصر',`<div class="sx36-row"><h3>اعتماد الحصر</h3>${can('settings')?'<a href="#admin/approval-path">إعداد مسار الاعتماد</a>':''}${window.vRoute100?'<a href="#admin/survey?t=appr">المسؤول عن كل مرحلة في المشروع</a>':''}<button class="secondary" id="approvalRefresh">تحديث الحالة</button></div>
  ${warning?`<p class="sx36-note">${esc(warning)} — المعروض آخر نسخة محلية، والقرارات تحتاج اتصالاً.</p>`:''}<p class="sx36-muted">مراجعة الصور مستقلة عن الاعتماد النهائي. تعديل بيانات الأصل يعيد اعتماده من المرحلة الأولى، وتبقى القرارات السابقة في السجل.</p>
  <form id="approvalFilter" class="sx36-actions"><select name="building" class="sx36-input"><option value="">كل المباني</option>${options}</select><select name="state" class="sx36-input">${[['pending','بانتظار'],['mine','المسند إليّ'],['returned','مُرجع'],['approved','معتمد نهائياً'],['all','الكل']].map(([v,l])=>`<option value="${v}" ${status===v?'selected':''}>${l}</option>`).join('')}</select><button>تصفية</button>${asset?'<a href="#admin/approvals?state=all">كل الجرد</a>':''}</form>
  <p>${nf(list.length)} أصل في هذا العرض.</p>${pg.items.map(card).join('')||'<p class="sx36-card">لا توجد أصول في هذا التصنيف.</p>'}${pg.footer}`);
@@ -76,10 +76,10 @@ async function vApprovals(){
 
 async function vApprovalPath(){
  if(!can('settings'))return go('#admin/approvals');let staff=[],problem='';try{await loadApprovals();if(canUsers())staff=Cloud.chk(await (await Cloud.sb()).from('nv_staff').select('user_id,name,email,role,active'))||[]}catch(e){problem=opsMessage(e)}
- const current=(S.approval_paths||[]).find(p=>p.active&&!p.project_id),initial=current?.stages||[{id:'review',name:'اعتماد الجرد',roles:['manager'],users:[]}];let stages=JSON.parse(JSON.stringify(initial));
- opsShell('approval-path','مسار اعتماد الجرد',`<div class="sx36-row"><h3>مسار اعتماد الجرد</h3><a href="#admin/approvals">قائمة الاعتماد</a></div>${problem?`<p class="sx36-note">${esc(problem)}</p>`:''}
+ const current=(S.approval_paths||[]).find(p=>p.active&&!p.project_id),initial=current?.stages||[{id:'review',name:'اعتماد الحصر',roles:['manager'],users:[]}];let stages=JSON.parse(JSON.stringify(initial));
+ opsShell('approval-path','مسار اعتماد الحصر',`<div class="sx36-row"><h3>مسار اعتماد الحصر</h3><a href="#admin/approvals">قائمة الاعتماد</a></div>${problem?`<p class="sx36-note">${esc(problem)}</p>`:''}
  <p>كل حفظ ينشئ إصداراً جديداً. يبقى الجرد السابق على إصداره حتى تختار نقله. لا يغيّر النقل الجماعي الجرد المعتمد نهائياً.</p>
- <form id="pathForm" class="sx36-card"><label>اسم المسار<input id="pathName" class="sx36-input" required maxlength="120" value="${esc(current?.name||'مسار اعتماد الجرد')}"></label><div id="pathStages"></div><button type="button" class="secondary" id="stageAdd">إضافة مرحلة</button>
+ <form id="pathForm" class="sx36-card"><label>اسم المسار<input id="pathName" class="sx36-input" required maxlength="120" value="${esc(current?.name||'مسار اعتماد الحصر')}"></label><div id="pathStages"></div><button type="button" class="secondary" id="stageAdd">إضافة مرحلة</button>
  <fieldset><legend>شروط الاعتماد النهائي — اختيارية</legend>${[['photos','وجود صورة الأصل كاملاً في التخزين (صورة لوحة البيانات اختيارية)'],['serial','وجود الرقم التسلسلي'],['review','اكتمال مراجعة الصور']].map(([k,l])=>`<label><input type="checkbox" id="gate_${k}" ${current?.requirements?.[k]?'checked':''}> ${l}</label>`).join('')}</fieldset>
  <label><input type="checkbox" id="pathMigrate"> نقل الجرد غير المعتمد إلى هذا المسار وإعادة مراحله من البداية</label><label>سبب النقل<input class="sx36-input" id="pathReason" maxlength="2000" placeholder="مطلوب فقط عند نقل الجرد السابق"></label><button type="submit" ${opsOffline()?'disabled':''}>حفظ إصدار جديد</button><p id="pathResult" role="status"></p></form>`);
  const collect=()=>stages=stages.map((s,i)=>{const assignee=$(`[data-stage-person="${i}"]`).value;return {...s,name:$(`[data-stage-name="${i}"]`).value.trim(),roles:assignee==='customRoles'?s.roles:assignee==='any'?['owner','manager','coordinator','sysadmin']:assignee.startsWith('role:')?[assignee.slice(5)]:[],users:assignee.startsWith('user:')?[assignee.slice(5)]:[]}});

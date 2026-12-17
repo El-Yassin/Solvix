@@ -95,7 +95,7 @@ function vEmployee(){
 /* school.blade.php */
 function schoolBlock(sc,empId){if(sc.status==='inactive'||sc.completed_at||S.collections.some(c=>c.school_id===sc.id&&c.employee_id!==empId)||(Cloud.on&&Cloud.busy.has(sc.id)))return t('This building is inactive, already completed, or being worked on by another employee.');return ''}
 function vSchool(err){
-  if(!needEmp())return;if(Cloud.on&&(!can('collect')||(Cloud.sub&&Cloud.sub.ok===false))){setFlash(Cloud.sub&&Cloud.sub.ok===false?tx('انتهى الاشتراك — لا يمكن بدء جرد جديد حتى التجديد.','The subscription has ended — no new collection until it is renewed.'):tx('ليست لديك صلاحية جرد أصول جديدة. راجع مدير المشروع.','You are not allowed to collect new assets. Ask the project manager.'));return go('#employee-data')}const e=curEmp();let selected=null,timer;
+  if(!needEmp())return;if(Cloud.on&&(!can('collect')||(Cloud.sub&&Cloud.sub.ok===false))){setFlash(Cloud.sub&&Cloud.sub.ok===false?tx('انتهى الاشتراك — لا يمكن بدء حصر جديد حتى التجديد.','The subscription has ended — no new collection until it is renewed.'):tx('ليست لديك صلاحية جرد أصول جديدة. راجع مدير المشروع.','You are not allowed to collect new assets. Ask the project manager.'));return go('#employee-data')}const e=curEmp();let selected=null,timer;
   fieldLayout(`<section id="screen-school" class="w-full max-w-2xl"><div class="bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
   <h2 class="text-2xl font-bold text-center mb-6">${t('Select Building')}</h2>
   <p class="text-gray-500 text-center mb-8">${t('Please search by building name, building number or identifier and select a building from the list')}</p>
@@ -344,7 +344,7 @@ function vSuccess(){
   if($('#tplNext'))$('#tplNext').onclick=()=>{const q=tplQ();const it=q.shift();setSess({tq:q});const ty=get('types',it.t)||{};add(true,{category_id:ty.cat||null,type_id:it.t,quantity:it.q||1,_msg:tx(`من قالب الغرفة: ${ty.ar||''} — أضف الصور والحالة.`,`From the room template: ${ty.ar||''} — add the photos and the condition.`)})};
   if($('#tplStop'))$('#tplStop').onclick=()=>{setSess({tq:[]});route()};
   $('#fin').onclick=()=>{const nl=list.filter(a=>a.employee_id===e.id&&a.type_id&&!labelOf(a)).length;if(nl&&!confirm(tx(`${nl} أصل لم يُؤكَّد لصق ملصقه بصورة بعد. إنهاء المبنى رغم ذلك؟`,`${nl} assets have no confirmed label photo yet. Finish anyway?`)))return;
-    if(!confirm(tx('إنهاء جرد هذا المبنى؟ لن يمكن إضافة أصول إليه بعد ذلك.','Finish this building? No more assets can be added after that.')))return;
+    if(!confirm(tx('إنهاء حصر هذا المبنى؟ لن يمكن إضافة أصول إليه بعد ذلك.','Finish this building? No more assets can be added after that.')))return;
     S.collections=S.collections.filter(x=>!(x.school_id===sc.id&&x.employee_id===e.id&&!x.submitted_at));
     Object.assign(sc,{completed_at:now(),completed_by:e.id,status:'inactive'});save('schools');save('collections');setSess({school:null,coll:null,tq:[]});if(Cloud.on)queueSchoolMail(sc.id,e.id);go('#job-completed')};
 }

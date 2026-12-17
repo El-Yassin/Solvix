@@ -17,7 +17,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  // --- shell + home
  ok(!!await p.$('#nv52Side')&&!!await p.$('#scanQR')&&!!await p.$('.nv52-bot'),'sidebar, scan item and bottom bar exist');
  const items=await p.$$eval('#nv52Side a',a=>a.map(x=>x.textContent.trim()));
- ok(['الرئيسية','مبانيّ','جرد أصل جديد','مسح ملصق','ما يحتاج إجراء','الملصقات','سجل أصولي','مهامي','دورات الجرد','حسابي','تسجيل الخروج'].every(w=>items.some(i=>i.includes(w))),'sidebar items: '+items.join(' | '));
+ ok(['الرئيسية','مبانيّ','حصر أصل جديد','مسح ملصق','ما يحتاج إجراء','الملصقات','سجل أصولي','مهامي','دورات الجرد','حسابي','تسجيل الخروج'].every(w=>items.some(i=>i.includes(w))),'sidebar items: '+items.join(' | '));
  ok(await p.$eval('#nv52Side a.on',a=>a.textContent.includes('الرئيسية')),'Home is the active item');
  ok(!await p.$('header .nv-scanbtn'),'old header buttons removed');
  ok((await val('#h52Today'))==='0,5,0,0,0','home: today 0 of target 5');
@@ -35,7 +35,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  const fill=async sn=>{const cat=await p.$eval('#a_category_id',s=>s.options[2].value);await p.selectOption('#a_category_id',cat);await p.selectOption('#a_l2',{index:1});await p.selectOption('#a_l3',{index:1});await p.selectOption('#a_type_id',{index:1});
   await p.fill('#a_quantity','1');await p.selectOption('#a_parent_child','Parent');await p.fill('#a_serial',sn);await p.selectOption('#a_condition_id',{index:2})};
  await fill('NV52-A');await p.setInputFiles('#aimg',png('a'));await p.waitForSelector('[data-shot="0"].ok');await p.click('#sb');await p.waitForSelector('#screen-success');
- ok(!!await p.$('#nv52Side a.on')&&await p.$eval('#nv52Side a.on',a=>a.textContent.includes('جرد أصل')),'success page: «collect» active, sidebar kept');
+ ok(!!await p.$('#nv52Side a.on')&&await p.$eval('#nv52Side a.on',a=>a.textContent.includes('حصر أصل')),'success page: «collect» active, sidebar kept');
  await p.click('#same');await p.waitForSelector('#a_category_id');await fill('NV52-B');await p.setInputFiles('#aimg',png('b'));await p.waitForSelector('[data-shot="0"].ok');await p.click('#sb');await p.waitForSelector('#screen-success');
  // a third asset started but not saved → «continue» on Home
  await p.click('#same');await p.waitForSelector('#a_category_id');
