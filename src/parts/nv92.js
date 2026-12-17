@@ -68,7 +68,7 @@ async function sp92Rpc(fn,args){const c=await sp92Client();const {data,error}=aw
 function sp92Diag(){let host='',pend='';try{host=new URL(Cloud.cfg().url).host}catch(e){}try{pend=Cloud.pendingCount?String(Cloud.pendingCount()):''}catch(e){}
   return {version:NV.version,page:String(location.hash||'#').split('?')[0].slice(0,80),app:typeof curEmp==='function'&&curEmp()?'field':'admin',online:String(navigator.onLine),pending:pend,
    err:window.Cloud&&Cloud.err?String(Cloud.err.message||Cloud.err).slice(0,250):'',screen:innerWidth+'x'+innerHeight,lang:navigator.language||'',ua:navigator.userAgent.slice(0,200),host}}
-function sp92Role(){try{if(typeof curEmp==='function'&&curEmp())return 'مشرف ميدان';return (window.ROLE_L&&ROLE_L[Cloud.staffRole||Cloud.role])||Cloud.staffRole||Cloud.role||''}catch(e){return ''}}
+function sp92Role(){try{if(typeof curEmp==='function'&&curEmp())return 'مُقيِّم';return (window.ROLE_L&&ROLE_L[Cloud.staffRole||Cloud.role])||Cloud.staffRole||Cloud.role||''}catch(e){return ''}}
 async function sp92Contact(){try{const c=JSON.parse(sessionStorage.getItem('nv92_ct')||'null');if(c)return c}catch(e){}
   let ct=null;try{const r=await sp92Rpc('nv_public_settings');ct=r&&r.data&&r.data.contact||null}catch(e){}
   if(!ct&&window.contact58){const x=contact58();if(x.phone||x.whatsapp||x.email)ct=x}ct=ct||{};try{sessionStorage.setItem('nv92_ct',JSON.stringify(ct))}catch(e){}return ct}

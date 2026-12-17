@@ -31,7 +31,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
  const f=await r2.$$eval('.ac.full',x=>x.map(c=>({tag:c.querySelector('.tag').textContent,figs:c.querySelectorAll('figure').length,qr:!!c.querySelector('figure.qr svg'),imgs:c.querySelectorAll('figure img').length,t:c.textContent})));
  ok(f.length===3&&f.every(x=>x.figs===4),'full report: one card per sent asset with 4 image slots');
  ok(f[0].tag==='10100009002'&&f[1].tag==='10100009003'&&f[2].tag==='10100009001','sorted by floor then room');
- const A=f.find(x=>x.tag==='10100009001');ok(A.imgs===3&&A.qr&&A.t.includes('S50-A')&&A.t.includes('مشرف الميدان'),'full card: asset, nameplate, QR, label + all data');
+ const A=f.find(x=>x.tag==='10100009001');ok(A.imgs===3&&A.qr&&A.t.includes('S50-A')&&A.t.includes('المُقيِّم'),'full card: asset, nameplate, QR, label + all data');
  const Cc=f.find(x=>x.tag==='10100009003');ok(Cc.imgs===0&&Cc.qr&&Cc.t.includes('لم يُطبع الملصق')&&Cc.t.includes('غير مرفقة (اختيارية)'),'full card: missing images labelled');
  ok((await r2.textContent('h1')).includes('التقرير الشامل'),'full report title');
  await r2.screenshot({path:B+'/shots/96-report-full.png',fullPage:true,timeout:15000}).catch(()=>console.log('note: full report screenshot skipped'));await r2.close();

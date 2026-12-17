@@ -18,7 +18,7 @@ const rpc=(user,fn,args)=>JSON.parse(M.handle(JSON.stringify({user:{id:user},op:
  await a.selectOption('#u_role','auditor');await a.waitForTimeout(200);ok(!!await a.$('#u_proj84:not(.d-none)')&&(await a.$$('[data-up84]')).length>=2,'add user: choose his projects');
  await a.fill('#u_name','مدقق 84');await a.fill('#u_email','aud84@x.com');await a.fill('#u_pw','auditor84');await a.uncheck('#u_pall');
  const p1=await a.$eval('[data-up84]',x=>x.dataset.up84);await a.check(`[data-up84="${p1}"]`);await a.click('#fu button.btn-primary');
- await a.waitForFunction(()=>/تمت إضافة/.test(document.body.textContent),null,{timeout:20000});await a.waitForTimeout(1200);
+ await a.waitForFunction(()=>/تمت إضافة/.test(document.body.textContent),null,{timeout:20000});await a.waitForTimeout(1200);await a.evaluate(()=>document.getElementById('cr105X')&&document.getElementById('cr105X').click());
  const st=M.db.nv_staff.find(x=>x.email==='aud84@x.com');ok(st&&st.role==='auditor'&&JSON.stringify(st.projects)===JSON.stringify([p1]),'the auditor is created on project 1 only');
  // ---- the matrix
  await a.waitForSelector('#m84T');ok((await a.$$('#m84T tr[data-m84]')).length===10,'matrix: 10 titles');
