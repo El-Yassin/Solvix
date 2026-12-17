@@ -1,0 +1,30 @@
+-- NV111 (migration 083): a deadline per approval stage of each project.
+\set ON_ERROR_STOP 1
+insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000111a1','own111@x.com'),('00000000-0000-0000-0000-0000000111a2','rd111@x.com') on conflict do nothing;
+insert into nv_staff(user_id,email,name,role) values ('00000000-0000-0000-0000-0000000111a1','own111@x.com','مالك','owner'),('00000000-0000-0000-0000-0000000111a2','rd111@x.com','قارئ','reader') on conflict do nothing;
+insert into nv_projects(id,code,name,kind) values ('p111','P111','مشروع 111','baseline') on conflict do nothing;
+update nv_approval_paths set active=false where active;
+insert into nv_approval_paths(name,stages,active) values('مسار 111','[{"id":"s1","name":"مراجعة","roles":["owner"],"users":[]},{"id":"s2","name":"نهائي","roles":["owner"],"users":[]}]',true);
+create or replace function pg_temp.ok(c boolean,m text) returns void language plpgsql as $$ begin if c is not true then raise exception 'FAIL %',m; end if; raise notice 'PASS %',m; end $$;
+create or replace function pg_temp.fails(q text,pat text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then if sqlerrm ~ pat then return true; end if; raise notice 'other error: %',sqlerrm; return false; end $$;
+set request.jwt.claim.sub='00000000-0000-0000-0000-0000000111a1';
+set role authenticated;
+select public.nv_appr_days_set('p111','s2',3,'مهلة المالك');
+select pg_temp.ok((public.nv_appr_days_all()->'p111'->>'s2')::numeric=3,'the owner sets a 3-day deadline for a stage');
+select public.nv_appr_days_set('p111','s2',1.3,'تقريب');
+select pg_temp.ok((public.nv_appr_days_all()->'p111'->>'s2')::numeric=1.5,'days are rounded to half a day');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_appr_days_set('p111','s2',90,'كثير')$q$,'between 0.5 and 60'),'more than 60 days is refused');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_appr_days_set('p111','zz',2,'مرحلة')$q$,'stage not found'),'an unknown stage is refused');
+select pg_temp.ok(pg_temp.fails($q$select public.nv_appr_days_set('p111','s2',2,'')$q$,'reason required'),'a reason is required');
+select public.nv_appr_days_set('','s1',1,'بلا مشروع');
+select pg_temp.ok((public.nv_appr_days_all()->''->>'s1')::numeric=1,'buildings without a project have their own deadlines');
+select public.nv_appr_days_set('p111','s2',null,'رجوع');
+select pg_temp.ok(not coalesce(public.nv_appr_days_all()->'p111','{}'::jsonb) ? 's2','null goes back to the default');
+reset role;
+select pg_temp.ok((select count(*) from nv_project_approval_log where action='days')=4,'every change is logged with its reason');
+set request.jwt.claim.sub='00000000-0000-0000-0000-0000000111a2';
+set role authenticated;
+select pg_temp.ok(pg_temp.fails($q$select public.nv_appr_days_set('p111','s1',2,'قارئ')$q$,'not allowed'),'a read-only account cannot change deadlines');
+select pg_temp.ok(public.nv_appr_days_all() ? '','but reads them');
+select pg_temp.ok(pg_temp.fails($q$select * from nv_appr_days$q$,'permission denied'),'the table is not read directly');
+reset role;
