@@ -31,6 +31,7 @@ function route(){
     if(a==='schools'){if(!b)return vSchools();if(b==='create')return vSchoolForm(null);return vSchoolForm(b)}
     if(a==='employees'){if(!b)return vEmployees();if(b==='create')return vEmployeeForm(null);return vEmployeeForm(b)}
     if(LK[a]){if(!b)return vLookup(a);if(b==='create')return vLookupForm(a,null);return vLookupForm(a,b)}
+    if(a==='journey'&&window.vJourney132)return vJourney132();
     if(a==='contracts'&&window.vContracts96)return vContracts96();
     if(a==='pprojects'&&window.vPProj98)return vPProj98(b);
     if(a==='survey'&&window.vSurvey99)return vSurvey99();
