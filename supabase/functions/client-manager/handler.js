@@ -181,7 +181,12 @@ Deno.serve(async req=>{
    const c=clientInput(body.client,true);if(c.project_url===new URL(url).origin)throw Error('لا يمكن استخدام مشروع الإدارة المركزية كقاعدة عميل.');
    const secret=String(body.service_key||'').trim();if(!isServiceKey(secret))throw Error('مفتاح service_role أو secret لمشروع العميل مطلوب.');
    clientId=crypto.randomUUID();c.id=clientId;c.credential_cipher=await encryptCredential(secret,encryption,c.id);if(body.defer)c.status='contract';
-   checked(await central.from('nv_clients').insert(c));await audit('CREATED',c.id,{name:c.name,email:c.email,project_url:c.project_url});
+   // NV128: a paid and approved price request is checked first, then linked right after the row is made (owner code, tax data, contract, invoice)
+   const reqId=body.request_id?String(body.request_id):null;if(reqId&&!/^[0-9a-f-]{36}$/i.test(reqId))throw Error('invalid request id');
+   if(reqId){const rq=(checked(await central.from('nv_requests').select('id,status,approved_at,client_id,linked_at').eq('id',reqId))||[])[0];
+    if(!rq)throw Error('الطلب غير موجود.');if(rq.status!=='paid')throw Error('الطلب غير مدفوع.');if(!rq.approved_at)throw Error('وافق على الطلب أولاً.');if(rq.linked_at)throw Error('الطلب مرتبط بعميل مسبقاً.')}
+   checked(await central.from('nv_clients').insert(c));await audit('CREATED',c.id,{name:c.name,email:c.email,project_url:c.project_url,...(reqId?{request:reqId}:{})});
+   if(reqId)checked(await central.rpc('nv_request_client_link_svc',{p_request:reqId,p_client:c.id}));
   }else if(body.action==='contract_activate'){
    // NV76: an accepted contract activates the subscription (called by solvix-contract with the cron secret, or by the system admin to retry)
    contract=checked(await central.rpc('nv_contract_get',{p_id:String(body.contract_id||'')}));if(!contract||contract.status!=='accepted')throw Error('contract not accepted');clientId=contract.client_id;
