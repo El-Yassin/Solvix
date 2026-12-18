@@ -26,6 +26,11 @@ h=$(printf '%s' "$l" | python3 -c 'import sys,json;print("".join(x["mail"]["html
 ok $(( $(has "$r" '"sent":true') && $(has "$l" '"to":["client@y.test"]') )) 'request (NV125): the visitor gets his own mail, no sign-in'
 ok $(( $(has "$h" 'CL-0042') && $(has "$h" 'https://el-yassin.github.io/Solvix/#req/aaaa') && $(has "$h" 'أحمد &lt;i&gt;') )) 'request: owner code + private link on the site address, name escaped'
 ok $(has "$(c anon '{"kind":"request","id":"99999999-2222-3333-4444-555555555555"}')" '"sent":false') 'request: mailed only once'
+r=$(c anon '{"kind":"req_remind"}'); l=$(L)
+h=$(printf '%s' "$l" | python3 -c 'import sys,json;print("".join(x["mail"]["html"] for x in json.load(sys.stdin) if "mail" in x))')
+ok $(( $(has "$r" '"sent":1') && $(has "$l" '"to":["noura@y.test"]') && ! $(has "$l" 'not-a-mail') )) 'req_remind (NV127): the due reminders go out, no sign-in, bad addresses skipped'
+ok $(( $(has "$h" 'بقي <b>1</b> ملف مطلوب') && $(has "$h" '#req/bbbb') && $(has "$h" 'نورة &lt;u&gt;') )) 'req_remind: what is left, the private link, the name escaped'
+ok $(has "$(c anon '{"kind":"req_remind"}')" '"sent":0') 'req_remind: a claimed reminder is not sent again'
 ok $(has "$(c tech '{"kind":"weekly_now"}')" 'not allowed') 'weekly_now: a field supervisor is refused'
 r=$(c owner '{"kind":"weekly_now"}'); l=$(L)
 ok $(( $(has "$r" '"ok":true') && $(has "$l" 'التقرير الأسبوعي') && $(has "$l" '40%') && $(has "$l" 'أحمد &lt;b&gt;') )) 'weekly_now: the report is sent (40% done, supervisors, escaped)'

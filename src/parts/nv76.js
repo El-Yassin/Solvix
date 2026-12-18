@@ -83,8 +83,8 @@ async function vContract76(token,force){
   const A=v.accepted;
   const rec=A?`<div class="rec" id="ct76Rec" data-kpi="ct76" data-val="accepted"><b>✅ تم قبول العقد إلكترونياً</b><table class="of" style="margin-top:8px">
     <tr><th>رقم العقد</th><td>${esc(v.no)}</td></tr><tr><th>القابل</th><td>${esc(A.name)}${A.capacity?' — '+esc(A.capacity):''}</td></tr><tr><th>وقت القبول</th><td dir="ltr" style="text-align:start">${esc(new Date(A.at).toLocaleString('en-GB',{timeZone:'Asia/Riyadh'}))} (Riyadh)</td></tr>
-    <tr><th>بصمة النص المقبول</th><td><span class="hash">${esc(A.hash)}</span></td></tr><tr><th>تفعيل الاشتراك</th><td>${A.activated?'تم التفعيل':'قيد التفعيل لدى المزوّد'}</td></tr></table>
-    <div class="noprint" style="margin-top:10px"><button type="button" class="btn76 ghost" data-ct76p>🖨️ طباعة / حفظ PDF</button></div></div>`:'';
+    <tr><th>بصمة النص المقبول</th><td><span class="hash">${esc(A.hash)}</span></td></tr>${v.pay?`<tr><th>الفاتورة</th><td>${v.pay.invoice?`<b dir="ltr">${esc(v.pay.invoice_no)}</b> — ${v.pay.status==='paid'?'مدفوعة':'بانتظار الدفع'}`:'قيد الإصدار'}</td></tr>`:`<tr><th>تفعيل الاشتراك</th><td>${A.activated?'تم التفعيل':'قيد التفعيل لدى المزوّد'}</td></tr>`}</table>
+    <div class="noprint" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${v.pay&&v.pay.invoice&&v.pay.status!=='paid'?`<a class="btn76" href="#invoice/${esc(v.pay.invoice)}" data-ct76pay>💳 ادفع الفاتورة</a>`:''}${v.pay&&v.pay.back?`<a class="btn76 ghost" href="${esc(v.pay.back)}">↩️ صفحة الطلب</a>`:''}<button type="button" class="btn76 ghost" data-ct76p>🖨️ طباعة / حفظ PDF</button></div></div>`:'';
   const form=st==='sent'?`<div class="card noprint" id="ct76Form" data-kpi="ct76" data-val="sent"><h1 style="font-size:1.1rem">قبول العقد</h1><p class="sub">يُرسل رمز من 6 أرقام إلى بريد المفوّض بالتوقيع ${esc(v.signer_email)}. القبول بعد إدخال الرمز توقيع إلكتروني ملزم.</p>
     <label class="f" for="ct76N">الاسم الكامل للمفوّض *</label><input type="text" id="ct76N" value="${esc(v.signer_name||'')}" maxlength="160" autocomplete="name">
     <label class="f" for="ct76C">الصفة</label><input type="text" id="ct76C" value="${esc(v.signer_capacity||'')}" maxlength="160" placeholder="المدير العام">
@@ -109,6 +109,7 @@ async function vContract76(token,force){
     if(code.length!==6)return msg('اكتب الرمز المكوّن من 6 أرقام.');if(!K.checked)return msg('أكّد قراءة العقد والموافقة عليه.');
     b.disabled=true;msg('جارٍ تسجيل القبول…','info');
     try{const r=await ct76Fn({action:'accept',token,code,name:N.value.trim(),capacity:$('#ct76C').value.trim(),hash:v.text_hash});
+      if(r.invoice){toast('تم قبول العقد — صدرت الفاتورة، انتقل للدفع.',6000);location.hash='#invoice/'+r.invoice;return}
       toast(r.activated?'تم قبول العقد وتفعيل الاشتراك.':'تم قبول العقد.',6000);await vContract76(token,true);
       if(r.mailed===false)msg('سُجّل القبول، لكن تعذّر إرسال نسخة البريد — اطبع الصفحة واحتفظ بها.','info')}
     catch(x){msg(ct76Err(x.message)+(x.left!=null?` المحاولات المتبقية: ${x.left}.`:''));b.disabled=false}}}
