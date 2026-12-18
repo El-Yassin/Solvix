@@ -62,6 +62,31 @@ Deno.serve(async (req) => {
       const sid = await send(to, [], `${l.app} — طلب عرض جديد: ${l.name}${l.company ? " (" + l.company + ")" : ""}`, html);
       return json({ ok: true, sent: true, id: sid });
     }
+    // NV125: a visitor sent a price request from the front page — his request code, his fixed owner code and his private link, once
+    // (nv_request_mail_claim: created in the last 30 minutes, mailed only once). The link base is the site (env SITE_URL), never the page.
+    if (body.kind === "request") {
+      const id = String(body.id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return json({ error: "invalid request" }, 400);
+      const { data: r, error } = await adm().rpc("nv_request_mail_claim", { p_id: id });
+      if (error) return json({ error: error.message }, 500);
+      if (!r || !isMail(String(r.to || ""))) return json({ ok: true, sent: false });
+      const site = String(Deno.env.get("SITE_URL") || "https://el-yassin.github.io/Solvix/").replace(/#.*$/, "");
+      const link = site + "#req/" + r.token;
+      const c = r.contact || {};
+      const wa = String(c.whatsapp || "").replace(/[^0-9]/g, "");
+      const money = (n: unknown) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+      const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
+        <h3 style="margin:0 0 8px">شكراً ${esc(r.name)}، استلمنا طلبك</h3>
+        <table cellpadding="5" style="border-collapse:collapse">
+          <tr><td style="color:#64748b">رقم الطلب</td><td><b>${esc(r.code)}</b></td></tr>
+          <tr><td style="color:#64748b">رمز المالك (ثابت لجهتكم)</td><td><b>${esc(r.owner_code)}</b></td></tr>
+          <tr><td style="color:#64748b">السعر التقديري</td><td><b>${money(r.total)} ${esc(r.currency || "SAR")}</b> شامل الضريبة</td></tr></table>
+        <p><a href="${esc(link)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:bold">فتح طلبي</a></p>
+        <p style="color:#64748b;font-size:13px">احتفظ برمز المالك: يعرّف جهتكم في كل طلب وعقد وفاتورة. هذا الرابط خاص بك فلا تشاركه.</p>
+        ${wa ? `<p>للتواصل عبر واتساب: <a href="https://wa.me/${wa}">+${wa}</a></p>` : ""}</div>`;
+      const sid = await send([String(r.to)], [], `طلب السعر ${r.code} — رمز المالك ${r.owner_code}`, html);
+      return json({ ok: true, sent: true, id: sid });
+    }
     // NV118: a client rejected a building / project — the management and that building's team, once (nv_signoff_mail_claim)
     if (body.kind === "signoff") {
       const id = String(body.id || "");

@@ -95,6 +95,7 @@ function adminShell(active,title,content){
     ${navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard'))}${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
     ${platOn()?navGrp('plat','٠','البيع وإنشاء المشاريع',active,[
       Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'',
+      window.rq125Can&&rq125Can()?navItem('#admin/requests','bi-calculator','طلبات الأسعار',A('requests')):'',
       navItem('#admin/clients','bi-buildings','العملاء',A('clients')),
       window.vPProj98?navItem('#admin/pprojects','bi-kanban','المشاريع',A('pprojects')):'',
       window.vContracts96?navItem('#admin/contracts','bi-file-earmark-text','العقود وقوالبها',A('contracts')):'',

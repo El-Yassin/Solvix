@@ -21,6 +21,11 @@ ok $(( $(has "$l" '"to":["admin@x.test","sales@x.test"]') )) 'lead: to the Admin
 h=$(printf '%s' "$l" | python3 -c 'import sys,json;print("".join(x["mail"]["html"] for x in json.load(sys.stdin) if "mail" in x))')
 ok $(( $(has "$h" '&lt;script&gt;') && ! $(has "$h" '<script>') )) 'lead: the visitor text is escaped in the mail body'
 ok $(has "$(c anon '{"kind":"lead","id":"11111111-2222-3333-4444-555555555555"}')" '"sent":false') 'lead: mailed only once'
+r=$(c anon '{"kind":"request","id":"99999999-2222-3333-4444-555555555555"}'); l=$(L)
+h=$(printf '%s' "$l" | python3 -c 'import sys,json;print("".join(x["mail"]["html"] for x in json.load(sys.stdin) if "mail" in x and "RQ-" in x["mail"].get("subject","")))')
+ok $(( $(has "$r" '"sent":true') && $(has "$l" '"to":["client@y.test"]') )) 'request (NV125): the visitor gets his own mail, no sign-in'
+ok $(( $(has "$h" 'CL-0042') && $(has "$h" 'https://el-yassin.github.io/Solvix/#req/aaaa') && $(has "$h" 'أحمد &lt;i&gt;') )) 'request: owner code + private link on the site address, name escaped'
+ok $(has "$(c anon '{"kind":"request","id":"99999999-2222-3333-4444-555555555555"}')" '"sent":false') 'request: mailed only once'
 ok $(has "$(c tech '{"kind":"weekly_now"}')" 'not allowed') 'weekly_now: a field supervisor is refused'
 r=$(c owner '{"kind":"weekly_now"}'); l=$(L)
 ok $(( $(has "$r" '"ok":true') && $(has "$l" 'التقرير الأسبوعي') && $(has "$l" '40%') && $(has "$l" 'أحمد &lt;b&gt;') )) 'weekly_now: the report is sent (40% done, supervisors, escaped)'
