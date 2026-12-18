@@ -111,7 +111,7 @@ async function rq126Del(id){if(!confirm('حذف الملف المرفوع؟ تع
     const fl=r.files||[],pj=r.project||{};
     td.insertAdjacentHTML('beforeend',`<div class="small mt-1" data-rq126f="${fl.length}">${pj.name?`<div class="text-primary">📁 ${esc(pj.name)}</div>`:''}${r.ready_at?'<span class="badge text-bg-success">الملفات مكتملة</span> ':''}${fl.map(f=>`<a href="#" class="me-1 ${f.ok?'text-success':'text-danger'}" data-rq126x="${esc(r.id)}|${esc(f.tpl)}" title="${esc(f.file||'')}">${f.ok?'✅':'⛔'} ${esc(f.tpl)} (${f.rows})</a>`).join('')}</div>`)});
   document.querySelectorAll('[data-rq126x]').forEach(a=>a.onclick=async e=>{e.preventDefault();const [id,tpl]=a.dataset.rq126x.split('|');
-    try{const d=await pc125Rpc('nv_request_file_get',{p_id:id,p_tpl:tpl});await needXLSX();const ws=XLSX.utils.aoa_to_sheet([d.headers,...(d.rows||[])]);ws['!views']=[{RTL:true}];
+    try{const d=await rq125Rpc('nv_request_file_get',{p_id:id,p_tpl:tpl});await needXLSX();const ws=XLSX.utils.aoa_to_sheet([d.headers,...(d.rows||[])]);ws['!views']=[{RTL:true}];
       const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,String(d.sheet||tpl).slice(0,31));
       if(!d.ok&&d.errors&&d.errors.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(d.errors.map(x=>({'السطر':x.r,'العمود':x.h,'الخطأ':x.m,'القيمة':x.v||''}))),'الأخطاء');
       const r=(RQ125.list||[]).find(x=>x.id===id);XLSX.writeFile(wb,`${(r&&r.code)||'request'}-${tpl}.xlsx`)}catch(er){toast(er.message)}})}}
