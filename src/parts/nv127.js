@@ -71,7 +71,7 @@ function q127Draw(){const b=$('#rq127'),d=PC127.deal,pg=PC126.page;if(!b||!d)ret
       <div style="color:var(--mut);font-size:13px">صدر ${esc(new Date(q.issued_at).toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'}))} · صالح حتى <span dir="ltr">${esc(q.valid_until)}</span></div></div>
       <div class="tot">${pc125Money((q.quote||{}).total)} ر.س</div></div><div class="acts"><button type="button" class="btn out" data-q127p="${esc(q.no)}">🖨️ طباعة / حفظ PDF</button></div>
       ${old.length?`<div class="old">عروض سابقة: ${old.map(x=>`<a href="#" data-q127p="${esc(x.no)}" dir="ltr">${esc(x.no)}</a>`).join('')}</div>`:''}</div>`:'';
-  const save=d.status==='paid'?'':`<div class="card7" data-q127s="${d.remind?'on':'off'}"><b>💾 احفظ طلبك وارجع إليه لاحقاً</b><div style="color:var(--mut);font-size:13.5px">الطلب محفوظ تلقائياً على هذا الرابط الخاص. فعّل التذكير ليصلك بريد إذا تركته دون إكمال.</div>
+  const save=['paid','won'].includes(d.status)?'':`<div class="card7" data-q127s="${d.remind?'on':'off'}"><b>💾 احفظ طلبك وارجع إليه لاحقاً</b><div style="color:var(--mut);font-size:13.5px">الطلب محفوظ تلقائياً على هذا الرابط الخاص. فعّل التذكير ليصلك بريد إذا تركته دون إكمال.</div>
      <label class="ck"><input type="checkbox" id="q127R" ${d.remind?'checked':''}> <span>ذكّرني بالبريد (${esc(pg.email||'')}) — بعد يومين ثم 5 ثم 7 أيام، وتتوقف بعد الإكمال.</span></label>
      <div class="acts"><button type="button" class="btn out" id="q127Save">💾 حفظ</button><button type="button" class="btn out" data-q127copy>🔗 نسخ رابط الطلب</button></div><div class="msg7" id="q127SM" role="status"></div></div>`;
   let body='';

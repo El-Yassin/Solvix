@@ -33,7 +33,7 @@ function backend(url){if(!backends.has(url)){const tables={nv_staff:[],nv_subscr
   createUser:async input=>{if([...users.values()].some(u=>u.email===input.email))return {error:{message:'email already exists'}};const u={id:crypto.randomUUID(),...clone(input)};users.set(u.id,u);return {data:{user:clone(u)}}},
   updateUserById:async(id,p)=>{const u=users.get(id);if(!u)return {error:{message:'user not found'}};Object.assign(u,clone(p));return {data:{user:clone(u)}}}}}}})}return backends.get(url)}
 globalThis.__mockCreateClient=(url,key,options)=>{
- if(url===env.SUPABASE_URL&&key===env.SUPABASE_SERVICE_ROLE_KEY)return {from:t=>query(db,t),rpc:async(fn,a)=>{if(fn==='nv_contract_get')return {data:clone(db.nv_contracts.find(x=>x.id===a.p_id)||null)};if(fn==='nv_contract_activated'){const x=db.nv_contracts.find(x=>x.id===a.p_id);if(x){x.activate_error=a.p_error;if(!a.p_error)x.activated_at=new Date().toISOString()}return {data:null}}assert.equal(fn,'nv_client_lock');const row=db.nv_clients.find(r=>r.id===a.p_id);if(!row||row.lock_token)return {data:null};row.lock_token=a.p_token;row.busy_until=new Date(Date.now()+600000).toISOString();return {data:clone(row)}}};
+ if(url===env.SUPABASE_URL&&key===env.SUPABASE_SERVICE_ROLE_KEY)return {from:t=>query(db,t),rpc:async(fn,a)=>{if(fn==='nv_contract_get')return {data:clone(db.nv_contracts.find(x=>x.id===a.p_id)||null)};if(fn==='nv_contract_activated'){const x=db.nv_contracts.find(x=>x.id===a.p_id);if(x){x.activate_error=a.p_error;if(!a.p_error)x.activated_at=new Date().toISOString()}return {data:null}}if(fn==='nv_request_client_link_svc'){const q=(db.nv_requests||[]).find(x=>x.id===a.p_request);if(!q||!q.approved_at)return {error:{message:'request not approved'}};q.client_id=a.p_client;q.linked_at=new Date().toISOString();q.status='won';const c=db.nv_clients.find(x=>x.id===a.p_client);if(c)c.code=q.owner_code;return {data:{ok:true}}}assert.equal(fn,'nv_client_lock');const row=db.nv_clients.find(r=>r.id===a.p_id);if(!row||row.lock_token)return {data:null};row.lock_token=a.p_token;row.busy_until=new Date(Date.now()+600000).toISOString();return {data:clone(row)}}};
  if(url===env.SUPABASE_URL){const au=options?.global?.headers.Authorization,sys=au==='Bearer admin'||au==='Bearer admin2';return {auth:{getUser:async()=>({data:{user:{id:sys?'provider-admin':/team/.test(au||'')?'team-member':'ordinary-owner'}}})},rpc:async()=>({data:au==='Bearer team-view'?{sys:false,plat:{pages:{clients:'view'},clients:null}}:au==='Bearer team-edit'?{sys:false,plat:{pages:{clients:'edit'},clients:globalThis.__team84||null}}:{sys,platform:au==='Bearer admin'}})}}
  return backend(url).client;
 };
@@ -186,5 +186,14 @@ try{
   assert.equal((await call('user_set',{client_id:first,user_id:u.id,role:'sysadmin'})).ok,false);
   assert.equal((await call('user_set',{client_id:first,user_id:c.remote_user_id,active:false})).ok,false);
   assert.equal((await call('user_pw',{client_id:first,user_id:u.id},'team-view')).status,403)});
+ await test('NV128: a paid, approved request becomes the client (linked before provisioning); unpaid / unapproved / linked are refused',async()=>{
+  db.nv_requests=[{id:'11111111-2222-3333-4444-555555555128',status:'paid',approved_at:null,owner_code:'CL-0128',linked_at:null}];const q=db.nv_requests[0];
+  const mk=n=>({...make(n),email:`r128${n}@test.invalid`});
+  let r=await call('create',{client:mk('r1'),service_key:'sb_secret_128128128128128128128128128128',request_id:q.id});assert.equal(r.ok,false);assert.match(r.error,/وافق/);
+  q.status='ordered';q.approved_at=new Date().toISOString();r=await call('create',{client:mk('r2'),service_key:'sb_secret_128128128128128128128128128128',request_id:q.id});assert.equal(r.ok,false);assert.match(r.error,/غير مدفوع/);
+  q.status='paid';r=await call('create',{client:mk('r3'),service_key:'sb_secret_128128128128128128128128128128',request_id:q.id});assert.equal(r.ok,true);assert.equal(r.sent,true);
+  assert.equal(q.client_id,r.client_id);assert.equal(db.nv_clients.find(x=>x.id===r.client_id).code,'CL-0128');assert.ok(db.nv_audit.some(x=>x.operation==='CREATED'&&x.new_data.request===q.id));
+  q.status='paid';r=await call('create',{client:mk('r4'),service_key:'sb_secret_128128128128128128128128128128',request_id:q.id});assert.equal(r.ok,false);assert.match(r.error,/مرتبط/);
+  assert.equal((await call('create',{client:mk('r5'),service_key:'sb_secret_128128128128128128128128128128',request_id:'bad'})).ok,false)});
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}

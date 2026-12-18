@@ -43,7 +43,7 @@ ${window.logosHtml81?logosHtml81():''}
 <div class="hd"><h1>شهادة تسليم واعتماد ${what}</h1><div class="en">HANDOVER CERTIFICATE</div></div>
 <div class="no"><span>رقم الشهادة: <b>${esc(no)}</b></span><span>تاريخ الاعتماد: <b>${esc(dt(x.at))}</b></span></div>
 <p class="lead">نشهد بأن أعمال حصر وتوثيق الأصول في ${what} <b>${esc(name)}</b>${d.p&&x.kind!=='project'?` ضمن مشروع <b>${esc(d.p.code+' — '+d.p.name)}</b>`:''}${tpl.name||sub.customer?` لصالح <b>${esc(tpl.name||sub.customer)}</b>`:''} قد اكتملت، وقد اعتمد ممثل العميل تسليمها إلكترونياً عبر بوابة العميل في ${esc(appName())} بتاريخ <b>${esc(ymdhms(x.at))}</b>.</p>
-<div class="g">${x.kind==='project'?kv('المشروع',d.p?d.p.code+' — '+d.p.name:name)+kv('عدد المباني',nf(sn.buildings||d.L.length))+kv('المباني المكتملة',nf(d.L.filter(b=>b.completed_at).length)):kv('المبنى',name)+kv('رقم المبنى',d.s&&d.s.ident)+kv('الرقم الوزاري',d.s&&d.s.moe)}
+<div class="g">${x.kind==='project'?kv('المشروع',d.p?d.p.code+' — '+d.p.name:name)+kv('عدد المباني',nf(sn.buildings||d.L.length))+kv('المباني المكتملة',nf(d.L.filter(b=>b.completed_at).length)):kv('المبنى',name)+kv('رقم المبنى',d.s&&d.s.ident)+kv('الرقم المرجعي',d.s&&d.s.moe)}
 ${x.kind!=='project'?kv('المدينة / الحي',d.s?[d.s.city,d.s.district].filter(Boolean).join(' — '):'')+kv('تاريخ اكتمال الحصر',d.s&&d.s.completed_at?dt(d.s.completed_at):'—')+kv('المشروع',d.p?d.p.code+' — '+d.p.name:'—'):''}
 ${kv('السجلات عند الاعتماد',sn.assets!=null?nf(sn.assets):'—')}${kv('السجلات حالياً',nf(d.rec))}${kv('الأصول (بالكميات)',nf(d.assets))}${kv('سجلات بصورة',nf(d.photo))}${kv('ملصقات مؤكدة',nf(d.label))}${kv('الغرف',nf(d.rooms))}</div>
 <div class="two">${tbl('الأصول حسب الفئة',d.cat)}${tbl('الأصول حسب الحالة',d.cond)}</div>
