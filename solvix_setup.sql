@@ -8812,3 +8812,123 @@ begin
 end $$;
 revoke all on function public.nv_staff_perms(uuid, jsonb), public.nv_emp_perms(text, jsonb) from public, anon;
 grant execute on function public.nv_staff_perms(uuid, jsonb), public.nv_emp_perms(text, jsonb) to authenticated;
+
+-- NV118 (migration 085, EVERY client database): a client rejection (or approval) reaches the people of that building / project.
+-- The push names the building / project and opens it; a rejection also goes by e-mail (solvix-mail kind 'signoff', once).
+alter table public.nv_signoffs add column if not exists mailed_at timestamptz;
+
+-- who and what a sign-off is about: name, page, and the accounts of its survey plan (team leader, supervisor, approver)
+create or replace function public.nv_signoff_target(p_kind text, p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare nm text; ppl uuid[] := '{}';
+begin
+  if p_kind = 'building' then
+    select coalesce(nullif(name,''), ident, p_ref) into nm from public.nv_schools where id = p_ref;
+    if to_regclass('public.nv_survey_plan') is not null then
+      execute 'select coalesce(array_agg(distinct u), ''{}'') from public.nv_survey_plan p, unnest(array[p.leader_id, p.supervisor_id, p.approver_id]) u where p.school_id = $1 and u is not null'
+        into ppl using p_ref;
+    end if;
+    return jsonb_build_object('name', coalesce(nm, p_ref), 'url', '#admin/collections/building/' || p_ref, 'people', to_jsonb(ppl), 'kind', 'المبنى');
+  end if;
+  select coalesce(nullif(name,''), code, p_ref) into nm from public.nv_projects where id = p_ref;
+  if to_regclass('public.nv_survey_plan') is not null then
+    execute 'select coalesce(array_agg(distinct u), ''{}'') from public.nv_survey_plan p, unnest(array[p.supervisor_id, p.approver_id]) u where p.project_id = $1 and u is not null'
+      into ppl using p_ref;
+  end if;
+  return jsonb_build_object('name', coalesce(nm, p_ref), 'url', '#admin/projects', 'people', to_jsonb(ppl), 'kind', 'المشروع');
+exception when others then return jsonb_build_object('name', p_ref, 'url', '#admin/portal', 'people', '[]'::jsonb, 'kind', '');
+end $$;
+revoke all on function public.nv_signoff_target(text, text) from public, anon, authenticated;
+
+-- the push: the management + the people of that building / project, with the name, opening that page
+do $do$ begin
+  if to_regprocedure('public.nv_push_add_many(uuid[],text,text,text,text,text)') is not null then
+    create or replace function public.nv_push_sign_trg() returns trigger language plpgsql security definer set search_path = public as $f$
+    declare t jsonb := public.nv_signoff_target(new.kind, new.ref); u uuid[];
+    begin
+      select coalesce(array_agg(distinct x), '{}') into u from (
+        select unnest(public.nv_push_roles(array['sysadmin', 'owner', 'manager'])) x
+        union select (jsonb_array_elements_text(t->'people'))::uuid) q;
+      perform public.nv_push_add_many(u, 'signoff',
+        case when new.decision = 'approved' then '🖊️ اعتمد العميل ' else '⛔ رفض العميل ' end || coalesce(t->>'kind', '') || ': ' || coalesce(t->>'name', new.ref),
+        coalesce(new.by_name, '') || coalesce(' — ' || nullif(new.note, ''), ''), coalesce(t->>'url', '#admin/portal'), 'signoff-' || new.ref);
+      return null;
+    exception when others then return null; end $f$;
+  end if;
+end $do$;
+
+-- the e-mail of a rejection (service role, called by solvix-mail): once, within 30 minutes
+create or replace function public.nv_signoff_mail_claim(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.nv_signoffs; t jsonb; d jsonb; rc jsonb;
+begin
+  update public.nv_signoffs set mailed_at = now() where id = p_id and mailed_at is null and decision = 'rejected' and at > now() - interval '30 minutes' returning * into r;
+  if r.id is null then return null; end if;
+  t := public.nv_signoff_target(r.kind, r.ref);
+  select data into d from public.nv_settings where id = 1;
+  select coalesce(jsonb_agg(distinct x), '[]'::jsonb) into rc from (
+    select lower(s.email) x from public.nv_staff s where s.active and s.role in ('sysadmin','owner','admin','manager') and coalesce(s.email,'') <> ''
+    union select lower(s.email) from public.nv_staff s where s.active and coalesce(s.email,'') <> '' and s.user_id::text in (select jsonb_array_elements_text(t->'people'))
+    union select lower(e.email) from public.nv_employees e where coalesce(e.email,'') <> '' and e.user_id::text in (select jsonb_array_elements_text(t->'people'))) q;
+  return to_jsonb(r) || jsonb_build_object('target', t, 'to', rc, 'app', coalesce(nullif(d->>'app_name',''), 'Solvix'));
+end $$;
+revoke all on function public.nv_signoff_mail_claim(uuid) from public, anon, authenticated;
+do $g$ begin execute 'grant execute on function public.nv_signoff_mail_claim(uuid) to service_role'; exception when undefined_object then null; end $g$;
+
+-- NV120 — monthly usage history per client (PROVIDER / site project; harmless in a client database: it does nothing there).
+-- Each time client-manager refreshes nv_clients.usage, the month's row is kept (the latest snapshot of that month wins),
+-- so the owner page can draw usage month by month. Only counts are stored (the same snapshot as nv_clients.usage).
+do $m$ begin
+if to_regclass('public.nv_clients') is null then return; end if;
+
+create table if not exists public.nv_client_usage_hist(
+  client_id uuid not null references public.nv_clients(id) on delete cascade,
+  month date not null,
+  usage jsonb not null,
+  at timestamptz not null default now(),
+  primary key (client_id, month));
+alter table public.nv_client_usage_hist enable row level security;
+revoke all on public.nv_client_usage_hist from public, anon, authenticated;
+
+create or replace function public.nv_usage_hist_trg() returns trigger language plpgsql security definer set search_path = public as $f$
+begin
+  if new.usage is null or (tg_op = 'UPDATE' and new.usage is not distinct from old.usage) then return new; end if;
+  begin
+    insert into public.nv_client_usage_hist(client_id, month, usage, at)
+    values (new.id, date_trunc('month', coalesce(new.usage_at, now()) at time zone 'Asia/Riyadh')::date, new.usage, coalesce(new.usage_at, now()))
+    on conflict (client_id, month) do update set usage = excluded.usage, at = excluded.at
+      where public.nv_client_usage_hist.at <= excluded.at;
+  exception when others then null; end;
+  return new;
+end $f$;
+drop trigger if exists nv_usage_hist_t on public.nv_clients;
+create trigger nv_usage_hist_t after insert or update of usage on public.nv_clients for each row execute function public.nv_usage_hist_trg();
+
+-- keep what is already there
+insert into public.nv_client_usage_hist(client_id, month, usage, at)
+select id, date_trunc('month', coalesce(usage_at, now()) at time zone 'Asia/Riyadh')::date, usage, coalesce(usage_at, now())
+from public.nv_clients where usage is not null
+on conflict (client_id, month) do nothing;
+end $m$;
+
+-- months of one client (or every client the caller may see when p_client is null), newest first
+create or replace function public.nv_client_usage_hist(p_client uuid default null, p_months int default 12) returns jsonb
+language plpgsql stable security definer set search_path = public as $f$
+declare r jsonb;
+begin
+  if to_regclass('public.nv_client_usage_hist') is null then return '[]'::jsonb; end if;
+  if not coalesce(public.nv_plat('clients', false), false) then raise exception 'not allowed'; end if;
+  if p_client is not null and not coalesce(public.nv_plat_cl(p_client), false) then raise exception 'not allowed'; end if;
+  execute $q$
+    select coalesce(jsonb_agg(jsonb_build_object('client_id', h.client_id, 'month', to_char(h.month, 'YYYY-MM'), 'at', h.at,
+      'schools', h.usage->'schools', 'schools_done', h.usage->'schools_done', 'assets', h.usage->'assets', 'assets_30', h.usage->'assets_30',
+      'field', h.usage->'field', 'staff', h.usage->'staff', 'projects', h.usage->'projects', 'active_7', h.usage->'active_7')
+      order by h.client_id, h.month desc), '[]'::jsonb)
+    from public.nv_client_usage_hist h
+    where ($1 is null or h.client_id = $1) and public.nv_plat_cl(h.client_id)
+      and h.month >= (date_trunc('month', now() at time zone 'Asia/Riyadh') - make_interval(months => greatest(1, least(coalesce($2, 12), 36)) - 1))::date $q$
+  into r using p_client, p_months;
+  return r;
+end $f$;
+revoke all on function public.nv_client_usage_hist(uuid, int) from public, anon;
+grant execute on function public.nv_client_usage_hist(uuid, int) to authenticated;

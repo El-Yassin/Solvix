@@ -43,7 +43,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await o.evaluate(()=>location.hash='#admin/employees?add=1');await o.waitForSelector('#u_role');await o.selectOption('#u_role','client');
  ok(/ممثل العميل/.test(await o.textContent('#u_hint')),'the role «ممثل العميل» is offered with its explanation');
  await o.fill('#u_name','ممثل الجهة');await o.fill('#u_email','cli@x.com');await o.fill('#u_pw','clientpass1');await o.click('#fu button.btn-primary');
- await o.waitForSelector('[data-cproj="u-cli@x.com"]');ok(M.db.nv_staff.some(x=>x.email==='cli@x.com'&&x.role==='client'),'the client representative is created');
+ await o.waitForSelector('[data-cproj="u-cli@x.com"]');if(await o.$('#cr105X'))await o.click('#cr105X');ok(M.db.nv_staff.some(x=>x.email==='cli@x.com'&&x.role==='client'),'the client representative is created');
  await o.click('[data-cproj="u-cli@x.com"]');await o.waitForSelector('#cp77 #cp_all');await o.uncheck('#cp_all');await o.check('#cp77 [data-cp="p1"]');await o.click('#cp_save');await o.waitForFunction(()=>!document.getElementById('cp77'));
  ok(JSON.stringify(M.db.nv_staff.find(x=>x.email==='cli@x.com').projects)==='["p1"]','his project is set to P1');
  // ---- the client representative
@@ -59,6 +59,10 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  ok(!(await r.$('[data-p77ok="building:sA1"]')),'an approved building has no more buttons');
  ok(await r.evaluate(()=>[...document.querySelectorAll('.nv73-c,.nv73-b,.nv73-ok')].every(e=>getComputedStyle(e).display==='none')),'the team counters are hidden for the client');
  ok(!!(await r.$('#p77Log'))&&/معتمد/.test(await r.textContent('#p77Log')),'the sign-off log shows it');
+ // NV118: a rejection asks solvix-mail to mail the team
+ M.db.nv_schools.push({id:'sA3',ident:'A3',moe:'',name:'مبنى أ3',status:'active',project_id:'p1',completed_at:new Date().toISOString()});await r.reload();await r.waitForSelector('[data-p77no="building:sA3"]');
+ await r.click('[data-p77no="building:sA3"]');await r.waitForSelector('[data-p77b="sA3"][data-st=rejected]');await new Promise(x=>setTimeout(x,400));
+ ok(M.mails.some(m=>m.fn==='solvix-mail'&&m.body&&m.body.kind==='signoff'&&m.body.id===M.so77[M.so77.length-1].id),'NV118: the rejection asks solvix-mail to mail the team');
  await r.screenshot({path:B+'/shots/nv77_portal.png',fullPage:true});
  await r.evaluate(()=>location.hash='#admin/live');await r.waitForFunction(()=>/غير متاحة لحسابك/.test(document.querySelector('.app-main').textContent));ok(true,'pages outside the portal are closed');
  await r.evaluate(()=>location.hash='#admin/collections');await r.waitForSelector('.app-main');await new Promise(x=>setTimeout(x,800));ok(!(await r.$('.app-main [href$="/edit"]'))&&!/غير متاحة/.test(await r.textContent('.app-main')),'the assets page opens read only');
