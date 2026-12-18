@@ -99,6 +99,7 @@ function adminShell(active,title,content){
       window.vPProj98?navItem('#admin/pprojects','bi-kanban','المشاريع',A('pprojects')):'',
       window.vContracts96?navItem('#admin/contracts','bi-file-earmark-text','العقود وقوالبها',A('contracts')):'',
       window.pr123Can&&pr123Can()?navItem('#admin/pricing','bi-currency-exchange','التسعير',A('pricing')):'',
+      window.xt124Can&&xt124Can()?navItem('#admin/xtemplates','bi-file-earmark-lock','القوالب المحمية',A('xtemplates')):'',
       Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'',
       window.pm122Can&&pm122Can()?navItem('#admin/pmap','bi-diagram-3','خريطة المنصة',A('pmap')):'']):''}
     ${navGrp('prep','1','التحضير للمشروع',active,[
