@@ -51,12 +51,12 @@ const R=mk('أحمد','a127@x.com','0551234567'),R2=mk('سارة','s127@x.com','
  await a.fill('#rqPStart','2027-01-15');await a.waitForTimeout(250);
  const dh=await a.$eval('#rqPStart',x=>x.nextElementSibling&&x.nextElementSibling.classList.contains('d129')?x.nextElementSibling.textContent:'');
  ok(/يناير/.test(dh),'a readable Arabic date under the date box: '+dh);
- await a.click('[data-s129="files"] a');await a.waitForTimeout(700);
+ await a.click('[data-s129="files"] a');await a.waitForFunction(()=>Math.abs(document.querySelector('#rq126T').getBoundingClientRect().top)<120,null,{timeout:4000}).catch(()=>{});
  ok(Math.abs(await a.$eval('#rq126T',e=>e.getBoundingClientRect().top))<120,'a step of the bar scrolls to its part');
  // ---- the calculator on a phone
  await a.goto(U+'#home/price');await a.reload();await a.waitForSelector('#pc_reports',{timeout:20000});await a.waitForTimeout(500);
  const c=await a.evaluate(()=>[document.querySelector('#pc125Box').getBoundingClientRect().top,document.querySelector('#pc125Req').getBoundingClientRect().top,document.querySelector('#pc_reports').getBoundingClientRect().width]);
- ok(c[0]<c[1],'calculator: the price breakdown comes before the request form');ok(c[2]>300,'the reports list uses a full row ('+Math.round(c[2])+' px)');
+ ok(c[0]<c[1],'calculator: the price breakdown comes before the request form');const rw=await a.$eval('#pc_reports',x=>(x.closest('.row130')||x.parentElement).clientWidth);ok(c[2]>=rw*0.8,'the reports list uses a full row ('+Math.round(c[2])+' of '+rw+' px)');
  await a.close();
  // ---- the install banner: first page of a visit only
  {const p=await mkc({...devices['iPhone 13']});await p.goto(U+'#login');await p.waitForSelector('#nv85Bar',{timeout:15000});ok(true,'iPhone: the install banner on the first page');

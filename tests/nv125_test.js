@@ -40,7 +40,7 @@ const sv=i=>+q(`select nv_price_calc(nv_price_cur(),'${JSON.stringify(i).replace
  await a.selectOption('#pc_levels','6');const t3=await tot();ok(t3>t2,'6 classification levels raise it ('+t3+')');
  await a.fill('#pc_far','3');await a.selectOption('#pc_reports','full');const t4=await tot();ok(t4>t3&&!!(await a.$('#pc125Res tr[data-k=far]')),'far buildings and full reports add their lines ('+t4+')');
  await a.click('[data-pcmode=rent]');await a.waitForSelector('#pc_months');await a.click('[data-pckind=baseline]');await a.selectOption('#pc_levels','4');
- await a.fill('#pc_assets','3000');await a.fill('#pc_users','8');await a.check('[data-pcm=ai]');await a.fill('#pc_labels','100');await a.selectOption('#pc_billing','year');
+ await a.fill('#pc_assets','3000');await a.fill('#pc_users','8');await a.check('[data-pcm=ai]');await a.fill('#pc_labels','100');await a.click('[data-bill=year]');
  const t5=await tot();ok(Math.abs(t5-51147.40)<0.01,'rent: the NV123 example price (51 147.40) = '+t5);
  ok(!!(await a.$('#pc125Res tr[data-d=term]'))&&/شهرياً/.test(await a.textContent('#pc125Res')),'term discount and the monthly figure are shown');
  await a.click('[data-pcmode=service]');await a.waitForSelector('[data-pcb]');for(const s of ['كبير','وسط','صغير'])await a.fill(`[data-pcb="${s}"]`,'0');await a.fill('#pc_assets','0');
