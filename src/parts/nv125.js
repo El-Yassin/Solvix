@@ -35,13 +35,21 @@
    every price on this page is the answer of nv_price_quote = nv_price_calc of the CURRENT price table (NV123) — nothing is
    computed here. «أرسل الطلب» → nv_request_new: request code RQ-YYYY-####, a private link #req/<token> and a FIXED owner code CL-####
    (the same code for the same e-mail, and the code his company keeps). solvix-mail kind «request» mails them; WhatsApp is a ready message.
-   The platform team follows the requests in «طلبات الأسعار» (#admin/requests). Everything runs on the site's own project (ct76Client). */
+   The platform team follows the requests in «طلبات الأسعار» (#admin/requests). Public calls use ct76Client; administrative calls use the authenticated Cloud client on the provider project. */
 const PC125={pub:null,seq:0,timer:0,q:null,err:'',sent:null,
   i:{mode:'service',kind:'baseline',levels:4,assets:1000,labels:0,users:5,months:12,billing:'year',modules:[],buildings:{},far:0,reports:'',view_months:0}};
 const PC125_MODE={service:['👷','الخدمة الكاملة','فرقنا تنفّذ الحصر في مبانيكم وتسلّمكم التقارير والسجل جاهزاً.'],rent:['🖥️','تأجير المنصة','فريقكم يعمل على المنصة باشتراك شهري، ونحن ندعمكم.']};
 const PC125_KIND={baseline:'بناء سجل أصول جديد من الصفر بالصور والملصقات.',validation:'قياس دقة سجل أصول قائم دون تعديله.',reconciliation:'مقارنة الميدان بالسجل وتحديثه بتعديلات معتمدة.'};
 const pc125Money=n=>(Math.round((+n||0)*100)/100).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{maximumFractionDigits:2});
 async function pc125Rpc(fn,args){const c=await (typeof ct76Client==='function'?ct76Client():Cloud.sb());const {data,error}=await c.rpc(fn,args||{});if(error)throw new Error(error.message||String(error));return data}
+/* Admin requests must use the signed-in provider-project client, not the anonymous public calculator client. */
+async function rq125Rpc(fn,args){
+  if(!Cloud.cfg()||Cloud.cfg().url!==SOLVIX_CFG.url)throw new Error('افتح طلبات الأسعار من حساب فريق المنصة على المشروع الرئيسي.');
+  const c=await Cloud.sb();
+  const {data,error}=await c.rpc(fn,args||{});
+  if(error)throw new Error(error.message||String(error));
+  return data
+}
 function pc125Err(m){m=String(m||'');
   if(/buildings or assets required/.test(m))return 'أدخل عدد المباني أو الأصول.';if(/kind not offered/.test(m))return 'هذا النوع من المشاريع غير متاح حالياً.';
   if(/invalid size/.test(m))return 'حجم مبنى غير معروف.';if(/pricing not available|requests not available|Could not find|schema cache/.test(m))return 'الحاسبة غير متاحة الآن — تواصل معنا مباشرة.';
@@ -171,7 +179,7 @@ window.rq125Can=rq125Can;
 async function vRequests125(){
   if(!rq125Can())return adminShell('requests','طلبات الأسعار',emptyBox('bi-eye-slash','هذه الصفحة لفريق المنصة فقط','تُفتح من حساب مالك المنصة على الموقع الرئيسي.',`<a class="btn btn-primary" href="#admin">العودة</a>`));
   const h=location.hash;adminShell('requests','طلبات الأسعار',`<div id="rq125a">${skel(300)}</div>`);
-  try{RQ125.list=await pc125Rpc('nv_requests_list',{p_days:365})}catch(e){if(location.hash===h&&$('#rq125a'))$('#rq125a').innerHTML=`<div class="alert alert-warning">${/schema cache|Could not find/.test(e.message)?'شغّل solvix_setup.sql المحدَّث (الترحيل 090) في مشروع المنصة الرئيسي.':esc(e.message)}</div>`;return}
+  try{RQ125.list=await rq125Rpc('nv_requests_list',{p_days:365})}catch(e){if(location.hash===h&&$('#rq125a'))$('#rq125a').innerHTML=`<div class="alert alert-warning">${/schema cache|Could not find/.test(e.message)?'شغّل solvix_setup.sql المحدَّث (الترحيل 090) في مشروع المنصة الرئيسي.':esc(e.message)}</div>`;return}
   if(location.hash===h)rq125Draw()}
 window.vRequests125=vRequests125;
 function rq125Draw(){const L=RQ125.list||[],box=$('#rq125a');if(!box)return;const n=k=>L.filter(r=>r.status===k).length;
@@ -189,7 +197,7 @@ function rq125Draw(){const L=RQ125.list||[],box=$('#rq125a');if(!box)return;cons
      <td><input class="form-control form-control-sm" data-rqnote="${esc(r.id)}" value="${esc(r.note||'')}" placeholder="ملاحظة"></td></tr>`).join('')}</tbody></table></div>`:emptyBox('bi-calculator','لا توجد طلبات','تظهر هنا الطلبات المرسلة من «احسب السعر» في الموقع.','<a class="btn btn-outline-primary" href="#home/price" target="_blank">فتح الحاسبة</a>')}`;
   box.querySelectorAll('[data-rqf]').forEach(b=>b.onclick=()=>{RQ125.f=b.dataset.rqf;rq125Draw()});
   const qi=$('#rq125q');qi.oninput=()=>{RQ125.q=qi.value;clearTimeout(rq125Draw.t);rq125Draw.t=setTimeout(()=>{rq125Draw();const x=$('#rq125q');x&&(x.focus(),x.setSelectionRange(x.value.length,x.value.length))},250)};
-  const save=async(id,st,note,el)=>{try{await pc125Rpc('nv_request_set',{p_id:id,p_status:st,p_note:note});const r=L.find(x=>x.id===id);if(r){r.status=st;if(note!=null)r.note=note}toast('حُفظ');rq125Draw()}catch(e){toast(e.message);el&&(el.value=(L.find(x=>x.id===id)||{}).status)}};
+  const save=async(id,st,note,el)=>{try{await rq125Rpc('nv_request_set',{p_id:id,p_status:st,p_note:note});const r=L.find(x=>x.id===id);if(r){r.status=st;if(note!=null)r.note=note}toast('حُفظ');rq125Draw()}catch(e){toast(e.message);el&&(el.value=(L.find(x=>x.id===id)||{}).status)}};
   box.querySelectorAll('[data-rqst]').forEach(s=>s.onchange=()=>save(s.dataset.rqst,s.value,null,s));
   box.querySelectorAll('[data-rqnote]').forEach(i=>i.onchange=()=>{const r=L.find(x=>x.id===i.dataset.rqnote);save(r.id,r.status,i.value)});
   $('#rq125x').onclick=async()=>{await needXLSX();const ws=XLSX.utils.json_to_sheet(rows.map(r=>({'رقم الطلب':r.code,'رمز المالك':r.owner_code,'الاسم':r.name,'الجهة':r.company,'البريد':r.email,'الجوال':r.phone,'المدينة':r.city,'طريقة العمل':r.mode==='rent'?'تأجير المنصة':'الخدمة الكاملة','النوع':kind(r.kind),'الأصول':(r.input||{}).assets,'السعر':r.total,'الحالة':RQ125_ST[r.status][0],'ملاحظة':r.note,'التاريخ':String(r.created_at||'').slice(0,10)})));
