@@ -44,6 +44,9 @@ export function makeHandler(env,createClientImpl,fetchImpl){
     const r=await rpc('nv_contract_accept',{p_token:token,p_code:String(body.code||'').trim(),p_name:String(body.name||''),p_capacity:String(body.capacity||''),p_hash:String(body.hash||''),p_ip:ip,p_ua:ua});
     if(!r.ok)return json({ok:false,error:r.error,left:r.left});
     let mailed=true;try{await mail([r.signer_email],`Solvix — تأكيد قبول العقد ${r.no}`,recordHtml(r),env.SUPPORT_EMAIL?[env.SUPPORT_EMAIL]:[])}catch(e){mailed=false}
+    // NV127: a contract made from a client's price request is paid first — its invoice is issued now; the space is prepared after payment (NV128)
+    if(r.request_id){let invoice=null,warning=null;try{const d=await rpc('nv_request_contract_done',{p_contract:r.id});invoice=d&&d.invoice}catch(e){warning='تم القبول، وسيصلك رابط الفاتورة من مزوّد الخدمة.'}
+     return json({ok:true,accepted:{at:r.accepted_at,name:r.accepted_name,capacity:r.accepted_capacity,hash:r.accepted_hash},mailed,activated:false,invoice,...(warning?{warning}:{})})}
     let activated=false,warning=null;
     try{
      const res=await fetchImpl(`${env.SUPABASE_URL}/functions/v1/client-manager`,{method:'POST',headers:{'Content-Type':'application/json','x-cron-secret':env.CRON_SECRET||'',apikey:env.SUPABASE_ANON_KEY||'',Authorization:`Bearer ${env.SUPABASE_ANON_KEY||''}`},body:JSON.stringify({action:'contract_activate',contract_id:r.id})});

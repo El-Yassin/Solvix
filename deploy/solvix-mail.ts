@@ -90,6 +90,29 @@ Deno.serve(async (req) => {
       const sid = await send([String(r.to)], [], `طلب السعر ${r.code} — رمز المالك ${r.owner_code}`, html);
       return json({ ok: true, sent: true, id: sid });
     }
+    // NV127: reminders of price requests left without activity (nv_request_remind_claim: 2, then 5, then 7 days; at most 3; claimed once).
+    // Called by kind "req_remind" (no sign-in: it only sends what is due) and from every "sub_reminder" / "weekly" run.
+    const reqRemind = async () => {
+      const { data: L, error } = await adm().rpc("nv_request_remind_claim", { p_n: 20 });
+      if (error) return { sent: 0, reason: error.message };
+      const site = String(Deno.env.get("SITE_URL") || "https://el-yassin.github.io/Solvix/").replace(/#.*$/, "");
+      const money = (n: unknown) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+      let sent = 0;
+      for (const r of (L || []) as any[]) {
+        if (!isMail(String(r.to || ""))) continue;
+        const link = site + "#req/" + r.token, left = Number(r.need || 0) - Number(r.good || 0);
+        const next = r.quote_no ? `عرض السعر <b>${esc(r.quote_no)}</b> جاهز${r.valid_until ? " وصالح حتى " + esc(r.valid_until) : ""} — أكّد الطلب وادفع من الصفحة.`
+          : left > 0 ? `بقي <b>${left}</b> ${left === 1 ? "ملف مطلوب" : "ملفات مطلوبة"} لإصدار عرض السعر الرسمي.` : `ملفاتك مكتملة — أصدر عرض السعر الرسمي من الصفحة.`;
+        const html = `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9">
+          <h3 style="margin:0 0 8px">مرحباً ${esc(r.name)}، طلبك ${esc(r.code)} بانتظارك</h3>
+          <p>${next}</p><p>السعر الحالي: <b>${money(r.total)} ${esc(r.currency || "SAR")}</b> شامل الضريبة.</p>
+          <p><a href="${esc(link)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:bold">متابعة طلبي</a></p>
+          <p style="color:#64748b;font-size:12px">لإيقاف هذه التذكيرات افتح الطلب واضغط «إيقاف التذكير». الرابط خاص بك فلا تشاركه.</p></div>`;
+        try { await send([String(r.to)], [], `تذكير بطلبك ${r.code} — رمز المالك ${r.owner_code}`, html); sent++; } catch (_e) { /* the next run does not retry a claimed reminder */ }
+      }
+      return { sent };
+    };
+    if (body.kind === "req_remind") return json({ ok: true, ...(await reqRemind()) });
     // NV118: a client rejected a building / project — the management and that building's team, once (nv_signoff_mail_claim)
     if (body.kind === "signoff") {
       const id = String(body.id || "");
@@ -179,7 +202,7 @@ Deno.serve(async (req) => {
       await a.rpc("nv_report_mark", { p_key: due.key, p_to: to });
       return { sent: true, to };
     };
-    if (body.kind === "weekly") return json({ ok: true, weekly: await weeklyDue() });
+    if (body.kind === "weekly") { let rq: unknown = null; try { rq = await reqRemind(); } catch (_e) { /* not the provider project */ } return json({ ok: true, weekly: await weeklyDue(), requests: rq }); }
     if (body.kind === "weekly_now") {
       if (!me.sys && !(me.perms || []).includes("settings")) return json({ error: "not allowed" }, 403);
       const a = adm();
@@ -198,6 +221,7 @@ Deno.serve(async (req) => {
       const a = adm();
       let weekly: unknown = null;
       try { weekly = await weeklyDue(); } catch (e) { weekly = { sent: false, reason: String((e as Error)?.message || e) }; }
+      try { await reqRemind(); } catch (_e) { /* NV127: only the provider project has price requests */ }
       const { data: due, error } = await a.rpc("nv_sub_reminder_due");
       if (error) return json({ error: error.message }, 500);
       if (!due) return json({ ok: true, sent: false, weekly });

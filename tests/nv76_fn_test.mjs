@@ -10,7 +10,8 @@ const state={status:'sent',code:null,tries:0,activated:null,activateErr:null,cal
 const central={rpc:async(fn,a)=>{state.calls.push(fn);
  if(fn==='nv_contract_otp'){if(a.p_token!==TOKEN)return {error:{message:'invalid link'}};if(state.status!=='sent')return {error:{message:'contract not open'}};state.code='123456';return {data:{code:'123456',email:'saad@client.test',name:'سعد',no:'CT-2027-0001'}}}
  if(fn==='nv_contract_accept'){if(state.status!=='sent')return {error:{message:'contract not open'}};if(a.p_hash!==HASH)return {error:{message:'text changed'}};if(a.p_code!==state.code){state.tries++;return {data:{ok:false,error:'invalid code',left:4-state.tries}}}
-  state.status='accepted';state.ip=a.p_ip;state.ua=a.p_ua;return {data:{ok:true,id:'c-1',no:'CT-2027-0001',status:'accepted',signer_email:'saad@client.test',accepted_at:'2027-01-01T08:00:00Z',accepted_name:a.p_name,accepted_capacity:a.p_capacity,accepted_ip:a.p_ip,accepted_hash:HASH,terms:{total:'11500.00'},text_ar:'نص <b>العقد</b>',text_en:'Text'}}}
+  state.status='accepted';state.ip=a.p_ip;state.ua=a.p_ua;return {data:{ok:true,id:'c-1',no:'CT-2027-0001',status:'accepted',signer_email:'saad@client.test',accepted_at:'2027-01-01T08:00:00Z',accepted_name:a.p_name,accepted_capacity:a.p_capacity,accepted_ip:a.p_ip,accepted_hash:HASH,request_id:state.req||null,terms:{total:'11500.00'},text_ar:'نص <b>العقد</b>',text_en:'Text'}}}
+ if(fn==='nv_request_contract_done'){state.done=(state.done||0)+1;return {data:{invoice:'e'.repeat(64),no:'INV-2027-00001'}}}
  if(fn==='nv_contract_activated'){state.activateErr=a.p_error;return {data:null}}
  throw Error('unexpected rpc '+fn)}};
 const mails=[],cm=[];let cmFail=false,mailFail=false;
@@ -34,4 +35,6 @@ await test('a second acceptance of the same link is refused',async()=>{const r=a
 await test('if activation cannot be reached the acceptance stands and the error is recorded for the provider',async()=>{state.status='sent';cmFail=true;mailFail=true;const r=await call({action:'accept',token:TOKEN,code:'123456',name:'سعد المدير',hash:HASH});assert.equal(r.ok,true);assert.equal(r.activated,false);assert.equal(r.mailed,false);assert.ok(r.warning);assert.equal(state.activateErr,'network');cmFail=false;mailFail=false});
 await test('internal errors are not shown to the public page',async()=>{const h=makeHandler(env,()=>({rpc:async()=>({error:{message:'relation nv_contracts does not exist sb_secret_abc'}})}),fetchImpl);const r=await h(new Request('https://x',{method:'POST',body:JSON.stringify({action:'otp',token:TOKEN})}));const j=await r.json();assert.equal(j.error,'failed')});
 await test('the record mail escapes names',()=>{assert.ok(!recordHtml({no:'<x>',accepted_name:'<img src=x>',terms:{}}).includes('<img'))});
+await test('NV127: a contract made from a price request issues its invoice instead of preparing a subscription',async()=>{state.status='sent';state.req='rq-1';const n=cm.length;
+ const r=await call({action:'accept',token:TOKEN,code:'123456',name:'سعد المدير',hash:HASH});assert.equal(r.ok,true);assert.equal(r.invoice,'e'.repeat(64));assert.equal(r.activated,false);assert.equal(state.done,1);assert.equal(cm.length,n,'client-manager is not called');state.req=null});
 console.log(passed+' NV76 function tests passed');
