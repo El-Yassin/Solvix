@@ -1,0 +1,55 @@
+// NV122: «خريطة المنصة» — flowcharts for the platform owner only (list, draw with Mermaid, edit as a new version, versions / restore, archive, print). Mock Supabase.
+const {chromium}=(()=>{try{return require('playwright')}catch(e){return require('/opt/node-tools/node_modules/playwright')}})();
+const B=__dirname,U='http://localhost:8766/index.html';const fs=require('fs');const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVIX_CFG=(\{[^}]+\})/)[1];const M=require('./mock-server.js')();
+(async()=>{
+ const br=await chromium.launch();const errs=[];const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+ const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:900}});
+ await ctx.route(/^https:\/\/(cdnjs|cdn\.jsdelivr|fonts)/,async r=>{if(/supabase-js/.test(r.request().url()))return r.abort();try{const res=await fetch(r.request().url());await r.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:{'content-type':res.headers.get('content-type')||'application/octet-stream'}})}catch(e){r.abort()}});
+ await ctx.exposeFunction('__mockCall',j=>M.handle(j));await ctx.addInitScript(`try{localStorage.setItem('solvix_cloud_cfg',JSON.stringify(${SITE}))}catch(e){}`);await ctx.addInitScript({path:B+'/mock-client.js'});
+ const a=await ctx.newPage();a.on('pageerror',e=>errs.push('PAGEERR '+e.message));a.on('dialog',d=>d.accept());
+ const now=new Date().toISOString();
+ M.pm122.maps.push({id:'journey',title:'رحلة العميل الجديدة',grp:'plan',ord:10,body:'flowchart TD\n  A["زائر"] --> B{"ماذا يريد؟"}\n  B -->|"تأجير"| C["حسابات فريقه"]\n  B -->|"خدمة كاملة"| D["فرقنا تنفذ"]',note:'مقترح معتمد',ver:1,builtin:true,edited:false,archived:false,updated_at:now,updated_name:'Solvix'},
+  {id:'sales',title:'البيع وإنشاء المشاريع',grp:'sales',ord:20,body:'flowchart TD\n  A["طلب"] --> B["عميل + كود"]',note:null,ver:1,builtin:true,edited:false,archived:false,updated_at:now,updated_name:'Solvix'});
+ M.pm122.vers.push({map_id:'journey',ver:1,title:'رحلة العميل الجديدة',body:M.pm122.maps[0].body,note:'مقترح معتمد',at:now,by_name:'Solvix'},{map_id:'sales',ver:1,title:'البيع وإنشاء المشاريع',body:M.pm122.maps[1].body,note:null,at:now,by_name:'Solvix'});
+ await a.goto(U+'#login');await a.waitForSelector('#em');await a.fill('#em','sys@x.com');await a.fill('#pw','syspass');await a.click('button[type=submit]');await a.waitForSelector('.app-sidebar',{timeout:60000});
+ await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('a[href="#admin/pmap"]',{timeout:20000});ok(true,'the platform owner sees «خريطة المنصة» in the sales group');
+ ok(await a.$eval('a[href="#admin/pmap"]',e=>e.closest('[data-g]')?.dataset.g==='plat'||!!e.closest('li')),'the link sits in the platform group');
+ await a.click('a[href="#admin/pmap"]');await a.waitForSelector('#pm122 [data-kpi=pm122]');
+ ok((await a.getAttribute('[data-kpi=pm122]','data-val'))==='2,0,0','two charts, none archived or edited');
+ await a.waitForSelector('#pm122view svg',{timeout:30000});ok(/ماذا يريد/.test(await a.textContent('#pm122view')),'the first chart (journey) is drawn with its Arabic labels');
+ ok(/مقترح معتمد/.test(await a.textContent('#pm122note')),'its note is shown');
+ const w0=await a.$eval('#pm122view svg',s=>s.getBoundingClientRect().width);await a.click('[data-pmz="1"]');await a.waitForSelector('#pm122view svg');const w1=await a.$eval('#pm122view svg',s=>s.getBoundingClientRect().width);ok(w1>w0*1.1,'zoom in makes it larger ('+Math.round(w0)+' → '+Math.round(w1)+')');await a.click('[data-pmz="0"]');
+ await a.fill('#pm122q','عميل + كود');await a.waitForTimeout(150);ok((await a.$$('[data-pm122]')).length===1&&!!(await a.$('[data-pm122=sales]')),'search finds text inside the charts');await a.fill('#pm122q','');
+ await a.click('[data-pm122=sales]');await a.waitForSelector('#pm122view svg');ok((await a.textContent('#pm122t')).includes('البيع'),'clicking another chart shows it');
+ await a.click('#pm122edit');await a.waitForSelector('#pm122dlg #pmB');await a.waitForSelector('#pmP svg',{timeout:20000});ok(true,'the editor shows a live preview');
+ await a.fill('#pmB','flowchart TD\n  A["طلب"] --> B["عميل + كود"]\n  B --> C["عقد"]');await a.waitForFunction(()=>/عقد/.test(document.querySelector('#pmP')?.textContent||''),null,{timeout:10000});ok(true,'the preview follows the text');
+ await a.fill('#pmB','flowchart TD\n  A["x" --> ');await a.waitForFunction(()=>(document.querySelector('#pmE')?.textContent||'').length>0,null,{timeout:10000});ok(true,'a broken chart shows an error under the preview');
+ await a.fill('#pmB','flowchart TD\n  A["طلب"] --> B["عميل + كود"]\n  B --> C["عقد"]');await a.fill('#pmN','أضفت العقد');await a.click('#pmSave');
+ await a.waitForFunction(()=>!document.querySelector('#pm122dlg')&&/عقد/.test(document.querySelector('#pm122view')?.textContent||''),null,{timeout:20000});
+ ok(M.pm122.maps.find(m=>m.id==='sales').ver===2&&M.pm122.maps.find(m=>m.id==='sales').edited,'saving makes version 2 (marked edited)');
+ ok((await a.getAttribute('[data-kpi=pm122]','data-val'))==='2,0,1','one chart now edited');
+ M.pm122.maps.find(m=>m.id==='sales').ver=5;await a.click('#pm122edit');await a.waitForSelector('#pmB');await a.fill('#pmT','عنوان قديم');await a.click('#pmSave');await a.waitForFunction(()=>/جهاز آخر/.test(document.querySelector('#pmS')?.textContent||''),null,{timeout:10000});ok(true,'a stale edit is refused with an Arabic message');
+ await a.click('#pm122dlg [data-pmx]');M.pm122.maps.find(m=>m.id==='sales').ver=2;
+ await a.click('#pm122vers');await a.waitForSelector('[data-pmvrow]');ok((await a.$$('[data-pmvrow]')).length===2,'two versions listed');
+ await a.click('[data-pmv="1"]');await a.waitForSelector('#pmVp svg');ok(!/عقد/.test(await a.textContent('#pmVp')),'viewing version 1 shows the old chart');
+ await a.click('[data-pmr="1"]');await a.waitForFunction(()=>!document.querySelector('#pm122dlg'),null,{timeout:10000});await a.waitForSelector('#pm122view svg');
+ ok(M.pm122.maps.find(m=>m.id==='sales').ver===3&&!/عقد/.test(M.pm122.maps.find(m=>m.id==='sales').body),'restore = version 3 with the old text');
+ await a.click('#pm122new');await a.waitForSelector('#pmT');await a.fill('#pmT','مخطط تجربة');await a.click('#pmSave');await a.waitForFunction(()=>/مخطط تجربة/.test(document.querySelector('#pm122t')?.textContent||''),null,{timeout:20000});
+ ok(M.pm122.maps.length===3&&/^#admin\/pmap\/m/.test(await a.evaluate(()=>location.hash)),'a new chart is added and opened by its link');
+ await a.click('#pm122arch');await a.waitForFunction(()=>(document.querySelector('[data-kpi=pm122]')?.dataset.val||'').startsWith('2,1'),null,{timeout:10000});ok(!(await a.$('.pm-it.arch')),'an archived chart is hidden from the list');
+ await a.check('#pm122a');ok(!!(await a.$('.pm-it.arch')),'«إظهار المؤرشفة» shows it again');
+ const [pop]=await Promise.all([a.waitForEvent('popup',{timeout:10000}),a.click('#pm122print')]);await pop.waitForLoadState();ok((await pop.$('svg'))&&/خريطة المنصة/.test(await pop.textContent('body')),'print opens a page with the chart');await pop.close();
+ const seeds=[...fs.readFileSync(B+'/../migrations/087_platform_map.sql','utf8').matchAll(/\$mm\$([\s\S]*?)\$mm\$/g)].map(m=>m[1]);
+ const bad=await a.evaluate(async L=>{const out=[];for(const [i,t] of L.entries()){try{const s=await pm122Svg(t);if(!/<svg/.test(s))out.push(i)}catch(e){out.push(i+': '+e.message.slice(0,120))}}return out},seeds);
+ ok(seeds.length===9&&!bad.length,'all 9 built-in charts of migration 087 draw without errors '+bad.join(' | '));
+ M.pm122.maps.push({id:'field',title:'العمل الميداني',grp:'field',ord:40,body:seeds[3],note:null,ver:1,builtin:true,edited:false,archived:false,updated_at:now,updated_name:'Solvix'});
+ await a.evaluate(()=>location.hash='#admin/pmap/field');await a.waitForSelector('#pm122view svg',{timeout:20000});
+ await a.screenshot({path:B+'/shots/nv122_pmap.png',fullPage:true});
+ // another Admin who is not the platform owner: no link, no page
+ const b=await ctx.newPage();await b.addInitScript(()=>{});
+ await a.evaluate(()=>{Cloud.platform=false});await a.evaluate(()=>location.hash='#admin/clients');await a.waitForTimeout(800);await a.evaluate(()=>location.hash='#admin/pmap');await a.waitForSelector('.nv-empty');
+ ok(/لمالك المنصة فقط/.test(await a.textContent('.nv-empty'))&&!(await a.$('a[href="#admin/pmap"]')),'an Admin who is not the platform owner sees neither the link nor the page');
+ await b.close();
+ ok(!errs.length,'no page errors '+errs.join(' | '));
+ await br.close();
+})().catch(e=>{console.error(e);process.exit(1)});
