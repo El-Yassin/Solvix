@@ -94,6 +94,7 @@ function adminShell(active,title,content){
    <div class="sidebar-wrapper" style="overflow-y:auto"><nav class="mt-2"><ul class="nav sidebar-menu flex-column" role="menu" data-accordion="false">
     ${navItem('#admin','bi-speedometer2','لوحة التحكم',A('dashboard'))}${navItem('#admin/tasks','bi-list-check','مهامي',A('tasks'))}
     ${platOn()?navGrp('plat','٠','البيع وإنشاء المشاريع',active,[
+      window.j132Can&&j132Can()?navItem('#admin/journey','bi-signpost-split','رحلة العملاء',A('journey')):'',
       Cloud.on&&window.leads58Badge?navItem('#admin/leads','bi-inbox','طلبات العملاء'+leads58Badge(),A('leads')):'',
       window.rq125Can&&rq125Can()?navItem('#admin/requests','bi-calculator','طلبات الأسعار',A('requests')):'',
       navItem('#admin/clients','bi-buildings','العملاء',A('clients')),
