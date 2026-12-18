@@ -16,6 +16,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await a.click(`[data-c82="${CID}"]`);await a.waitForSelector('#c82 .c82-head');
  ok(await a.evaluate(()=>location.hash)===`#admin/clients/${CID}`,'the profile has its own address #admin/clients/<id>');
  ok((await a.textContent('#c82 .c82-head')).includes('شركة الملفات')&&!!await a.$('.c82-logos img'),'header: name, status and the client logos');
+ await a.click('[data-c82t="sum"]');await a.waitForSelector('#c82b .c82-kv');
  ok((await a.textContent('#c82b')).includes('300000000000003')&&(await a.textContent('#c82b')).includes('fin@files.test'),'data tab: subscription, limits and tax data');
  // ---- documents
  await a.click('[data-c82t="docs"]');await a.waitForSelector('#c82up');ok(!!await a.$('#c82T .nv-empty'),'documents: empty state before the first upload');

@@ -324,6 +324,40 @@ Deno.serve(async req=>{
    checked(await sb.auth.admin.updateUserById(c.remote_user_id,{password:pw}));result=await welcome(c,pw);
   }else if(body.action==='users'){
    const sb=await remote(c),users=[];for(let page=1;;page++){const data=checked(await sb.auth.admin.listUsers({page,perPage:1000}));users.push(...data.users.map(u=>({id:u.id,email:u.email,name:u.user_metadata?.full_name||'',created_at:u.created_at})));if(data.users.length<1000)break;}result={users};
+  }else if(body.action==='team'){
+   // NV110: the owner page — every sign-in account of the client project with its role / state (no business data) and the subscription row
+   const sb=await remote(c),users=[];for(let page=1;;page++){const data=checked(await sb.auth.admin.listUsers({page,perPage:1000}));users.push(...data.users);if(data.users.length<1000)break;}
+   let staff=[],emps=[],sub=null,app=null;
+   try{staff=checked(await sb.from('nv_staff').select('*'))||[]}catch(e){}
+   try{emps=checked(await sb.from('nv_employees').select('id,number,name,email,user_id'))||[]}catch(e){}
+   try{sub=(checked(await sb.from('nv_subscription').select('*').eq('id',1))||[])[0]||null}catch(e){}
+   try{app=(checked(await sb.from('nv_settings').select('data').eq('id',1))||[])[0]?.data?.app_name||null}catch(e){}
+   const now=Date.now();
+   result={link:clientLink(c),app_name:app,sub,users:users.map(u=>{const s=staff.find(x=>x.user_id===u.id),e=emps.find(x=>x.user_id===u.id);
+    return {id:u.id,email:u.email||'',name:s?.name||e?.name||u.user_metadata?.full_name||'',role:s?s.role:e?'field':null,active:s?s.active!==false:!!e,number:e?.number||null,
+     last_sign_in:u.last_sign_in_at||null,created_at:u.created_at||null,banned:!!(u.banned_until&&new Date(u.banned_until).getTime()>now),owner:u.id===c.remote_user_id}})};
+  }else if(body.action==='user_pw'){
+   // NV110: a new password for any account of the client project; shown once to the platform owner, never stored or logged
+   const uid=String(body.user_id||'');if(!/^[0-9a-f-]{36}$/i.test(uid))throw Error('invalid user');
+   const sb=await remote(c);let u=null;for(let page=1;!u;page++){const data=checked(await sb.auth.admin.listUsers({page,perPage:1000}));u=data.users.find(x=>x.id===uid)||null;if(data.users.length<1000)break;}
+   if(!u)throw Error('الحساب غير موجود في مشروع العميل.');
+   const given=String(body.password||'');if(given&&(given.length<8||given.length>72))throw Error('كلمة المرور من 8 إلى 72 حرفاً.');
+   const pw=given||password();checked(await sb.auth.admin.updateUserById(uid,{password:pw,email_confirm:true}));
+   await audit('REMOTE_USER_PASSWORD',c.id,{user_id:uid,email:u.email||null});
+   result={password:pw,login_email:u.email||'',login_url:clientLink(c),name:u.user_metadata?.full_name||''};
+  }else if(body.action==='user_set'){
+   // NV110: stop / enable a management account of the client project, or change its job title (never a system Admin)
+   const uid=String(body.user_id||'');if(!/^[0-9a-f-]{36}$/i.test(uid))throw Error('invalid user');
+   const sb=await remote(c),s=(checked(await sb.from('nv_staff').select('*').eq('user_id',uid))||[])[0];
+   if(!s)throw Error('هذا ليس حساب إدارة في مشروع العميل (مشرفو الميدان يُدارون من صفحة المستخدمين داخل المشروع).');
+   if(s.role==='sysadmin')throw Error('حساب مدير النظام لا يُعدَّل من هنا.');
+   const ROLES=['owner','manager','coordinator','reader','supervisor','auditor','leader','client','owner_rep','consultant_rep'],p={};
+   if(body.role!=null){if(!ROLES.includes(body.role))throw Error('دور غير معروف.');p.role=body.role}
+   if(body.active!=null)p.active=!!body.active;if(!Object.keys(p).length)throw Error('لا يوجد تغيير.');
+   if(uid===c.remote_user_id&&(p.active===false||(p.role&&p.role!=='owner')))throw Error('حساب المالك الأساسي للعميل لا يُوقف ولا يتغيّر دوره من هنا.');
+   checked(await sb.from('nv_staff').update(p).eq('user_id',uid));
+   if(p.active!=null)checked(await sb.auth.admin.updateUserById(uid,{ban_duration:p.active?'none':'876000h'}));
+   await audit('REMOTE_USER_SET',c.id,{user_id:uid,...p});result={saved:true};
   }else if(body.action==='delete_user'){
    const sb=await remote(c);result=checked(await sb.rpc('nv_delete_user',{p_user:body.user_id,p_emp:null}));
    if(body.user_id===c.remote_user_id)checked(await central.from('nv_clients').update({remote_user_id:null,mail_status:'owner_deleted'}).eq('id',c.id));
