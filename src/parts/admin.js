@@ -99,10 +99,8 @@ function adminShell(active,title,content){
       navItem('#admin/clients','bi-buildings','العملاء',A('clients')),
       window.vPProj98?navItem('#admin/pprojects','bi-kanban','المشاريع',A('pprojects')):'',
       window.vContracts96?navItem('#admin/contracts','bi-file-earmark-text','العقود وقوالبها',A('contracts')):'',
-      window.pr123Can&&pr123Can()?navItem('#admin/pricing','bi-currency-exchange','التسعير',A('pricing')):'',
       window.xt124Can&&xt124Can()?navItem('#admin/xtemplates','bi-file-earmark-lock','القوالب المحمية',A('xtemplates')):'',
-      Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'',
-      window.pm122Can&&pm122Can()?navItem('#admin/pmap','bi-diagram-3','خريطة المنصة',A('pmap')):'']):''}
+      Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'']):''}
     ${navGrp('prep','1','التحضير للمشروع',active,[
       platOn()&&window.vPProj98?'':navItem('#admin/projects','bi-kanban','المشاريع',A('projects')||A('template')),
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
@@ -125,6 +123,9 @@ function adminShell(active,title,content){
       navItem('#admin/analytics','bi-diagram-3','تحليل الأصول',A('analytics')),
       can('backup')||can('export')||can('import')?navItem('#admin/data','bi-database','البيانات والنسخ',A('data')):''])}
     ${navGrp('sys','','النظام',active,[
+      /* NV131: the platform owner's pricing and platform map live in «النظام» */
+      window.pr123Can&&pr123Can()?navItem('#admin/pricing','bi-currency-exchange','التسعير',A('pricing')):'',
+      window.pm122Can&&pm122Can()?navItem('#admin/pmap','bi-diagram-3','خريطة المنصة',A('pmap')):'',
       window.sup92Can&&sup92Can()?navItem('#admin/support','bi-life-preserver','الدعم الفني'+sup92Badge(),A('support')):'',
       isSys()?navItem('#admin/usage','bi-person-lines-fill','نشاط المستخدمين',A('usage')):'',
       isSys()||can('settings')?navItem(isSys()?'#admin/system':'#admin/settings','bi-gear','الإعدادات',A('settings')||A('system')||A('subscription')):'',

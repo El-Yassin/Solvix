@@ -13,7 +13,7 @@ const B=__dirname,U='http://localhost:8766/index.html';const fs=require('fs');co
  M.pm122.vers.push({map_id:'journey',ver:1,title:'رحلة العميل الجديدة',body:M.pm122.maps[0].body,note:'مقترح معتمد',at:now,by_name:'Solvix'},{map_id:'sales',ver:1,title:'البيع وإنشاء المشاريع',body:M.pm122.maps[1].body,note:null,at:now,by_name:'Solvix'});
  await a.goto(U+'#login');await a.waitForSelector('#em');await a.fill('#em','sys@x.com');await a.fill('#pw','syspass');await a.click('button[type=submit]');await a.waitForSelector('.app-sidebar',{timeout:60000});
  await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('a[href="#admin/pmap"]',{timeout:20000});ok(true,'the platform owner sees «خريطة المنصة» in the sales group');
- ok(await a.$eval('a[href="#admin/pmap"]',e=>e.closest('[data-g]')?.dataset.g==='plat'||!!e.closest('li')),'the link sits in the platform group');
+ ok(await a.$eval('a[href="#admin/pmap"]',e=>e.closest('[data-g]')?.dataset.g==='sys'),'the link sits in the «النظام» group');
  await a.click('a[href="#admin/pmap"]');await a.waitForSelector('#pm122 [data-kpi=pm122]');
  ok((await a.getAttribute('[data-kpi=pm122]','data-val'))==='2,0,0','two charts, none archived or edited');
  await a.waitForSelector('#pm122view svg',{timeout:30000});ok(/ماذا يريد/.test(await a.textContent('#pm122view')),'the first chart (journey) is drawn with its Arabic labels');
