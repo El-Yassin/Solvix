@@ -91,9 +91,10 @@ function pc125Draw(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(!box||!
   box.querySelectorAll('[data-pc]').forEach(x=>x.oninput=x.onchange=()=>{const k=x.dataset.pc;I[k]=x.tagName==='SELECT'&&!['levels'].includes(k)?x.value:(+x.value||0);pc125Quote()});
   box.querySelectorAll('[data-pcb]').forEach(x=>x.oninput=()=>{I.buildings[x.dataset.pcb]=Math.max(0,+x.value||0);pc125Quote()});
   box.querySelectorAll('[data-pcm]').forEach(x=>x.onchange=()=>{const k=x.dataset.pcm;I.modules=I.modules.filter(m=>m!==k);if(x.checked)I.modules.push(k);pc125Quote()});
+  if(window.pc125After)pc125After(box);
   pc125ReqForm()}
 function pc125Quote(){clearTimeout(PC125.timer);PC125.timer=setTimeout(async()=>{const s=++PC125.seq,res=$('#pc125Res');if(res)res.style.opacity='.55';
-  try{const q=await pc125Rpc('nv_price_quote',{i:PC125.i});if(s!==PC125.seq)return;PC125.q=q;PC125.err=''}catch(e){if(s!==PC125.seq)return;PC125.q=null;PC125.err=pc125Err(e.message)}
+  try{const q=await pc125Rpc('nv_price_quote',{i:window.pc125In?pc125In():PC125.i});if(s!==PC125.seq)return;PC125.q=q;PC125.err=''}catch(e){if(s!==PC125.seq)return;PC125.q=null;PC125.err=pc125Err(e.message)}
   pc125Res()},300)}
 function pc125Res(){const res=$('#pc125Res');if(!res)return;res.style.opacity='';const q=PC125.q;
   const mb=$('[data-pc125bar]');if(mb)mb.textContent=q?pc125Money(q.total)+' '+(q.currency||'SAR'):'—';const bb=$('#pc125Bar');if(bb&&!bb.onclick)bb.onclick=()=>$('#pc125Box').scrollIntoView({behavior:'smooth',block:'start'});
@@ -107,7 +108,7 @@ function pc125Res(){const res=$('#pc125Res');if(!res)return;res.style.opacity=''
    ${q.per_month?`<div class="pm">≈ ${pc125Money(q.per_month)} ${cur} شهرياً</div>`:''}
    ${(q.warnings||[]).map(w=>`<div class="wr">⚠️ ${esc(w)}</div>`).join('')}`}
 /* the request */
-function pc125ReqForm(){const box=$('#pc125Req');if(!box)return;if(PC125.sent)return pc125Done();if(box.querySelector('form'))return;
+function pc125ReqForm(){const box=$('#pc125Req');if(!box)return;if(typeof PC126!=='undefined'&&PC126.on)return rq126Side();if(PC125.sent)return pc125Done();if(box.querySelector('form'))return;
   const f=(id,l,o={})=>`<div class="fld"><label for="${id}">${l}${o.req?' <i>*</i>':''}</label><input id="${id}" type="${o.type||'text'}" ${o.req?'required':''} ${o.mode?`inputmode="${o.mode}"`:''} maxlength="${o.max||120}" autocomplete="${o.auto||'off'}" dir="${o.dir||'auto'}" placeholder="${esc(o.ph||'')}"></div>`;
   box.innerHTML=`<form class="rq" id="pc125Form" novalidate><h3 style="margin:0 0 4px;font-weight:800;color:var(--n1)">📨 أرسل الطلب واحصل على رمزك</h3>
    <p style="color:var(--mut);margin:0 0 12px;font-size:14px">يصلك على بريدك رقم الطلب ورمز المالك الثابت لجهتكم ورابط خاص لمتابعة الطلب واستكمال بياناته.</p>

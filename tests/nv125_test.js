@@ -8,18 +8,18 @@ const DB=process.env.NV125_DB||'f125ui',TPL=process.env.NV125_TPL||'s122',OWN='0
 const pg=(db,sql)=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',db,'-tAq','-v','ON_ERROR_STOP=1','-c',sql],{encoding:'utf8'}).trim();
 const runF=f=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg('postgres',`drop database if exists ${DB}`);pg('postgres',`create database ${DB} template ${TPL}`);
-runF('088_pricing.sql');runF('089_protected_templates.sql');runF('090_price_requests.sql');
+runF('088_pricing.sql');runF('089_protected_templates.sql');runF('090_price_requests.sql');runF('091_request_page.sql');
 pg(DB,`insert into auth.users(id,email) values ('${OWN}','sys@x.com') on conflict do nothing; insert into nv_staff(user_id,email,name,role) values ('${OWN}','sys@x.com','مالك المنصة','sysadmin') on conflict do nothing; update nv_staff set platform=true where user_id='${OWN}';`);
 const q=sql=>pg(DB,sql);const SIG={};
 const lit=(v,t)=>v===null||v===undefined?'NULL':t==='jsonb'?`'${JSON.stringify(v).replace(/'/g,"''")}'::jsonb`:`'${String(v).replace(/'/g,"''")}'::${t}`;
-const ANON=/^nv_(price_public|price_quote|request_new|request_view)$/;
+const ANON=/^nv_(price_public|price_quote|request_new|request_view|request_page)$/;
 function pgRpc(fn,args){if(!SIG[fn]){const [n,t,r]=q(`select array_to_string(proargnames,','),array_to_string(proargtypes::regtype[],','),prorettype::regtype from pg_proc where proname='${fn}' limit 1`).split('|');SIG[fn]={n:n.split(','),t:t.split(','),r}}
   const s=SIG[fn],call=`public.${fn}(${Object.entries(args||{}).filter(([k])=>s.n.includes(k)).map(([k,v])=>`${k}=>${lit(v,s.t[s.n.indexOf(k)])}`).join(',')})`;
   const pre=ANON.test(fn)?'set role anon;':`set role authenticated; select set_config('request.jwt.claim.sub','${OWN}',false) is null;`;
   try{const out=q(`${pre} select to_jsonb(${call});`).split('\n').pop();return {data:JSON.parse(out),error:null}}
   catch(e){const m=String(e.stderr||e.message).match(/ERROR:\s+([^\n]*)/);return {data:null,error:{message:m?m[1]:String(e.message)}}}}
 const calls=[];const handle=M.handle;
-M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&/^nv_(price_public|price_quote|request_new|request_view|requests_list|request_set)$/.test(s.fn)){calls.push(s.fn);return JSON.stringify(pgRpc(s.fn,s.args))}if(s.op==='fn')calls.push('fn:'+s.name+':'+(s.body&&s.body.kind));return handle(j)};
+M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&/^nv_(price_public|price_quote|request_new|request_view|request_page|requests_list|request_set)$/.test(s.fn)){calls.push(s.fn);return JSON.stringify(pgRpc(s.fn,s.args))}if(s.op==='fn')calls.push('fn:'+s.name+':'+(s.body&&s.body.kind));return handle(j)};
 const sv=i=>+q(`select nv_price_calc(nv_price_cur(),'${JSON.stringify(i).replace(/'/g,"''")}')->>'total'`);
 (async()=>{
  const br=await chromium.launch();const errs=[];const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
@@ -58,8 +58,8 @@ const sv=i=>+q(`select nv_price_calc(nv_price_cur(),'${JSON.stringify(i).replace
  await a.evaluate(()=>{PC125.sent=null;document.querySelector('#pc125Req').innerHTML='';pc125ReqForm()});
  await a.fill('#rqName','محمد');await a.fill('#rqEmail','test125@example.com');await a.fill('#rqPhone','966551112223');await a.click('#rqSend');await a.waitForSelector('[data-kpi=pc125done]');
  const [code2,own2]=(await a.getAttribute('[data-kpi=pc125done]','data-val')).split(',');ok(code2!==code&&own2===own,'the same e-mail keeps the owner code ('+own2+')');
- await a.goto(link);await a.waitForSelector('[data-kpi=rq125]',{timeout:15000});
- ok((await a.getAttribute('[data-kpi=rq125]','data-val'))===`${code},${own},new`,'the private link opens the request with its codes and status');
+ await a.goto(link);await a.waitForSelector('[data-kpi=rq126]',{timeout:15000});
+ ok((await a.getAttribute('[data-kpi=rq126]','data-val'))===`${code},${own},new,0/1`,'the private link opens the request with its codes and status');
  ok(q(`select (seen_at is not null)::text from nv_requests where code='${code}'`)==='true','opening the link is recorded');
  await a.goto(U+'#req/'+'0'.repeat(64));await a.waitForFunction(()=>/الرابط غير صحيح/.test(document.querySelector('#rq125')?.textContent||''),null,{timeout:15000});ok(true,'a wrong link is refused');
  await a.setViewportSize({width:390,height:844});await a.goto(U+'#home/price');await a.waitForSelector('[data-pcmode]');await a.waitForTimeout(600);
