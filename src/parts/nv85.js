@@ -1,4 +1,5 @@
 <style id="nv-nv85">
+body.nv52-open .nv85-bar,body.sidebar-open .nv85-bar{display:none}
 .nv85-bar{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1080;display:flex;gap:10px;align-items:center;max-width:520px;margin-inline:auto;
   background:#0f172a;color:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 12px 30px rgba(15,23,42,.35);font-family:Cairo,Tahoma,sans-serif;direction:rtl}
 .nv85-bar img{width:40px;height:40px;border-radius:10px;flex:none}.nv85-bar div{flex:1;min-width:0;font-size:.84rem;line-height:1.5}.nv85-bar b{display:block;font-size:.95rem}
@@ -43,7 +44,8 @@ window.addEventListener('appinstalled',()=>{PWA85.evt=null;PWA85.done=true;try{l
 const ICON85='icons/icon-192.png';
 function hidden85(){try{const t=+localStorage.getItem('nv85_hide')||0;return Date.now()<t}catch(e){return false}}
 function bar85(){if(st85()||PWA85.done||hidden85()||document.getElementById('nv85Bar'))return;if(!(phone85()||PWA85.evt))return;
-  const h=location.hash||'';if(/^#(contract|invoice|reset-password|forgot)/.test(h))return;
+  const h=location.hash||'';if(/^#(contract|invoice|reset-password|forgot|req\/|home\/price)/.test(h))return;
+  /* NV129: once per visit, on the first page only — it no longer follows every page */try{if(sessionStorage.getItem('nv129_bar'))return;sessionStorage.setItem('nv129_bar','1')}catch(e){}
   document.body.insertAdjacentHTML('beforeend',`<div class="nv85-bar" id="nv85Bar" role="dialog" aria-label="تثبيت التطبيق"><img src="${ICON85}" alt=""><div><b>ثبّت تطبيق Solvix</b>أيقونة على شاشتك، يفتح بملء الشاشة ويعمل بلا إنترنت.</div>
    <button type="button" class="go" data-nv85="go">📲 تثبيت</button><button type="button" class="x" data-nv85="x" aria-label="إغلاق">✕</button></div>`)}
 async function nv85Install(){if(st85()){if(window.toast)toast('أنت تستخدم تطبيق Solvix المثبَّت الآن ✓',4000);return 'installed'}
@@ -72,6 +74,6 @@ function entries85(){if(st85())return;
   const um=document.querySelector('.user-menu .user-footer');if(um&&!um.querySelector('[data-nv85]'))um.insertAdjacentHTML('afterbegin','<a href="javascript:void 0" class="btn btn-outline-success" data-nv85="menu"><i class="bi bi-phone me-1"></i>تثبيت التطبيق</a>');
   const sd=document.getElementById('nv52Side');if(sd&&!sd.querySelector('[data-nv85]')){const acc=sd.querySelector('[data-nav52="#account"]');(acc||sd.lastElementChild)?.insertAdjacentHTML('beforebegin','<a data-nv85="menu"><span class="ic">📲</span>تثبيت التطبيق</a>')}
   if(/^#account/.test(location.hash||'')){const m=document.querySelector('main');if(m&&!m.querySelector('[data-nv85acc]'))m.insertAdjacentHTML('beforeend',`<div data-nv85acc style="margin:14px auto;max-width:640px;padding:14px;border-radius:14px;border:1px solid #cbd5e1;display:flex;gap:12px;align-items:center"><img src="${ICON85}" alt="" style="width:44px;height:44px;border-radius:10px"><div style="flex:1"><b>تطبيق Solvix على جوالك</b><div style="font-size:.85rem;opacity:.8">ثبّته على الشاشة الرئيسية ليفتح بملء الشاشة ويعمل بلا إنترنت.</div></div><button type="button" data-nv85="menu" style="border:0;border-radius:10px;padding:8px 12px;background:#2563eb;color:#fff;font-weight:700">📲 تثبيت</button></div>`)}}
-window.addEventListener('hashchange',()=>setTimeout(()=>{entries85();bar85()},80));setInterval(entries85,1500);
+window.addEventListener('hashchange',()=>setTimeout(()=>{document.getElementById('nv85Bar')?.remove();entries85();bar85()},80));setInterval(entries85,1500);
 window.addEventListener('load',()=>setTimeout(()=>{entries85();bar85()},1500));
 </script>

@@ -13,6 +13,7 @@
 .lp58 .rq126 .errs{max-height:240px;overflow:auto;margin-top:8px;border:1px solid #fecaca;border-radius:10px}
 .lp58 .rq126 .errs table{width:100%;font-size:13px;border-collapse:collapse}.lp58 .rq126 .errs td,.lp58 .rq126 .errs th{padding:4px 8px;border-bottom:1px solid #fee2e2;text-align:start}
 .lp58 .rq126 .lockn{font-size:12.5px;color:#15803d;font-weight:700;margin-top:6px}
+.lp58 .rq126 .savebar:not(.on){display:none}
 .lp58 .rq126 .savebar{position:sticky;bottom:0;background:#fff;border:2px solid var(--pri);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;z-index:5}
 .lp58 .rq126 .done126{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:14px;padding:12px 14px;margin-top:12px;color:#065f46;font-weight:700}
 @media(max-width:900px){.lp58 .rq126 .savebar{bottom:64px}}
@@ -71,7 +72,7 @@ function rq126Side(){const box=$('#pc125Req'),pg=PC126.page;if(!box||!pg)return;
     ${kindChanged?`<div class="lockn" style="color:#b45309" data-k126>⚠️ غيّرت طريقة العمل أو نوع المشروع — احفظ أولاً لتظهر القوالب المطلوبة له.</div>`:''}
     ${(pg.templates||[]).map(rq126Tpl).join('')||'<div class="st none">لا توجد قوالب مطلوبة لهذا النوع.</div>'}
     <input type="file" id="rq126File" accept=".xlsx,.xls" hidden></div>
-   ${pg.ready&&pg.need?`<div class="done126" data-ready126>✅ اكتملت الملفات المطلوبة — سنراجعها ونرسل لك العرض الرسمي.</div>`:''}
+   ${pg.ready&&pg.need?`<div class="done126" data-ready126>✅ اكتملت الملفات المطلوبة — أصدر عرض السعر الرسمي الآن من الخطوة 7 أدناه.</div>`:''}
    ${ed?`<div class="savebar" id="rq126Bar"><span id="rq126Msg" role="status">كل التعديلات محفوظة.</span><button type="button" class="btn pri" id="rq126Save" disabled>💾 حفظ التعديلات</button></div>`:`<div class="done126" style="background:#f1f5f9;color:#334155;border-color:#e2e8f0">هذا الطلب ${esc(RQ126_ST[pg.status]||'')} — للاستفسار تواصل معنا.</div>`}`;
   box.querySelectorAll('#rqPName,#rqPCity,#rqPStart,#rqPSites,#rqPNotes').forEach(x=>x.addEventListener('input',rq126Dirty));
   const sv=$('#rq126Save');sv&&(sv.onclick=rq126Save);
@@ -87,7 +88,7 @@ function rq126Tpl(t){const pg=PC126.page,f=(pg.files||{})[t.id],ed=pg.editable;
   return `<div class="tp" data-tp126="${esc(t.id)}" data-st="${f?(f.ok?'ok':'bad'):'none'}"><div class="hd"><div><b>${esc(t.title)}</b><span class="chip ${t.need==='req'?'req':'opt'}">${t.need==='req'?'مطلوب':'اختياري'}</span></div><small style="color:var(--mut)">الإصدار ${t.ver} • ${t.cols.length} عموداً</small></div>
    ${t.note?`<div style="color:var(--mut);font-size:13.5px;margin-top:4px">${esc(t.note)}</div>`:''}${st}
    <div class="acts"><button type="button" class="btn out" data-dl126="${esc(t.id)}">⬇️ تنزيل القالب</button>${ed?`<button type="button" class="btn pri" data-up126="${esc(t.id)}">⬆️ ${f?'رفع ملف جديد':'رفع الملف'}</button>${f?`<button type="button" class="btn out" data-rm126="${esc(t.id)}">🗑️ حذف</button>`:''}`:''}</div></div>`}
-function rq126Dirty(){const m=$('#rq126Msg'),b=$('#rq126Save');if(!m||!b)return;const d=rq126Key()!==PC126.saved;b.disabled=!d||PC126.busy;m.textContent=d?'لديك تعديلات غير محفوظة.':'كل التعديلات محفوظة.';m.style.color=d?'#b45309':''}
+function rq126Dirty(){const m=$('#rq126Msg'),b=$('#rq126Save');if(!m||!b)return;const d=rq126Key()!==PC126.saved;b.disabled=!d||PC126.busy;m.textContent=d?'لديك تعديلات غير محفوظة.':'كل التعديلات محفوظة.';m.style.color=d?'#b45309':'';const bar=$('#rq126Bar');bar&&bar.classList.toggle('on',d||PC126.busy)}
 async function rq126Save(){const b=$('#rq126Save');if(!b)return;PC126.busy=true;b.disabled=true;b.textContent='جارٍ الحفظ…';
   try{const pg=await pc125Rpc('nv_request_update',{p_token:PC126.tok,p:{input:PC125.i,project:rq126Proj()}});rq126Set(pg);rq126Draw();toast('✅ حُفظ — السعر محدَّث')}
   catch(e){const m=$('#rq126Msg');m&&(m.textContent=rq126Err(e.message),m.style.color='#b91c1c');b.textContent='💾 حفظ التعديلات'}
