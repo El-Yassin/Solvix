@@ -98,7 +98,8 @@ function adminShell(active,title,content){
       navItem('#admin/clients','bi-buildings','العملاء',A('clients')),
       window.vPProj98?navItem('#admin/pprojects','bi-kanban','المشاريع',A('pprojects')):'',
       window.vContracts96?navItem('#admin/contracts','bi-file-earmark-text','العقود وقوالبها',A('contracts')):'',
-      Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'']):''}
+      Cloud.on&&window.vBilling78?navItem('#admin/billing','bi-receipt','الفواتير والمدفوعات',A('billing')):'',
+      window.pm122Can&&pm122Can()?navItem('#admin/pmap','bi-diagram-3','خريطة المنصة',A('pmap')):'']):''}
     ${navGrp('prep','1','التحضير للمشروع',active,[
       platOn()&&window.vPProj98?'':navItem('#admin/projects','bi-kanban','المشاريع',A('projects')||A('template')),
       navTree('bi-building','المباني'+nav73B(N73.missing,'مبانٍ ينقصها بيانات مطلوبة'),A('schools')||A('schools.create')||A('schools.edit')||A('map'),[navItem('#admin/schools','bi-list','كل المباني',A('schools')),navItem('#admin/map','bi-geo-alt','خريطة المباني',A('map')),navItem('#admin/schools/create','bi-plus-circle','إضافة مبنى',A('schools.create'))]),
