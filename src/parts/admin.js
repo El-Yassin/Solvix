@@ -200,7 +200,7 @@ function vCollectionShow(id){
   const c=S.collections.find(x=>x.id===id);if(!c){go('#admin/collections');return}const e=get('employees',c.employee_id),s=get('schools',c.school_id),r=get('rooms',c.room_name_id);
   const hist=S.log.filter(l=>l.coll===id);const hasLL=c.lat!=null&&c.lng!=null;
   const row=(k,v)=>`<tr><th${k==='الموظف'?' style="width:40%"':''}>${k}</th><td>${v}</td></tr>`;
-  adminShell('collections','سجل جرد #'+(c.no||''),`<div class="row"><div class="col-md-6"><div class="card"><div class="card-header"><h3 class="card-title">تفاصيل السجل</h3></div><div class="card-body"><table class="table table-bordered">
+  adminShell('collections','سجل حصر #'+(c.no||''),`<div class="row"><div class="col-md-6"><div class="card"><div class="card-header"><h3 class="card-title">تفاصيل السجل</h3></div><div class="card-body"><table class="table table-bordered">
    ${row('الموظف',esc(e?e.name:'غير محدد'))}${row('الرقم الوظيفي',esc(e?e.number:'غير محدد'))}${row('المبنى',esc(s?s.name:'غير محدد'))}${row('معرّف المبنى',esc(s?s.ident:'غير محدد'))}${row('الدور',esc(c.floor||''))}${row('رقم الغرفة',esc(c.room_number||''))}${row('اسم الغرفة',esc(r?r.ar:'غير محدد'))}
    ${row('خط العرض',esc(c.lat??'--'))}${row('خط الطول',esc(c.lng??'--'))}${row('ملاحظات',esc(c.notes||'--'))}${row('مراجعة الصور',c.review_status==='ok'?'<span class="badge text-bg-success">معتمد</span>':c.review_status==='returned'?`<span class="badge text-bg-danger">مُرجع</span> <small>${esc(c.review_note||'')}</small>`:'<span class="badge text-bg-warning">بانتظار المراجعة</span>')}${row('بُعد التصوير عن المبنى',c.geo_dist!=null?`<span class="${c.geo_dist>geoCfg().m?'text-danger fw-bold':''}">${fmtDist(c.geo_dist)}</span>`:'--')}
    ${row('اعتماد الحصر',`<a href="#admin/approvals?asset=${encodeURIComponent(c.id)}">عرض مسار الاعتماد وقراراته</a>`)}${row('الحالة',c.submitted_at?`<span class="badge text-bg-success">مُرسل</span><small class="text-muted ms-2">${fmtYmd(c.submitted_at)}</small>`:'<span class="badge text-bg-warning">معلّق</span>')}${row('تاريخ الإنشاء',fmtYmd(c.created_at))}</table></div></div></div>
@@ -228,7 +228,7 @@ function vCollectionEdit(id){
   const c=S.collections.find(x=>x.id===id);if(!c){go('#admin/collections');return}
   const opt=(list,sel,lbl)=>list.map(x=>`<option value="${esc(x.id)}" ${sel===x.id?'selected':''}>${lbl(x)}</option>`).join('');
   const byAr=(a,b)=>(a.ar||a.name||'').localeCompare(b.ar||b.name||'','ar');
-  adminShell('collections','تعديل سجل الجرد',`<div class="row justify-content-center"><div class="col-md-8"><div class="card"><div class="card-header"><h3 class="card-title">تعديل سجل الجرد</h3></div><form id="f"><div class="card-body">
+  adminShell('collections','تعديل سجل الحصر',`<div class="row justify-content-center"><div class="col-md-8"><div class="card"><div class="card-header"><h3 class="card-title">تعديل سجل الحصر</h3></div><form id="f"><div class="card-body">
   <div class="row"><div class="col-md-6 mb-3"><label class="form-label">الموظف</label><select name="employee_id" class="form-select" required>${opt(S.employees.filter(e=>!e.archived).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),c.employee_id,e=>`${esc(e.name)} (${esc(e.number)})`)}</select></div>
    <div class="col-md-6 mb-3"><label class="form-label">المبنى</label><select name="school_id" class="form-select" required>${opt(S.schools.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar')),c.school_id,s=>`${esc(s.name)} (${esc(s.ident)})`)}</select></div></div>
   <div class="row"><div class="col-md-4 mb-3"><label class="form-label">الدور</label><input type="text" name="floor" value="${esc(c.floor||'')}" class="form-control" required></div>
@@ -435,7 +435,7 @@ async function vData(){let est='';try{const e=await navigator.storage.estimate()
    <div class="row g-2"><div class="col-md-5"><input class="form-control" id="cf_url2" placeholder="Project URL — https://xxxx.supabase.co" dir="ltr" value="${esc((Cloud.cfg()||{}).url||'')}"></div><div class="col-md-5"><input class="form-control" id="cf_key2" placeholder="Publishable / anon key" dir="ltr"></div><div class="col-md-2"><button class="btn btn-primary w-100" id="cf_go2">ربط</button></div></div>
    <p class="form-text mb-0">Supabase ← Project Settings ← API. استخدم المفتاح العام فقط، ولا تستخدم مفتاح service_role / secret أبداً. بيانات هذا الجهاز تبقى عليه؛ بعد الربط ارفعها من «رفع البيانات المحفوظة على هذا الجهاز».</p></div></div>`}
   <div class="row g-4"><div class="col-lg-6">
-  <div class="card mb-4"><div class="card-header"><h3 class="card-title">البيانات على هذا الجهاز</h3></div><div class="card-body"><p class="text-muted mb-3">${S.collections.length} سجل جرد · ${nPhotos} صورة · ${S.schools.length} مبنى · ${S.employees.length} موظف${est?' · '+est:''}</p>
+  <div class="card mb-4"><div class="card-header"><h3 class="card-title">البيانات على هذا الجهاز</h3></div><div class="card-body"><p class="text-muted mb-3">${S.collections.length} سجل حصر · ${nPhotos} صورة · ${S.schools.length} مبنى · ${S.employees.length} موظف${est?' · '+est:''}</p>
    <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="bk"><i class="bi bi-download me-1"></i>نسخة بيانات الجهاز مع الصور</button><button class="btn btn-outline-primary" id="bk2">نسخة بدون صور</button></div><p class="small text-muted mt-2">نسخة الجهاز تخص البيانات المحمّلة عليه. لحفظ خطط ودورات الجرد وسجلات النقل والفصل، احتفظ أيضًا بنسخة قاعدة العميل وملفات صوره.</p>
    <hr><div class="d-flex flex-wrap gap-2"><button class="btn btn-success" id="mg"><i class="bi bi-intersect me-1"></i>دمج ملفات المُقيِّمين</button>${cl?'':'<button class="btn btn-outline-secondary" id="rs"><i class="bi bi-arrow-counterclockwise me-1"></i>استعادة بيانات الجهاز</button>'}</div>
    <p class="form-text mt-2">عدة أجهزة: يضغط كل مُقيِّم «إرسال بياناتي» في صفحته ويرسل الملف، ثم تدمج الملفات هنا. الدمج يضيف السجلات الجديدة ويحتفظ بأحدث نسخة من كل سجل ولا يحذف شيئاً.</p></div></div>
@@ -562,7 +562,7 @@ const QR_FIELDS=[['b','المبنى','loc',(c,x)=>x.s.name?`${x.s.name}${x.s.moe
   ['no','Tag Number','a',c=>assetLabel(c)],['d','الوصف','a',(c,x)=>x.t.ar],['code','الكود والتصنيف','a',(c,x)=>x.t.code?x.t.code+(x.t.critical?' (حرج)':' (غير حرج)'):''],['lv','المستويات','a',(c,x)=>[catN90()>1?x.k.ar:'',...typeMid90(x.t)].filter(Boolean).join(' › ')],
   ['cond','الحالة الفنية','a',c=>(get('conditions',c.condition_id)||{}).ar],['q','الكمية','a',c=>c.type_id?num(c.quantity):''],['p','السعر','a',c=>c.price],['mf','الشركة المصنعة','a',c=>c.manufacturer],['br','الماركة','a',c=>c.brand],['md','الموديل','a',c=>c.model],
   ['cap','السعة','a',c=>c.capacity],['sn','الرقم التسلسلي','a',c=>c.serial],['ag','الوكيل','a',c=>c.agency],['wr','الضمان','a',c=>c.warranty],['in','تاريخ التركيب','a',c=>c.install_date],
-  ['pc','رئيسي / فرعي','a',c=>c.parent_child==='Parent'?'رئيسي':c.parent_child==='Child'?'فرعي':c.parent_child],['nt','ملاحظات','a',c=>c.notes],['dt','تاريخ الجرد','a',c=>c.submitted_at?fmtYmd(c.submitted_at):''],['url','رابط صفحة الأصل (بالصور)','a',c=>assetURL(c)]];
+  ['pc','رئيسي / فرعي','a',c=>c.parent_child==='Parent'?'رئيسي':c.parent_child==='Child'?'فرعي':c.parent_child],['nt','ملاحظات','a',c=>c.notes],['dt','تاريخ الحصر','a',c=>c.submitted_at?fmtYmd(c.submitted_at):''],['url','رابط صفحة الأصل (بالصور)','a',c=>assetURL(c)]];
 const QR_BASIC=['b','f','r','no','d','code'];const QR_ALL=()=>QR_FIELDS.map(f=>f[0]).filter(k=>k!=='url');
 function qrText(c,keys){keys=keys||labelSize().qr||QR_ALL();if(keys.length===1&&keys[0]==='url')return assetURL(c)||assetLabel(c);const x={s:get('schools',c.school_id)||{},r:get('rooms',c.room_name_id)||{},t:get('types',c.type_id)||{},k:get('categories',c.category_id)||{}};const on=new Set(keys);
   const line=f=>{const v=f[3](c,x);return on.has(f[0])&&v!=null&&v!==''?`${f[1]==='الكود والتصنيف'?'الكود':f[1]}: ${v}`:''};
@@ -619,8 +619,8 @@ async function importCollections(){const f=await pickFile('.xlsx,.xls,.csv');if(
   if(errs.length){alert(`لم يُستورد أي سجل — ${errs.length} سطر فيه أخطاء:\n\n`+errs.slice(0,25).join('\n')+(errs.length>25?`\n… و${errs.length-25} أخرى`:''));return}
   if(!await duplicatePreflight(out))return;
   if(!await limitOk('assets',out.length))return;
-  if(!(window.importPreview66?await importPreview66(out):confirm(`كل الأسطر سليمة. استيراد ${out.length} سجل جرد؟`)))return;
-  S.collections.push(...out);save('collections');setAFlash(`تم استيراد ${out.length} سجل جرد.`);vData()}
+  if(!(window.importPreview66?await importPreview66(out):confirm(`كل الأسطر سليمة. استيراد ${out.length} سجل حصر؟`)))return;
+  S.collections.push(...out);save('collections');setAFlash(`تم استيراد ${out.length} سجل حصر.`);vData()}
 /* in-app notifications: schools finished by field supervisors and edits of submitted assets */
 function notifList(){const ev=[];const since=Date.now()-60*864e5;
   for(const s of S.schools)if(s.completed_at&&new Date(s.completed_at).getTime()>since)ev.push({at:s.completed_at,icon:'bi-check-circle-fill text-success',t:`${empName(s.completed_by)==='—'?'تم':empName(s.completed_by)+' أنهى'} جرد ${s.name}`,h:s.completed_by?`#admin/collections/view/${encodeURIComponent(s.completed_by)}/${encodeURIComponent(s.id)}`:`#admin/collections?school_id=${encodeURIComponent(s.id)}`});
@@ -724,7 +724,7 @@ async function catBulk(a){const ids=[...catState.sel].filter(id=>get('types',id)
   if(a==='xl'){const set=new Set(ids);return catExport(catRows().filter(r=>set.has(r.id)),'asset-catalog-selected')}
   if(a==='crit'||a==='ncrit'){if(!confirm(`تعيين ${ids.length} أصل «${a==='crit'?'حرج':'غير حرج'}»؟`))return;for(const id of ids)get('types',id).critical=a==='crit';save('types');setAFlash(`تم تحديث تصنيف ${ids.length} أصل.`);return vCatalog()}
   if(a==='del'){const used=new Set(S.collections.map(c=>c.type_id));const del=ids.filter(id=>!used.has(id));const keep=ids.length-del.length;
-    if(!del.length)return alert('كل الأصول المحددة مستخدمة في سجلات جرد ولا يمكن حذفها.');if(!confirm(`حذف ${del.length} أصل من الدليل؟${keep?`\n(${keep} مستخدم في سجلات جرد ولن يُحذف)`:''}`))return;
+    if(!del.length)return alert('كل الأصول المحددة مستخدمة في سجلات حصر ولا يمكن حذفها.');if(!confirm(`حذف ${del.length} أصل من الدليل؟${keep?`\n(${keep} مستخدم في سجلات حصر ولن يُحذف)`:''}`))return;
     const set=new Set(del);S.types=S.types.filter(t=>!set.has(t.id));for(const id of del)catState.sel.delete(id);reindex();save('types');setAFlash(`تم حذف ${del.length} أصل من الدليل.`);return vCatalog()}}
 </script>
 <script id="nv-nv16">
@@ -829,13 +829,13 @@ function vSchools(){const sst=schoolStats();const x48u=new Map();for(const c of 
       ...(P74.all().length&&can('edit')?[{id:'proj',label:'<i class="bi bi-kanban"></i> نقل إلى مشروع',cls:'btn-outline-primary',run:async ids=>{if(await p74Move(ids))vSchools()}}]:[]),
       {id:'full',label:'<i class="bi bi-images"></i> Excel كامل بالصور',cls:'btn-outline-success',run:async ids=>{const set=new Set(ids);exportFull(S.collections.filter(c=>set.has(c.school_id)),'schools-full-'+stampDash())}},
       {id:'reassign',label:'<i class="bi bi-person-gear"></i> نقل لمشرف آخر',cls:'btn-primary',run:async ids=>{NVT.schools.reIds=ids;bootstrap.Modal.getOrCreateInstance($('#reassignModal')).show()}},
-      {id:'delwork',label:'<i class="bi bi-eraser"></i> حذف أعمال الحصر',cls:'btn-outline-danger',run:async ids=>{const set=new Set(ids);const n=S.collections.filter(c=>set.has(c.school_id)).length;if(!n)return alert('لا توجد أعمال جرد في المباني المحددة.');if(!confirm(`حذف ${n} سجل جرد من ${ids.length} مبنى؟ تبقى المباني نفسها.`))return;if(!await removeCollections(S.collections.filter(c=>set.has(c.school_id))))return;setAFlash('تم حذف أعمال المباني المحددة.');vSchools()}},
+      {id:'delwork',label:'<i class="bi bi-eraser"></i> حذف أعمال الحصر',cls:'btn-outline-danger',run:async ids=>{const set=new Set(ids);const n=S.collections.filter(c=>set.has(c.school_id)).length;if(!n)return alert('لا توجد أعمال جرد في المباني المحددة.');if(!confirm(`حذف ${n} سجل حصر من ${ids.length} مبنى؟ تبقى المباني نفسها.`))return;if(!await removeCollections(S.collections.filter(c=>set.has(c.school_id))))return;setAFlash('تم حذف أعمال المباني المحددة.');vSchools()}},
       {id:'del',label:'<i class="bi bi-trash"></i> حذف المباني',cls:'btn-danger',run:async (ids,st)=>{await deleteSchools(ids);ids.forEach(id=>st.sel.delete(id));vSchools()}}]});
   adminShell('schools','المباني',T.html+reassignModal('نقل المباني','اختر المُقيِّم الذي تُنقل إليه كل أعمال المباني المحددة.'));T.mount();
   document.getElementById('nvt-schools').addEventListener('click',async e=>{const b=e.target.closest('[data-delschool]');if(b){await deleteSchools([b.dataset.delschool]);vSchools()}});
   $('#reassign-form').onsubmit=e=>{e.preventDefault();const to=e.target.new_employee_id.value;const ids=NVT.schools.reIds||[];if(!confirm('هل تريد نقل كل أعمال المباني المحددة إلى المُقيِّم المختار؟'))return;
     const set=new Set(ids.filter(id=>!(get('schools',id)||{}).completed_at));for(const c of S.collections)if(set.has(c.school_id)){c.employee_id=to;c.updated_at=now()}save('collections');hideModal();setAFlash(`تم نقل أعمال ${set.size} مبنى.`);vSchools()}}
-async function deleteSchools(ids){const set=new Set(ids);const recs=S.collections.filter(c=>set.has(c.school_id));const typed=ids.length>20?prompt(`سيتم حذف ${ids.length} مبنى نهائياً${recs.length?` مع ${recs.length} سجل جرد وصورها`:''}.\nللتأكيد اكتب: حذف`):(confirm(`حذف ${ids.length===1?'هذا المبنى':ids.length+' مبنى'} نهائياً${recs.length?` مع ${recs.length} سجل جرد وصورها`:''}؟`)?'حذف':'');
+async function deleteSchools(ids){const set=new Set(ids);const recs=S.collections.filter(c=>set.has(c.school_id));const typed=ids.length>20?prompt(`سيتم حذف ${ids.length} مبنى نهائياً${recs.length?` مع ${recs.length} سجل حصر وصورها`:''}.\nللتأكيد اكتب: حذف`):(confirm(`حذف ${ids.length===1?'هذا المبنى':ids.length+' مبنى'} نهائياً${recs.length?` مع ${recs.length} سجل حصر وصورها`:''}؟`)?'حذف':'');
   if(typed!=='حذف')return false;if(!await removeCollections(recs))return;S.schools=S.schools.filter(s=>!set.has(s.id));reindex();save('schools');setAFlash(`تم حذف ${ids.length} مبنى.`);return true}
 async function importSchoolsFile(done){const f=await pickFile('.xlsx,.xls,.csv');if(!f)return;let rows;try{rows=await readXlsx(f)}catch(e){return alert(e.message)}
   const pick=(r,names)=>{for(const n of names)if(n in r&&String(r[n]).trim()!=='')return String(r[n]).trim();return null};let add=0,upd=0,skip=0;const seen=new Set();
@@ -852,7 +852,7 @@ let empLoginMap=null;
 async function loadEmpLogins(force){if(!Cloud.on)return;if(empLoginMap&&!force)return;try{const c=await Cloud.sb();empLoginMap=new Map((Cloud.chk(await c.rpc('nv_emp_logins'))||[]).map(r=>[r.id,r.has_login]))}catch(e){empLoginMap=new Map()}}
 function vEmployees(){const cnt=new Map();for(const c of S.collections)cnt.set(c.employee_id,(cnt.get(c.employee_id)||0)+1);const ed=Cloud.role==='admin'||!Cloud.on;
   const T=nvTable({key:'employees',title:'المُقيِّمون',icon:'bi-person-badge',empty:'لا يوجد مُقيِّمون بعد',emptyHint:'أضف مشرفاً من «إضافة مستخدم» أعلاه أو استورد ملف Excel.',sub:'يدخلون تطبيق الجرد برقمهم الوظيفي',sort:'name',minW:Cloud.on?860:760,actW:'120px',
-    init:st=>{const q=qp().get('search');if(q)st.f.q=q},groupSum:L=>`${nf(L.reduce((a,r)=>a+r.recs,0))} سجل جرد`,
+    init:st=>{const q=qp().get('search');if(q)st.f.q=q},groupSum:L=>`${nf(L.reduce((a,r)=>a+r.recs,0))} سجل حصر`,
     rows:()=>S.employees.filter(e=>!e.archived).map(e=>({id:e.id,e,no:num(dispId(e.id))||0,number:String(e.number),name:e.name,email:e.email||'',role:'مُقيِّم',recs:cnt.get(e.id)||0,login:!Cloud.on?'':empLoginMap?(empLoginMap.get(e.id)?'نعم':'لا'):'…',created:fmtYmd(e.created_at)})),
     cols:[{k:'no',l:'#',w:'60px',cls:'text-muted small'},{k:'number',l:'الرقم الوظيفي',w:'130px',html:r=>`<code class="text-primary">${esc(r.number)}</code>`},{k:'name',l:'الاسم',w:'24%',cls:'fw-medium'},{k:'email',l:'البريد الإلكتروني',w:'22%',cls:'small',html:r=>r.email?`<span dir="ltr">${esc(r.email)}</span>`:'<span class="text-danger small">بدون بريد</span>'},
       {k:'role',l:'الدور',w:'110px',filter:'select',html:()=>'<span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">مُقيِّم</span>'},
@@ -880,7 +880,7 @@ async function createLogins(list){if(!list.length)return alert('لكل المح�
   for(const e of list){const pw=genPw();try{Cloud.chk(await c.rpc('nv_emp_set_login',{p_emp:e.id,p_password:pw}));rows.push([e.number,e.name,e.email||('nv'+String(e.number).toLowerCase().replace(/[^a-z0-9]/g,'')+'@novaro.local'),pw,Cloud.link()]);ok++}catch(er){rows.push([e.number,e.name,'خطأ: '+er.message,''])}}
   await writeXlsx([['حسابات الدخول',rows]],'solvix-logins-'+stampDash()+'.xlsx');setAFlash(`تم إنشاء ${ok} حساب دخول. كلمات المرور موجودة فقط في الملف الذي نزل.`);await loadEmpLogins(true);vEmployees()}
 async function deleteEmployees(ids){if(Cloud.on){if(!isSys()){alert('حذف حسابات المستخدمين متاح لمدير النظام فقط.');return false}for(const id of ids)if(!await deleteLogin(null,id))return false;return true}const set=new Set(ids);const recs=S.collections.filter(c=>set.has(c.employee_id));
-  const msg=`حذف ${ids.length===1?'المُقيِّم «'+((get('employees',ids[0])||{}).name||'')+'»':ids.length+' مُقيِّم'} نهائياً${recs.length?` مع ${recs.length} سجل جرد وصورها`:''}؟`;
+  const msg=`حذف ${ids.length===1?'المُقيِّم «'+((get('employees',ids[0])||{}).name||'')+'»':ids.length+' مُقيِّم'} نهائياً${recs.length?` مع ${recs.length} سجل حصر وصورها`:''}؟`;
   const typed=ids.length>20?prompt(msg+'\nللتأكيد اكتب: حذف'):(confirm(msg)?'حذف':'');if(typed!=='حذف')return false;
   if(!await removeCollections(recs))return;S.employees=S.employees.filter(x=>!set.has(x.id));for(const s of S.schools)if(set.has(s.completed_by))s.completed_by=null;reindex();save('employees');save('schools');setAFlash(`تم حذف ${ids.length} مُقيِّم.`);return true}
 async function importEmployeesFile(done){const f=await pickFile('.xlsx,.xls,.csv');if(!f)return;let rows;try{rows=await readXlsx(f)}catch(e){return alert(e.message)}let add=0,upd=0,skip=0;const seen=new Set();
@@ -994,7 +994,7 @@ function vDashboard(){
    ${F.city||F.emp||F.days!==30?'<button type="button" class="btn btn-sm btn-link" id="dReset">إعادة ضبط</button>':''}</div>
   <div class="row g-3">
    ${kpi('pct','bi-check2-circle',DC.done,'نسبة الإنجاز',pct(comp)+'%',`${nf(comp)} مكتملة من ${nf(comp+prog+ns)} مبنى`,`<div class="nvk-bar"><i style="width:${pct(comp)}%"></i></div>`)}
-   ${kpi('assets','bi-box-seam',DC.one,'الأصول المجرودة',nf(qtyAll),thisWk||lastWk?`هذا الأسبوع ${nf(thisWk)} ${delta==null?'':delta>=0?`<span class="up">▲ ${delta}%</span>`:`<span class="down">▼ ${Math.abs(delta)}%</span>`} عن السابق`:'لا جرد في آخر أسبوعين')}
+   ${kpi('assets','bi-box-seam',DC.one,'الأصول المحصورة',nf(qtyAll),thisWk||lastWk?`هذا الأسبوع ${nf(thisWk)} ${delta==null?'':delta>=0?`<span class="up">▲ ${delta}%</span>`:`<span class="down">▼ ${Math.abs(delta)}%</span>`} عن السابق`:'لا حصر في آخر أسبوعين')}
    ${kpi('critical','bi-exclamation-triangle',critWeak?'#d03b3b':'#eda100','الأصول الحرجة',nf(critQ),critQ?`${critWeak?`<span class="down">${nf(critWeak)} بحالة ضعيفة / تحتاج صيانة</span>`:'لا يوجد منها بحالة ضعيفة'}`:'لم تُجرد أصول حرجة بعد')}
    ${kpi('value','bi-cash-coin','#6250d6','القيمة التقديرية (ريال)',sar(value),`${nf(prog)} مبنى قيد التنفيذ · ${nf(activeEmp)} مشرف نشط هذا الأسبوع`)}
   </div>
@@ -1003,7 +1003,7 @@ function vDashboard(){
    <div class="nvlg"><span><i style="background:${DC.done}"></i>مكتملة <b>${nf(comp)}</b> <span class="sub">(${pct(comp)}%)</span></span><span><i style="background:${DC.prog}"></i>قيد التنفيذ <b>${nf(prog)}</b> <span class="sub">(${pct(prog)}%)</span></span><span><i class="rest" style="background:${DC.rest}"></i>لم تبدأ <b>${nf(ns)}</b> <span class="sub">(${pct(ns)}%)</span></span></div></div></div>
   ${labelsCard(sub)}
   <div class="row g-3 mt-0">
-   <div class="col-lg-7"><div class="card h-100"><div class="card-body"><h6 class="card-title mb-0">النشاط اليومي</h6><div class="sub">الأصول المجرودة يومياً ${F.days?`— آخر ${F.days} يوماً`:''}، والخط = متوسط 7 أيام</div><div id="chDaily" class="mt-2">${skel(280)}</div></div></div></div>
+   <div class="col-lg-7"><div class="card h-100"><div class="card-body"><h6 class="card-title mb-0">النشاط اليومي</h6><div class="sub">الأصول المحصورة يومياً ${F.days?`— آخر ${F.days} يوماً`:''}، والخط = متوسط 7 أيام</div><div id="chDaily" class="mt-2">${skel(280)}</div></div></div></div>
    <div class="col-lg-5"><div class="card h-100"><div class="card-body"><h6 class="card-title mb-0">أداء المُقيِّمين</h6><div class="sub">عدد المباني لكل مشرف — مرتبة من الأعلى</div><div id="chEmp"></div></div></div></div>
    <div class="col-lg-6"><div class="card h-100"><div class="card-body"><h6 class="card-title mb-1">الإنجاز حسب المحافظة</h6><div class="sub mb-2">المكتمل والجاري من مباني كل محافظة</div><div id="byCity"></div></div></div></div>
    <div class="col-lg-6"><div class="card h-100"><div class="card-body"><h6 class="card-title mb-0">القيمة التقديرية حسب المستوى الأول</h6><div class="sub">الكمية × السعر (ريال) — اضغط للتحليل</div><div id="chValue"></div></div></div></div>
@@ -1038,8 +1038,8 @@ function vDashboard(){
     const keys=[];for(let i=days-1;i>=0;i--)keys.push(dayKey(new Date(Date.now()-i*864e5).toISOString()));
     const dm=new Map(keys.map(k=>[k,0]));for(const c of sub){const k=dayKey(c.submitted_at);if(dm.has(k))dm.set(k,dm.get(k)+num(c.quantity))}
     const vals=keys.map(k=>dm.get(k)),avg=vals.map((v,i)=>{const w=vals.slice(Math.max(0,i-6),i+1);return Math.round(w.reduce((a,b)=>a+b,0)/w.length*10)/10});
-    if(!inP.length)emptyNote($('#chDaily'),'لا يوجد جرد في هذه الفترة.');
-    else chart($('#chDaily'),{...base,series:[{name:'الأصول المجرودة',type:'column',data:vals},{name:'متوسط 7 أيام',type:'line',data:avg}],chart:{...base.chart,height:300,type:'line',events:{dataPointSelection:(e,c,cfg)=>{location.hash='#admin/collections?date='+keys[cfg.dataPointIndex]}}},
+    if(!inP.length)emptyNote($('#chDaily'),'لا يوجد حصر في هذه الفترة.');
+    else chart($('#chDaily'),{...base,series:[{name:'الأصول المحصورة',type:'column',data:vals},{name:'متوسط 7 أيام',type:'line',data:avg}],chart:{...base.chart,height:300,type:'line',events:{dataPointSelection:(e,c,cfg)=>{location.hash='#admin/collections?date='+keys[cfg.dataPointIndex]}}},
       colors:[DC.one,DC.avg],stroke:{width:[0,2],curve:'smooth'},plotOptions:{bar:{columnWidth:days>45?'80%':'55%',borderRadius:4,borderRadiusApplication:'end'}},markers:{size:0,hover:{size:5}},
       xaxis:{categories:keys.map(fmtDay),tickAmount:Math.min(innerWidth<600?4:10,days),labels:{rotate:0,hideOverlappingLabels:true,style:{fontSize:'11px'}},axisBorder:{show:false},axisTicks:{show:false}},yaxis:{labels:{formatter:v=>nf(Math.round(v))}},tooltip:{...base.tooltip,shared:true,intersect:false,y:{formatter:v=>nf(v)}}});
   }).catch(()=>{});
@@ -1170,7 +1170,7 @@ function vReview(){const p=qp(),sid=p.get('school'),st=p.get('st')||'pending',G=
    the Admin accounts and every person's permissions. Everything is enforced by the database (nv_perm / nv_emp_perm / nv_sub_ok / nv_limit_trg). */
 PAGE_META.system=['bi-shield-lock','الاشتراك والحدود وحسابات Admin وصلاحيات كل مستخدم'];
 const PERMS_STAFF=[['view','العرض'],['edit','إضافة وتعديل البيانات'],['delete','الحذف'],['users','إدارة المستخدمين'],['settings','الإعدادات والملصق'],['catalog','دليل الأصول والقوائم'],['review','مراجعة الصور'],['export','التصدير والتقارير'],['import','الاستيراد'],['backup','البيانات والنسخ']];
-const PERMS_FIELD=[['collect','جرد أصول جديدة'],['edit_sent','تعديل أصل بعد إرساله'],['finish','إنهاء المبنى'],['gallery','صور من المعرض'],['extra','صور إضافية']];
+const PERMS_FIELD=[['collect','حصر أصول جديدة'],['edit_sent','تعديل أصل بعد إرساله'],['finish','إنهاء المبنى'],['gallery','صور من المعرض'],['extra','صور إضافية']];
 const ROLE_PERMS={sysadmin:'*',owner:'view edit delete users settings catalog review export import backup',admin:'view edit delete users settings catalog review export import backup',manager:'view edit delete users settings catalog review export import backup',
   coordinator:'view edit delete catalog review export import',reader:'view export',field:'collect edit_sent finish gallery extra'};
 const roleHas=(role,p)=>ROLE_PERMS[role]==='*'||(ROLE_PERMS[role]||'').split(' ').includes(p);
@@ -1361,7 +1361,7 @@ function vDashboard(){
   const cities=[...new Set(S.schools.map(s=>s.city).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
   const emps=S.employees.filter(e=>!e.archived).slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
   const empty=Cloud.on&&!S.schools.length;
-  const delta=d=>d==null?'<span class="sub">لا جرد في الـ60 يوماً الماضية</span>':`<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${Math.abs(d)}%</span> <span class="sub">عن الـ30 يوماً السابقة</span>`;
+  const delta=d=>d==null?'<span class="sub">لا حصر في الـ60 يوماً الماضية</span>':`<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${Math.abs(d)}%</span> <span class="sub">عن الـ30 يوماً السابقة</span>`;
   const mini=(vals,c,fmt)=>{const mx=Math.max(1,...vals);return `<div class="nv33-mini" aria-hidden="true">${vals.map((v,i)=>`<i title="${fmtMon(M6[i])}: ${fmt?fmt(v):nf(v)}" style="height:${Math.max(6,v/mx*100)}%;background:${c};opacity:${i===vals.length-1?1:.45}"></i>`).join('')}</div>`};
   const kpi=(key,icon,tone,label,val,subtxt,extra)=>`<div class="col"><div class="nvk card h-100" data-kpi="${key}" data-val="${esc(String(val).replace(/[^\d.]/g,''))}"><div class="card-body">
     <div class="d-flex align-items-center gap-2 mb-2"><span class="nvk-ic" style="--c:${tone}"><i class="bi ${icon}"></i></span><span class="nvk-l">${label}</span></div>
@@ -1412,7 +1412,7 @@ function vDashboard(){
   <div class="row g-3 mt-0">
    ${card('col-xl-4 col-lg-6','حالة الأصول','الكمية حسب الحالة الفنية',`<div id="chCond" class="mt-1">${skel(220)}</div><div id="lgCond"></div>`)}
    ${card('col-xl-4 col-lg-6','الأصول حسب الفئة الرئيسية','الكمية في المستوى الأول — اضغط للتحليل',`<div id="chCat" class="mt-2"></div>`)}
-   ${card('col-xl-4','اتجاه الأصول المجرودة',G.trend==='m'?'الكمية المجرودة كل شهر':`يومياً ${F.days?`— آخر ${F.days} يوماً`:''}، والخط = متوسط 7 أيام`,`<div id="chDaily" class="mt-1">${G.trend==='m'?'':skel(260)}</div>`,`<select class="form-select form-select-sm w-auto" id="dTrend"><option value="m" ${G.trend==='m'?'selected':''}>آخر 12 شهراً</option><option value="d" ${G.trend==='d'?'selected':''}>يومي — فترة الفلتر</option></select>`)}
+   ${card('col-xl-4','اتجاه الأصول المحصورة',G.trend==='m'?'الكمية المجرودة كل شهر':`يومياً ${F.days?`— آخر ${F.days} يوماً`:''}، والخط = متوسط 7 أيام`,`<div id="chDaily" class="mt-1">${G.trend==='m'?'':skel(260)}</div>`,`<select class="form-select form-select-sm w-auto" id="dTrend"><option value="m" ${G.trend==='m'?'selected':''}>آخر 12 شهراً</option><option value="d" ${G.trend==='d'?'selected':''}>يومي — فترة الفلتر</option></select>`)}
   </div>
   <div class="row g-3 mt-0">
    ${card('col-xl-3 col-lg-6','الأصول حسب الموقع',G.loc==='city'?'الكمية في كل محافظة':G.loc==='school'?'أعلى المباني بالكمية':'الكمية حسب '+esc((SC.extra.find(x=>'x:'+x.k===G.loc)||{}).l||''),`<div id="byLoc" class="mt-2"></div>`,`<select class="form-select form-select-sm w-auto" id="dLoc"><option value="city" ${G.loc==='city'?'selected':''}>حسب المحافظة</option><option value="school" ${G.loc==='school'?'selected':''}>حسب المبنى</option>${SC.extra.filter(x=>x.t!=='date').map(x=>`<option value="x:${esc(x.k)}" ${G.loc==='x:'+x.k?'selected':''}>حسب ${esc(x.l)}</option>`).join('')}</select>`)}
@@ -1496,8 +1496,8 @@ function vDashboard(){
       const keys=[];for(let i=days-1;i>=0;i--)keys.push(dayKey(new Date(Date.now()-i*864e5).toISOString()));
       const dm=new Map(keys.map(k=>[k,0]));for(const c of sub){const k=dayKey(c.submitted_at);if(dm.has(k))dm.set(k,dm.get(k)+num(c.quantity))}
       const vals=keys.map(k=>dm.get(k)),avg=vals.map((v,i)=>{const w=vals.slice(Math.max(0,i-6),i+1);return Math.round(w.reduce((a,b)=>a+b,0)/w.length*10)/10});
-      if(!inP.length)emptyNote(el,'لا يوجد جرد في هذه الفترة.');
-      else chart(el,{...base,legend:{show:true,position:'top',horizontalAlign:'right',markers:{radius:3}},series:[{name:'الأصول المجرودة',type:'column',data:vals},{name:'متوسط 7 أيام',type:'line',data:avg}],chart:{...base.chart,height:260,type:'line',events:{dataPointSelection:(e,c,cfg)=>{location.hash='#admin/collections?date='+keys[cfg.dataPointIndex]}}},
+      if(!inP.length)emptyNote(el,'لا يوجد حصر في هذه الفترة.');
+      else chart(el,{...base,legend:{show:true,position:'top',horizontalAlign:'right',markers:{radius:3}},series:[{name:'الأصول المحصورة',type:'column',data:vals},{name:'متوسط 7 أيام',type:'line',data:avg}],chart:{...base.chart,height:260,type:'line',events:{dataPointSelection:(e,c,cfg)=>{location.hash='#admin/collections?date='+keys[cfg.dataPointIndex]}}},
         colors:['#2a78d6',DC.avg],stroke:{width:[0,2],curve:'smooth'},plotOptions:{bar:{columnWidth:days>45?'80%':'55%',borderRadius:vals.some(v=>!v)?0:4,borderRadiusApplication:'end'}},markers:{size:0,hover:{size:5}},
         xaxis:{categories:keys.map(fmtDay),tickAmount:Math.min(innerWidth<600?4:8,days),labels:{rotate:0,hideOverlappingLabels:true,style:{fontSize:'11px'}},axisBorder:{show:false},axisTicks:{show:false}},yaxis:{labels:{formatter:v=>nf(Math.round(v))}},tooltip:{...base.tooltip,shared:true,intersect:false,y:{formatter:v=>nf(v)}}})}
   }).catch(()=>{});
@@ -1511,7 +1511,7 @@ function vSiteForm(keep){if(!can('settings'))return go('#admin/settings');const 
   const old=Cloud.on&&(Cloud.dbOld||[]).includes('nv_schools.extra');
   adminShell('site-form','نموذج بيانات المباني',`
   <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>هذا النموذج خاص بقاعدة هذا العميل فقط: يحدد الحقول التي تظهر عند إضافة المباني وفي جدولها وملف Excel، وأسماءها، والحقول الخاصة بنشاطكم. البيانات المسجلة لا تُحذف عند إخفاء حقل.</div>
-  ${old?'<div class="alert alert-warning small"><i class="bi bi-database-exclamation me-1"></i>قاعدة البيانات لم تُرقَّ بعد: شغّل <code>migrations/046_building_fields.sql</code> في Supabase ← SQL Editor حتى تُحفظ قيم الحقول الخاصة في الخادم.</div>':''}
+  ${old?'<div class="alert alert-warning small"><i class="bi bi-database-exclamation me-1"></i>'+(isSys()?'قاعدة البيانات لم تُرقَّ بعد: شغّل <code>migrations/046_building_fields.sql</code> في Supabase ← SQL Editor حتى تُحفظ قيم الحقول الخاصة في الخادم.':'قاعدة البيانات تحتاج تحديثاً لحفظ الحقول الخاصة في الخادم — تواصل مع مدير النظام.')+'</div>':''}
   <form id="sfF"><div class="card mb-3"><div class="card-header py-3"><h3 class="card-title mb-0 float-none"><i class="bi bi-ui-checks me-2 text-primary"></i>الحقول الأساسية</h3><small class="text-muted">أوقف ما لا تحتاجه وغيّر اسم أي حقل. المعرّف والاسم إلزاميان دائماً.</small></div>
    <div class="card-body p-0"><div class="table-responsive"><table class="table align-middle mb-0"><thead class="bg-light"><tr><th class="ps-3" style="width:80px">يظهر</th><th>اسم الحقل</th><th class="text-muted small">الاسم الافتراضي</th></tr></thead><tbody>
    ${SITE_F.map(([k,l,fix])=>`<tr><td class="ps-3"><div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" data-fon="${k}" aria-label="إظهار ${esc(l)}" ${st.f[k].on?'checked':''} ${fix?'disabled':''}></div></td><td><input class="form-control form-control-sm" data-fl="${k}" maxlength="60" value="${esc(st.f[k].l)}"></td><td class="small text-muted">${esc(l)}${fix?' · إلزامي':''}</td></tr>`).join('')}

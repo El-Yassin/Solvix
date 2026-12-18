@@ -70,5 +70,5 @@ function i42Transfer(list){
 }
 // The return-work shortcut combines the two independent return states, without double counting.
 const i42BaseFilter=I42.filter.bind(I42);I42.filter=(rows,p)=>i42BaseFilter(rows,p).filter(f=>!p.get('returned')||f.review==='returned'||f.approval==='returned');
-PAGE_META.collections=['bi-collection','متابعة الجرد ونواقص البيانات والمراجعة والاعتماد حسب المبنى والمشرف'];
+PAGE_META.collections=['bi-collection','متابعة الحصر ونواقص البيانات والمراجعة والاعتماد حسب المبنى والمشرف'];
 </script>

@@ -66,7 +66,7 @@ const B=__dirname,U='http://localhost:8766/index.html?local';
 
  // backup, wipe, merge
  await p.goto(U+'#admin/data');await p.waitForSelector('#bk');const [bk]=await Promise.all([p.waitForEvent('download'),p.click('#bk')]);await bk.saveAs(B+'/bk2.json');
- await p.click('#wipe');await p.waitForSelector('.alert-success');ok((await p.textContent('#app')).includes('0 سجل جرد ·'),'wiped');
+ await p.click('#wipe');await p.waitForSelector('.alert-success');ok((await p.textContent('#app')).includes('0 سجل حصر ·'),'wiped');
  const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('#mg')]);await fc.setFiles(B+'/bk2.json');await p.waitForSelector('.alert-info');ok((await p.textContent('.alert-info')).includes('3 جديد'),'merge '+(await p.textContent('.alert-info')).trim());
  // phone
  await p.setViewportSize({width:390,height:844});await p.goto(U+'#admin/collections');await p.waitForSelector('table');await shot('21-m-admin');
