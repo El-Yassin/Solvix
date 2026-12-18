@@ -24,7 +24,7 @@ M.handle=j=>{const s=JSON.parse(j);if(s.op==='rpc'&&/^nv_price_/.test(s.fn)){cal
  await ctx.exposeFunction('__mockCall',j=>M.handle(j));await ctx.addInitScript(`try{localStorage.setItem('solvix_cloud_cfg',JSON.stringify(${SITE}))}catch(e){}`);await ctx.addInitScript({path:B+'/mock-client.js'});
  const a=await ctx.newPage();a.on('pageerror',e=>errs.push('PAGEERR '+e.message));const prompts=[];a.on('dialog',d=>{if(d.type()==='prompt')d.accept(prompts.shift()??'');else d.accept()});
  await a.goto(U+'#login');await a.waitForSelector('#em');await a.fill('#em','sys@x.com');await a.fill('#pw','syspass');await a.click('button[type=submit]');await a.waitForSelector('.app-sidebar',{timeout:60000});
- await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('a[href="#admin/pricing"]',{timeout:20000});ok(true,'«التسعير» is in the sales group for the platform owner');
+ await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('a[href="#admin/pricing"]',{timeout:20000});ok(true,'«التسعير» is in the «النظام» group for the platform owner');
  await a.click('a[href="#admin/pricing"]');await a.waitForSelector('[data-kpi=pr123]');
  ok((await a.getAttribute('[data-kpi=pr123]','data-val'))==='0,0'&&/قيم مثال/.test(await a.textContent('#pr123')),'nothing saved yet: the example values are shown (version 0)');
  const tot=async()=>{await a.waitForFunction(()=>document.querySelector('[data-kpi=pr123res]')||document.querySelector('[data-pr123err]'),null,{timeout:15000});return await a.$eval('[data-kpi=pr123res]',e=>+e.dataset.val).catch(()=>null)};
