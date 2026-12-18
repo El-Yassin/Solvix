@@ -45,15 +45,18 @@ async function vPricing123(){
   catch(e){if(location.hash===h&&$('#pr123'))$('#pr123').innerHTML=`<div class="alert alert-warning">${esc(pr123Err(e))}</div>`;return}
   if(location.hash!==h)return;
   if(!PR123.dirty||!PR123.cfg)PR123.cfg=pr123Clone(PR123.saved.cfg);
+  /* NV130: keys added after the table was saved take the default values (the server does the same: nv_price_fill) */
+  {const D=(PR123.saved.default||{}).rent||{},R=PR123.cfg.rent=PR123.cfg.rent||{};for(const k of ['svc','host'])R[k]={...(D[k]||{}),...(R[k]||{})};if(R.rise==null)R.rise=D.rise??0}
   for(const s of Object.keys(PR123.cfg.service.bld))if(PR123.t.buildings[s]==null)PR123.t.buildings[s]=s==='وسط'?20:s==='كبير'?5:10;
   pr123Draw();pr123Try()}
 window.vPricing123=vPricing123;
 function pr123Tab(){const c=PR123.cfg,t=PR123.tab;
-  if(t==='rent'){const R=c.rent;return `<div class="pr-hint mb-2">التأجير = فريق العميل يعمل على المنصة. السعر اشتراك شهري: رسوم أساسية + سعر الأصل حسب شريحة عدد الأصول + المستخدمون الإضافيون + الوحدات، ثم خصم المدة وخصم الدفع السنوي.</div>
+  if(t==='rent'){const R=c.rent;return `<div class="pr-hint mb-2">التأجير = فريق العميل يعمل على المنصة. السعر اشتراك شهري: رسوم أساسية + سعر الأصل حسب شريحة عدد الأصول + المستخدمون الإضافيون + الوحدات، ثم خصم المدة وخصم الدفع السنوي، والزيادة السنوية بعد السنة الأولى. كل الأسعار هنا تظهر للزائر في «احسب السعر» (NV130).</div>
    <div class="row g-2 mb-3"><div class="col-sm-3"><label class="form-label small mb-0">الرسوم الأساسية / شهر</label>${pr123Num(['rent','base_month'])}</div>
     <div class="col-sm-3"><label class="form-label small mb-0">مستخدمون مشمولون</label>${pr123Num(['rent','users_incl'],1)}</div>
     <div class="col-sm-3"><label class="form-label small mb-0">المستخدم الإضافي / شهر</label>${pr123Num(['rent','user_month'])}</div>
-    <div class="col-sm-3"><label class="form-label small mb-0">خصم الدفع السنوي ٪</label>${pr123Num(['rent','yearly'],'any','max="100"')}</div></div>
+    <div class="col-sm-3"><label class="form-label small mb-0">خصم الدفع السنوي ٪</label>${pr123Num(['rent','yearly'],'any','max="100"')}</div>
+    <div class="col-sm-3"><label class="form-label small mb-0">الزيادة السنوية بعد السنة الأولى ٪</label>${pr123Num(['rent','rise'],'any','max="100"')}</div></div>
    <h6 class="fw-bold">شرائح سعر الأصل (شهرياً)</h6><div class="pr-hint mb-1">يُطبَّق سعر الشريحة التي يقع فيها عدد الأصول على كل الأصول. آخر شريحة مفتوحة (بلا حد).</div>
    <div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>حتى عدد الأصول</th><th>سعر الأصل / شهر</th><th></th></tr></thead><tbody>
    ${R.tiers.map((x,i)=>`<tr data-tier="${i}"><td>${i===R.tiers.length-1?'<span class="badge text-bg-secondary">بلا حد</span>':pr123Num(['rent','tiers',i,'upto'],1)}</td><td>${pr123Num(['rent','tiers',i,'price'])}</td><td>${R.tiers.length>1&&i<R.tiers.length-1?`<button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['rent','tiers',i])}">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>
@@ -61,9 +64,23 @@ function pr123Tab(){const c=PR123.cfg,t=PR123.tab;
    <h6 class="fw-bold">خصم المدة</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>من عدد أشهر</th><th>الخصم ٪</th><th></th></tr></thead><tbody>
    ${(R.terms||[]).map((x,i)=>`<tr><td>${pr123Num(['rent','terms',i,'min'],1)}</td><td>${pr123Num(['rent','terms',i,'pct'],'any','max="100"')}</td><td><button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['rent','terms',i])}">✕</button></td></tr>`).join('')}</tbody></table></div>
    <button class="btn btn-sm btn-outline-primary mb-3" data-addarr="${pr123P(['rent','terms'])}" data-tpl='{"min":36,"pct":0}'>➕ خصم مدة</button>
-   <h6 class="fw-bold">الوحدات الإضافية</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>متاحة</th><th>الوحدة</th><th>السعر / شهر</th><th></th></tr></thead><tbody>
-   ${Object.keys(R.modules||{}).map(k=>`<tr data-mod="${esc(k)}"><td>${pr123Chk(['rent','modules',k,'on'])}</td><td>${pr123Txt(['rent','modules',k,'l'])}<div class="pr-hint" dir="ltr">${esc(k)}</div></td><td>${pr123Num(['rent','modules',k,'month'])}</td><td><button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['rent','modules',k])}">✕</button></td></tr>`).join('')}</tbody></table></div>
-   ${Object.keys(MOD75).filter(k=>!(R.modules||{})[k]).map(k=>`<button class="btn btn-sm btn-outline-primary me-1 mb-1" data-addmod="${esc(k)}">➕ ${esc(MOD75[k])}</button>`).join('')}`}
+   <h6 class="fw-bold">الوحدات الإضافية</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>متاحة</th><th>الوحدة</th><th>التسعير</th><th>السعر / شهر</th><th>المجموعة والوصف</th><th></th></tr></thead><tbody>
+   ${Object.keys(R.modules||{}).map(k=>`<tr data-mod="${esc(k)}"><td>${pr123Chk(['rent','modules',k,'on'])}</td><td>${pr123Txt(['rent','modules',k,'l'])}<div class="pr-hint" dir="ltr">${esc(k)}</div></td>
+    <td><select class="form-select form-select-sm" data-p="${pr123P(['rent','modules',k,'per'])}" data-per130="${esc(k)}"><option value="org" ${(R.modules[k].per||'org')!=='user'?'selected':''}>ثابت للجهة</option><option value="user" ${R.modules[k].per==='user'?'selected':''}>لكل مستخدم</option></select></td>
+    <td>${pr123Num(['rent','modules',k,'month'])}</td><td>${pr123Txt(['rent','modules',k,'g'])}<input type="text" class="form-control form-control-sm mt-1" maxlength="200" placeholder="وصف يظهر عند ⓘ" data-p="${pr123P(['rent','modules',k,'d'])}" value="${esc(String(R.modules[k].d||''))}"></td><td><button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['rent','modules',k])}">✕</button></td></tr>`).join('')}</tbody></table></div>
+   ${Object.keys(MOD75).filter(k=>!(R.modules||{})[k]).map(k=>`<button class="btn btn-sm btn-outline-primary me-1 mb-1" data-addmod="${esc(k)}">➕ ${esc(MOD75[k])}</button>`).join('')}
+   <div class="pr-hint mb-3">«لكل مستخدم» = السعر لكل شخص يستخدم الوحدة شهرياً (يختار العميل العدد). «ثابت للجهة» = سعر شهري واحد. المجموعة تجمع الإضافات في مربعات على صفحة الحاسبة.</div>
+   <h6 class="fw-bold">الخدمات لمرة واحدة</h6><div class="row g-2 mb-3">
+    <div class="col-sm-4"><label class="form-label small mb-0">التجهيز = × السعر الشهري</label>${pr123Num(['rent','svc','setup_mult'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">الحد الأدنى للتجهيز</label>${pr123Num(['rent','svc','setup_min'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">جلسة تدريب إضافية</label>${pr123Num(['rent','svc','training'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">يوم تخصيص وربط</label>${pr123Num(['rent','svc','custom'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">الحصر واللصق ننفذها لكم / أصل</label>${pr123Num(['rent','svc','tagging'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">نسخة بشعار العميل (مرة واحدة)</label>${pr123Num(['rent','svc','whitelabel'])}</div></div>
+   <h6 class="fw-bold">الاستضافة</h6><div class="row g-2 mb-3">
+    <div class="col-sm-4"><label class="form-label small mb-0">على خوادم العميل = × السعر السحابي</label>${pr123Num(['rent','host','onprem_mult'],'any','min="1"')}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">الحد الأدنى السنوي على خوادم العميل</label>${pr123Num(['rent','host','onprem_min_year'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">باقة المؤسسات فوق عدد أصول</label>${pr123Num(['rent','host','enterprise_assets'],1)}</div></div>`}
   if(t==='service'){const S=c.service;return `<div class="pr-hint mb-2">الخدمة الكاملة = فرقكم تنفذ الحصر في قاعدة مستقلة للعميل. السعر: كل مبنى حسب حجمه + كل أصل (مضروباً في نوع المشروع ومستويات التصنيف) + المدن البعيدة + التقارير + المشاهدة بعد التسليم، ثم خصم الكمية.</div>
    <h6 class="fw-bold">سعر المبنى حسب الحجم</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>الحجم</th><th>السعر للمبنى</th><th></th></tr></thead><tbody>
    ${pr123Sizes(c).map(k=>`<tr data-size="${esc(k)}"><td><b>${esc(k)}</b></td><td>${pr123Num(['service','bld',k])}</td><td>${Object.keys(S.bld).length>1?`<button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['service','bld',k])}">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>

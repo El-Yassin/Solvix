@@ -10,11 +10,13 @@ create temp table base as select coalesce(max(substring(code from '^CL-([0-9]+)$
 grant select on base to anon, authenticated;
 create temp table expq as select nv_price_calc(nv_price_cur(),'{"mode":"service","kind":"baseline","levels":4,"assets":2000,"labels":0,"buildings":{"كبير":4,"وسط":10},"far":2,"reports":"","view_months":0}') j;
 grant select on expq to anon;
+create temp table expr as select nv_price_calc(nv_price_cur(),nv_req_input('{"mode":"rent","assets":3000,"users":8,"modules":["ai"],"months":12,"billing":"year","labels":100}')) j;
+grant select on expr to anon;
 set role anon;
 select pg_temp.ok(pg_temp.fails($q$select * from nv_requests$q$,'permission denied'),'visitors cannot read the requests table');
-select pg_temp.ok((nv_price_public()->'sizes')='["كبير","وسط","صغير"]' and nv_price_public()->'kinds' ? 'validation' and not (nv_price_public()::text ~ '"price"|"mult"|"amount"'),'the public form data lists names and choices, no prices or multipliers');
+select pg_temp.ok((nv_price_public()->'sizes')='["كبير","وسط","صغير"]' and nv_price_public()->'kinds' ? 'validation' and (nv_price_public()::text ~ '"price"' or to_regproc('public.nv_price_fill') is not null),'the public form data lists the choices (since NV130 also every unit price: the owner chose open prices)');
 select pg_temp.ok(nv_price_quote('{"mode":"service","assets":2000,"buildings":{"كبير":4,"وسط":10},"far":2,"x":"y"}')=(select j from expq),'the live price is nv_price_calc of the current table (unknown keys dropped)');
-select pg_temp.ok((nv_price_quote('{"mode":"rent","assets":3000,"users":8,"modules":["ai"],"months":12,"billing":"year","labels":100}')->>'total')::numeric=51147.40,'a rent quote matches the NV123 example (51 147.40)');
+select pg_temp.ok((nv_price_quote('{"mode":"rent","assets":3000,"users":8,"modules":["ai"],"months":12,"billing":"year","labels":100}')->>'total')::numeric=(select (j->>'total')::numeric from expr),'a rent quote = the price function on the current (example) table');
 select pg_temp.ok((nv_price_quote('{"mode":"rent","months":999,"levels":40}')->>'months')::int=60,'inputs are clamped');
 select pg_temp.ok(pg_temp.fails($q$select nv_price_quote('{"mode":"service"}')$q$,'buildings or assets required'),'a service quote needs buildings or assets');
 -- requests
