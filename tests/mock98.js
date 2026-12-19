@@ -11,7 +11,7 @@ module.exports=function({clients,err,mails}){
    if(b.action==='project_push'){const r=reg.find(x=>x.id===b.project_id&&x.client_id===c.id);if(!r)return ok({ok:false,error:'المشروع غير موجود لهذا المالك.'});
     if(!c.provisioned_at)return ok({ok:false,error:'قاعدة المالك لم تُجهَّز بعد؛ يُرسل المشروع بعد التجهيز.'});
     let p=R.find(x=>x.id===r.remote_id)||R.find(x=>x.code.toLowerCase()===r.code.toLowerCase());if(!p){p={id:'rp-'+crypto.randomUUID().slice(0,8)};R.push(p)}
-    Object.assign(p,{code:r.code,name:r.name,kind:r.kind,status:r.status,starts_on:r.starts_on,ends_on:r.ends_on,agreement:r.agreement,owner_code:c.code});Object.assign(r,{remote_id:p.id,sync_status:'ok',sync_error:null});return ok({ok:true,remote_id:p.id})}
+    Object.assign(p,{code:r.code,name:r.name,kind:r.kind,status:r.status,starts_on:r.starts_on,ends_on:r.ends_on,agreement:r.agreement,owner_code:c.code,logos:r.logos??null,signoff:r.signoff??null});Object.assign(r,{remote_id:p.id,sync_status:'ok',sync_error:null});return ok({ok:true,remote_id:p.id})}
    let added=0,updated=0;for(const p of R){const h=reg.find(x=>x.client_id===c.id&&(x.remote_id===p.id||(!x.remote_id&&x.code.toLowerCase()===p.code.toLowerCase())));
     if(h){Object.assign(h,{status:p.status,kind:p.kind,remote_id:p.id,sync_status:'ok'});updated++}else{reg.push({id:crypto.randomUUID(),client_id:c.id,code:p.code,name:p.name,kind:p.kind||'baseline',status:p.status||'active',starts_on:null,ends_on:null,notes:'',agreement:{},remote_id:p.id,sync_status:'ok',created_at:new Date().toISOString()});added++}}
    return ok({ok:true,added,updated,total:R.length})}
@@ -27,6 +27,8 @@ module.exports=function({clients,err,mails}){
     if(p.starts_on&&p.ends_on&&p.ends_on<p.starts_on)return err('end before start');if(reg.some(x=>x.client_id===cid&&x.code.toLowerCase()===cd.toLowerCase()&&x.id!==p.id))return err('project code in use for this owner');
     if(cur){if(cur.kind!==kind&&(cur.agreement||{}).agreed_at)return err('agreement approved: kind locked');Object.assign(cur,{code:cd,name:nm,kind,status:st,starts_on:p.starts_on||null,ends_on:p.ends_on||null,notes:p.notes??cur.notes,sync_status:'pending'});return ok(row(cur))}
     const r={id:crypto.randomUUID(),client_id:cid,code:cd,name:nm,kind,status:st,starts_on:p.starts_on||null,ends_on:p.ends_on||null,notes:p.notes||'',agreement:{},remote_id:null,sync_status:'pending',sync_error:null,created_at:new Date().toISOString()};reg.push(r);return ok(row(r))}
+   case 'nv_cproj_brand':{if(!me.sys)return err('only the platform owner');const r=reg.find(x=>x.id===a.p_id);if(!r)return err('project not found');if(!['on','off','default'].includes(a.p_signoff||'default'))return err('invalid sign-off');
+    const L=a.p_logos;Object.assign(r,{logos:L&&(L.client||L.consultant||L.owner)?L:null,signoff:a.p_signoff==='on'?true:a.p_signoff==='off'?false:null,sync_status:'pending'});return ok(row(r))}
    case 'nv_cproj_agreement':{if(!me.sys)return err('only the platform owner');const r=reg.find(x=>x.id===a.p_id);if(!r)return err('project not found');let g={...(a.p_agreement||{})};delete g.agreed_at;delete g.agreed_by;
     if(!agrOk(g))return err('invalid agreement');const n=Object.values(g.ok||{}).filter(v=>v===true).length;
     if(a.p_agree){if(n<6)return err('agreement incomplete: '+n);if(String(a.p_name||'').trim().length<2)return err('approver name required');g={...g,agreed_at:new Date().toISOString(),agreed_by:String(a.p_name).trim()}}

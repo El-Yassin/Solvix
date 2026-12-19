@@ -39,7 +39,7 @@ h2{font-size:12px;color:#1e3a8a;margin:10px 0 4px}.two{display:grid;grid-templat
 .foot{margin-top:10px;color:#94a3b8;font-size:9px;text-align:center}.np{position:fixed;top:10px;left:10px}.np button{font-family:inherit;padding:6px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}
 @media print{.np{display:none}}</style></head><body>
 <div class="np"><button onclick="print()">طباعة / حفظ PDF</button></div><div class="pg" data-c119="${esc(no)}">
-${window.logosHtml81?logosHtml81():''}
+${window.logosHtml81?logosHtml81({__p:d.p?d.p.id:''}):''}
 <div class="hd"><h1>شهادة تسليم واعتماد ${what}</h1><div class="en">HANDOVER CERTIFICATE</div></div>
 <div class="no"><span>رقم الشهادة: <b>${esc(no)}</b></span><span>تاريخ الاعتماد: <b>${esc(dt(x.at))}</b></span></div>
 <p class="lead">نشهد بأن أعمال حصر وتوثيق الأصول في ${what} <b>${esc(name)}</b>${d.p&&x.kind!=='project'?` ضمن مشروع <b>${esc(d.p.code+' — '+d.p.name)}</b>`:''}${tpl.name||sub.customer?` لصالح <b>${esc(tpl.name||sub.customer)}</b>`:''} قد اكتملت، وقد اعتمد ممثل العميل تسليمها إلكترونياً عبر بوابة العميل في ${esc(appName())} بتاريخ <b>${esc(ymdhms(x.at))}</b>.</p>
