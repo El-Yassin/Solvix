@@ -8,7 +8,7 @@ const DB=process.env.NV128_DB||'f128ui',TPL=process.env.NV128_TPL||'s122',OWN='0
 const pg=(db,sql)=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',db,'-tAq','-v','ON_ERROR_STOP=1','-c',sql],{encoding:'utf8'}).trim();
 const runF=f=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg('postgres',`drop database if exists ${DB}`);pg('postgres',`create database ${DB} template ${TPL}`);
-for(const f of ['088_pricing.sql','089_protected_templates.sql','090_price_requests.sql','091_request_page.sql','092_request_quote_pay.sql','093_request_provision.sql'])runF(f);
+for(const f of ['088_pricing.sql','089_protected_templates.sql','090_price_requests.sql','091_request_page.sql','092_request_quote_pay.sql','093_request_provision.sql','101_project_code.sql'])runF(f);
 pg(DB,`insert into auth.users(id,email) values ('${OWN}','sys@x.com') on conflict do nothing; insert into nv_staff(user_id,email,name,role) values ('${OWN}','sys@x.com','مالك المنصة','sysadmin') on conflict do nothing; update nv_staff set platform=true where user_id='${OWN}'; update nv_billing set seller_ar='مزوّد Solvix',vat_no='300000000000003' where id=1;`);
 const q=sql=>pg(DB,sql);const SIG={};
 const lit=(v,t)=>v===null||v===undefined?'NULL':t==='jsonb'?`'${JSON.stringify(v).replace(/'/g,"''")}'::jsonb`:`'${String(v).replace(/'/g,"''")}'::${t}`;
@@ -63,11 +63,11 @@ q(`select nv_inv_gateway_paid((select invoice_id from nv_requests where code='${
  ok(q(`select c.code=r.owner_code and r.status='won' from nv_requests r join nv_clients c on c.id=r.client_id where r.code='${R.code}'`)==='t','the client is linked and keeps the owner code');
  await a.waitForTimeout(400);ok(!!(await a.$('#pw103')),'the login password is shown once to the owner');
  await a.evaluate(()=>{const m=document.querySelector('#pw103');m&&m.remove();document.querySelectorAll('.modal-backdrop').forEach((x,i,l)=>{if(i<l.length-1)x.remove()})});
- ok((await a.$eval('#pv128pc',e=>e.value))===R.code,'step 3: the project code is the request code');
+ ok(await a.$eval('#pv128pc',e=>e.readOnly),'step 3: the project code is given by the server (NV147)');
  await a.click('#pv128pj');await a.waitForSelector('[data-pv128done]',{timeout:20000});
  const si=CM.filter(x=>x.action==='schools_import');
  ok(si.length===1&&si[0].rows.length===2&&si[0].rows[0].ident==='B1'&&si[0].project_id==='rp-1','the buildings of the file go to the client database, in the new project');
- ok(q(`select p.kind='baseline' and p.code=r.code and r.provisioned_at is not null from nv_requests r join nv_client_projects p on p.id=r.cproj_id where r.code='${R.code}'`)==='t','the project is registered and the preparation recorded');
+ ok(q(`select p.kind='baseline' and p.code like (select code from nv_clients where id=r.client_id)||'-P%' and r.provisioned_at is not null from nv_requests r join nv_client_projects p on p.id=r.cproj_id where r.code='${R.code}'`)==='t','the project is registered and the preparation recorded');
  ok((await a.getAttribute('[data-kpi=pv128]','data-val'))==='4','the dialog ends on «تم»');
  await open(R.token);
  ok((await a.getAttribute('[data-sp128]','data-sp128'))==='ready'&&/k\*\*\*@x\.com/.test(await a.textContent('[data-sp128]'))&&/\?project=.+#login$/.test(await a.getAttribute('[data-sp128l]','href')),'the client page: «مساحتك جاهزة» with the link to his space (e-mail masked)');

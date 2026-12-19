@@ -22,8 +22,8 @@ insert into t98 values('p1',public.nv_cproj_save('{"client_id":"98000000-0000-00
 insert into t98 values('p2',public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000001","code":"RYD-02","name":"تدقيق الرياض","kind":"validation"}'));
 insert into t98 values('p3',public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000002","code":"RYD-01","name":"حصر النخبة"}'));
 select pg_temp.ok((select v->>'client_code'='CL-0001' and v->>'client_name'='شركة الرواد' and v->>'sync_status'='pending' from t98 where k='p1'),'a project carries its owner name and code');
-select pg_temp.ok(pg_temp.fails($q$select public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000001","code":"ryd-01","name":"مكرر"}')$q$,'project code in use'),'project codes are unique per owner');
-select pg_temp.ok((select v->>'code'='RYD-01' from t98 where k='p3'),'the same code is allowed for another owner');
+select pg_temp.ok((select string_agg(v->>'code',',' order by k) from t98 where k in ('p1','p2'))='CL-0001-P01,CL-0001-P02','NV147: the project code comes from the owner code (the typed code is ignored)');
+select pg_temp.ok((select v->>'code'='NKB-P01' from t98 where k='p3'),'NV147: another owner starts at -P01');
 select pg_temp.ok(pg_temp.fails($q$select public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000001","code":"X1","name":"م","kind":"other"}')$q$,'invalid project kind'),'kind checked');
 select pg_temp.ok(pg_temp.fails($q$select public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000001","code":"X1","name":"م","starts_on":"2027-02-01","ends_on":"2027-01-01"}')$q$,'end before start'),'dates checked');
 select pg_temp.ok(jsonb_array_length(public.nv_cproj_list())=3,'the platform owner lists every project of every owner');
@@ -47,7 +47,7 @@ select public.nv_plat_team_set('00000000-0000-0000-0000-0000000098a3','{"clients
 select pg_temp.as_user('00000000-0000-0000-0000-0000000098a2');
 select pg_temp.ok(jsonb_array_length(public.nv_cproj_list())=1,'a team member sees only the projects of his owners');
 select pg_temp.ok(pg_temp.fails($q$select public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000001","code":"T1","name":"ممنوع"}')$q$,'only the platform owner'),'a team member cannot create for another owner');
-select pg_temp.ok((public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000002","code":"T2","name":"مسموح"}'))->>'code'='T2','a team member creates for his owner');
+select pg_temp.ok((public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000002","code":"T2","name":"مسموح"}'))->>'code' ~ '^NKB-P','a team member creates for his owner');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000098a3');
 select pg_temp.ok(jsonb_array_length(public.nv_cproj_list())=4,'a viewer lists');
 select pg_temp.ok(pg_temp.fails($q$select public.nv_cproj_save('{"client_id":"98000000-0000-0000-0000-000000000002","code":"T3","name":"لا"}')$q$,'only the platform owner'),'a viewer cannot write');
