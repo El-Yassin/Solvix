@@ -10,6 +10,8 @@ function route(){
   if(seg[0]==='req'&&window.vReq125){destroyCharts();return vReq125(seg[1]||'')}
   /* NV78: an invoice link opens its public page (print, pay) for anyone */
   if(seg[0]==='invoice'&&window.vInvoice78)return vInvoice78(seg[1]||'');
+  /* NV141: a quotation's QR opens its read-only copy for anyone */
+  if(seg[0]==='quote'&&window.vQuote141)return vQuote141(seg[1]||'');
   /* NV83: a closed project shows one notice to everyone but the system Admin */
   if(window.gate83&&gate83(seg))return;
   if(seg[0]==='inventory44'){if(!curEmp()&&!Cloud.role)return go('#login');return seg[1]?vCycle44(seg[1]):vInventory44()}
