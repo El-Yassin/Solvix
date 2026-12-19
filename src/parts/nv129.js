@@ -1,17 +1,22 @@
 <style id="nv-nv129">
 /* NV129: steps bar on the request page */
-.lp58 .st129{display:flex;gap:6px;margin:14px 0 4px;padding:0;list-style:none;counter-reset:s}
-.lp58 .st129 li{flex:1;min-width:0}
-.lp58 .st129 a{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:#64748b;font-size:12.5px;font-weight:700;text-align:center;line-height:1.3}
-.lp58 .st129 a i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e2e8f0;color:#475569;font-size:13px;position:relative}
-.lp58 .st129 li.done a{color:#047857}.lp58 .st129 li.done a i{background:#10b981;color:#fff}
-.lp58 .st129 li.now a{color:#1d4ed8}.lp58 .st129 li.now a i{background:linear-gradient(135deg,#0ea5e9,#2563eb,#7c3aed);color:#fff;box-shadow:0 0 0 4px #dbeafe}
-.lp58 .nx129{margin-top:8px;font-size:13.5px;color:#1e3a8a;background:#eff6ff;border-radius:10px;padding:8px 12px}
+.lp58 .rq126h>[data-st129]{grid-column:1/-1;min-width:0}
+.lp58 .st129{display:flex;margin:16px 0 6px;padding:0;list-style:none}
+.lp58 .st129 li,.lp58 .st129 li.done{flex:1;min-width:0;position:relative;background:none;border:0;box-shadow:none;padding:0;border-radius:0;text-align:center;color:inherit}
+.lp58 .st129 li::before{content:"";position:absolute;top:16px;inset-inline-start:50%;width:100%;height:3px;background:#e2e8f0;z-index:0}
+.lp58 .st129 li:last-child::before{display:none}
+.lp58 .st129 li.done::before{background:#10b981}
+.lp58 .st129 a{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:#64748b;font-size:13px;font-weight:700;line-height:1.35;padding:0 4px}
+.lp58 .st129 a i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #cbd5e1;color:#64748b;font-size:14px;font-weight:800;flex:none}
+.lp58 .st129 li.done a{color:#047857}.lp58 .st129 li.done a i{background:#10b981;border-color:#10b981;color:#fff}
+.lp58 .st129 li.now a{color:#1d4ed8}.lp58 .st129 li.now a i{background:linear-gradient(135deg,#0ea5e9,#2563eb,#7c3aed);border-color:transparent;color:#fff;box-shadow:0 0 0 5px #dbeafe}
+.lp58 .st129 a:hover i{transform:scale(1.06)}
+.lp58 .nx129{margin-top:12px;font-size:14px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:10px 14px}
 .lp58 .nx129 a{font-weight:800}
 /* NV129: calculator — on narrow screens the price comes before the request form; the reports list uses a full row */
 @media(max-width:900px){.lp58 .pc125{display:flex;flex-direction:column}.lp58 .pc125>div:first-child{display:contents}
  .lp58 .pc125 #pc125Steps{order:1}.lp58 .pc125 #pc125Box{order:2;position:static}.lp58 .pc125 #pc125Req{order:3}}
-@media(max-width:600px){.lp58 .pc125 .nums>div:has(> select#pc_reports){grid-column:1/-1}.lp58 .st129 a{font-size:11px}.lp58 .st129 a i{width:26px;height:26px}}
+@media(max-width:600px){.lp58 .pc125 .nums>div:has(> select#pc_reports){grid-column:1/-1}.lp58 .st129 a{font-size:11px;padding:0 1px}.lp58 .st129 a i{width:28px;height:28px;font-size:12px}.lp58 .st129 li::before{top:13px}}
 /* NV129: readable date under every date box */
 .d129{display:block;font-size:12px;color:#475569;margin-top:3px;font-weight:600}
 </style>
