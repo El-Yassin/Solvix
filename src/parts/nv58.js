@@ -335,20 +335,19 @@ function home58(){return `<section class="hero"><div class="w"><div class="htxt"
 function vHome58(sub){sub=LP58_H[sub]?sub:'';destroyCharts&&destroyCharts();setMode('auth');document.documentElement.lang='ar';document.documentElement.dir='rtl';document.documentElement.removeAttribute('data-bs-theme');
   document.body.className='lp58-body';app().className='';const H=LP58_H[sub];document.title=(H?H[0]+' — ':'')+appName()+(H?'':' — حصر الأصول وتوثيقها من الميدان إلى التقرير');
   const c=contact58();
-  const nav=LP58_P.map(([k,l])=>`<a href="${href58(k)}" class="${k===sub?'on':''}${k==='request'?' mo':''}" ${k===sub?'aria-current="page"':''} data-lp58="${k||'home'}">${l}</a>`).join('');
+  const nav=nav143(sub);
   const body=!sub?home58():`<section class="ph"><div class="w"><div><nav class="crumb" aria-label="المسار"><a href="#home">الرئيسية</a> / <span>${H[0]}</span></nav><h1>${H[1]}</h1><p>${H[2]}</p></div><span class="phi" aria-hidden="true">${LP58_IC[sub]}</span></div></section>
   <section class="s"><div class="w">${sec58(sub)}</div></section>${sub==='request'?'':cta58()}`;
   app().innerHTML=`<div class="lp58" dir="rtl" data-page="${sub||'home'}">
-  <header class="bar"><div class="w"><a class="brand" href="#home" aria-label="${esc(appName())}"><img src="${esc(NV_LOGO)}" alt="${esc(appName())}"></a>
-   <nav class="nav" id="lp58Nav" aria-label="صفحات الموقع">${nav}</nav>
-   <a class="btn pri" href="#home/request">اطلب عرضاً</a>
+  <a class="skip143" href="#main143" onclick="event.preventDefault();document.getElementById('main143').focus()">انتقل للمحتوى</a><header class="bar bar143"><div class="w"><a class="brand" href="#home" aria-label="${esc(appName())}"><img src="${esc(NV_LOGO)}" alt="${esc(appName())}"></a>
+   <button type="button" id="navToggle143" class="navToggle143" aria-expanded="false" aria-controls="lp58Nav"><span class="bars" aria-hidden="true"></span> القائمة</button><nav class="nav" id="lp58Nav" aria-label="صفحات الموقع">${nav}</nav>
+   <a class="btn pri" href="#home/signup">ابدأ مجاناً</a>
    <a class="btn out" href="#login" id="lp58Login">دخول العملاء</a></div></header>
-  <main>${body}</main>
-  <footer><div class="w"><div class="fb"><img src="${esc(NV_LOGO)}" alt="" class="fl"><span>منصة حصر الأصول وتوثيقها</span></div>
-   <nav class="fn" aria-label="روابط">${LP58_P.filter(([k])=>k).map(([k,l])=>`<a href="${href58(k)}">${l}</a>`).join('')}<a href="#login">دخول العملاء</a></nav>
+  <main id="main143" tabindex="-1">${body}</main>
+  <footer class="footer143"><div class="w"><div class="fb"><img src="${esc(NV_LOGO)}" alt="" class="fl"><span>منصة حصر الأصول وتوثيقها</span></div>
+   ${footer143(sub)}
    <span class="cp">© ${new Date().getFullYear()} ${esc(c.company||appName())}</span></div></footer></div>`;
-  /* phones: the tabs are a strip that scrolls sideways; bring the active tab into view */
-  const nv=$('#lp58Nav'),on=nv.querySelector('a.on');if(on&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft+=on.getBoundingClientRect().left+on.offsetWidth/2-(nv.getBoundingClientRect().left+nv.clientWidth/2);
+  bind143Nav();
   bind58();if(sub==='request'&&matchMedia('(min-width:900px)').matches){const n=$('#lp58Name');n&&n.focus({preventScroll:true})}}
 function form58(){const fld=(id,l,o={})=>`<div class="fld"><label for="${id}">${l}${o.req?' <i>*</i>':''}</label>${o.area?`<textarea id="${id}" maxlength="2000" placeholder="${esc(o.ph||'')}"></textarea>`:`<input id="${id}" type="${o.type||'text'}" ${o.req?'required':''} ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.min!=null?`min="${o.min}"`:''} autocomplete="${o.auto||'off'}" dir="${o.dir||'auto'}" placeholder="${esc(o.ph||'')}">`}</div>`;
   return `<form class="card" id="lp58Form" novalidate>

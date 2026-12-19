@@ -28,7 +28,7 @@ const sv=i=>+q(`select nv_price_calc(nv_price_cur(),'${JSON.stringify(i).replace
  await ctx.exposeFunction('__mockCall',j=>M.handle(j));await ctx.addInitScript(`try{localStorage.setItem('solvix_cloud_cfg',JSON.stringify(${SITE}))}catch(e){}`);await ctx.addInitScript({path:B+'/mock-client.js'});
  const a=await ctx.newPage();a.on('pageerror',e=>errs.push('PAGEERR '+e.message));a.on('dialog',d=>d.accept());
  await a.goto(U+'#home');await a.waitForSelector('.lp58');
- ok(!!(await a.$('[data-lp58=price]'))&&!!(await a.$('[data-pc125h]')),'the front page has the «احسب السعر» tab and a hero button');
+ ok(!!(await a.$('[data-lp58=price]'))&&!!(await a.$('#journey58 a[href^="#home/price"]')),'the front page has «التسعير» in the menu and price links in the start paths');
  await a.click('[data-lp58=price]');await a.waitForSelector('[data-pcmode=service]');
  const tot=async()=>{await a.waitForTimeout(450);await a.waitForFunction(()=>(document.querySelector('#pc125Res [data-kpi=pc125]')||document.querySelector('[data-pc125err]'))&&document.querySelector('#pc125Res').style.opacity!=='0.55',null,{timeout:15000});await a.waitForTimeout(150);return await a.$eval('#pc125Res [data-kpi=pc125]',e=>+e.dataset.val).catch(()=>null)};
  ok(calls.includes('nv_price_public'),'the form choices come from the server (nv_price_public)');
