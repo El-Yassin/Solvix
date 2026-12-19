@@ -66,6 +66,7 @@ if(typeof Deno!=='undefined'&&Deno.serve&&!globalThis.__noServe)Deno.serve(makeH
 // NV142: a short, secret-free reason for a mail failure (the full text goes to the function log)
 function mailWhy(m){m=String(m||'');
  if(/mail not configured/i.test(m))return 'mail not configured';
+ if(/not yet activated|account is (not|under|being)|under review|account (has been )?suspended|account is blocked/i.test(m))return 'mail account not active';
  if(/unrecogni[sz]ed IP|authori[sz]ed IP|IP address/i.test(m))return 'mail ip blocked';
  if(/sender|not verified|verify a domain|domain is not verified|testing emails|own email/i.test(m))return 'mail sender not verified';
  if(/api[- ]?key|unauthori[sz]ed|key not found|invalid key/i.test(m))return 'mail key invalid';
