@@ -58,10 +58,19 @@ export function makeHandler(env,createClientImpl,fetchImpl){
     return json({ok:true,accepted:{at:r.accepted_at,name:r.accepted_name,capacity:r.accepted_capacity,hash:r.accepted_hash},mailed,activated,...(warning?{warning:'تم القبول، وسيكمل مزوّد الخدمة التفعيل.'}:{})});
    }
    return json({ok:false,error:'unknown action'},400);
-  }catch(e){const m=clean(e);return json({ok:false,error:PUBLIC.find(x=>m.includes(x))||(/mail/.test(m)?'mail failed':'failed')},400)}
+  }catch(e){const m=clean(e);const pub=PUBLIC.find(x=>m.includes(x));if(!pub)console.error('solvix-contract:',m);
+   return json({ok:false,error:pub||mailWhy(m)||'failed'},400)}
  };
 }
 if(typeof Deno!=='undefined'&&Deno.serve&&!globalThis.__noServe)Deno.serve(makeHandler(Deno.env.toObject(),createClient,fetch));
+// NV142: a short, secret-free reason for a mail failure (the full text goes to the function log)
+function mailWhy(m){m=String(m||'');
+ if(/mail not configured/i.test(m))return 'mail not configured';
+ if(/unrecogni[sz]ed IP|authori[sz]ed IP|IP address/i.test(m))return 'mail ip blocked';
+ if(/sender|not verified|verify a domain|domain is not verified|testing emails|own email/i.test(m))return 'mail sender not verified';
+ if(/api[- ]?key|unauthori[sz]ed|key not found|invalid key/i.test(m))return 'mail key invalid';
+ if(/Brevo|Resend|mail|delivery/i.test(m))return 'mail failed';
+ return null}
 // NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
 async function sendMail(env,fetchImpl,m){
  const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');

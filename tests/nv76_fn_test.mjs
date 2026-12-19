@@ -37,4 +37,13 @@ await test('internal errors are not shown to the public page',async()=>{const h=
 await test('the record mail escapes names',()=>{assert.ok(!recordHtml({no:'<x>',accepted_name:'<img src=x>',terms:{}}).includes('<img'))});
 await test('NV127: a contract made from a price request issues its invoice instead of preparing a subscription',async()=>{state.status='sent';state.req='rq-1';const n=cm.length;
  const r=await call({action:'accept',token:TOKEN,code:'123456',name:'سعد المدير',hash:HASH});assert.equal(r.ok,true);assert.equal(r.invoice,'e'.repeat(64));assert.equal(r.activated,false);assert.equal(state.done,1);assert.equal(cm.length,n,'client-manager is not called');state.req=null});
+await test('NV142: a mail failure names its reason without secrets (no settings / blocked IP / unverified sender / bad key)',async()=>{state.status='sent';
+ const run=async(e2,f2)=>{const h=makeHandler({...env,...e2},()=>central,f2||fetchImpl);const r=await h(new Request('https://x',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'otp',token:TOKEN})}));return r.json()};
+ const brevo=(msg,st=401)=>async(url,o)=>{if(String(url).includes('brevo'))return new Response(JSON.stringify({code:'unauthorized',message:msg}),{status:st});return fetchImpl(url,o)};
+ assert.equal((await run({MAIL_FROM:''})).error,'mail not configured');
+ assert.equal((await run({RESEND_API_KEY:''})).error,'mail not configured');
+ assert.equal((await run({BREVO_API_KEY:'b'},brevo('We have detected you are using an unrecognised IP address 1.2.3.4. If you performed this action make sure to add the new IP address in this link'))).error,'mail ip blocked');
+ assert.equal((await run({BREVO_API_KEY:'b'},brevo('Sender is not valid. Please check your sender in Senders',400))).error,'mail sender not verified');
+ assert.equal((await run({BREVO_API_KEY:'b'},brevo('Key not found'))).error,'mail key invalid');
+ const r=await run({BREVO_API_KEY:'secret-brevo-key'},brevo('We have detected you are using an unrecognised IP address'));assert.ok(!JSON.stringify(r).includes('secret-brevo-key'),'the key never reaches the page')});
 console.log(passed+' NV76 function tests passed');
