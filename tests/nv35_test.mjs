@@ -165,6 +165,10 @@ try{
   const p=be.tables.nv_projects.find(x=>x.code==='RYD-9');assert.ok(p&&p.kind==='validation'&&p.agreement.agreed_by==='سعد'&&p.owner_code===(db.nv_clients.find(c=>c.id===first).code??null));
   const g=db.nv_client_projects.find(x=>x.id==='reg-1');assert.equal(g.remote_id,p.id);assert.equal(g.sync_status,'ok');
   g.name='حصر الرياض — معدّل';const n=be.tables.nv_projects.length;assert.equal((await call('project_push',{client_id:first,project_id:'reg-1'})).ok,true);assert.equal(be.tables.nv_projects.length,n);assert.equal(be.tables.nv_projects.find(x=>x.id===p.id).name,'حصر الرياض — معدّل')});
+ await test('NV143: project_push sends the project logos and its handover sign-off (null = follow the contract)',async()=>{const be=backend('https://tenant-a.supabase.co');const g=db.nv_client_projects.find(x=>x.id==='reg-1');
+  g.logos={owner:'data:image/png;base64,AAAA',names:{owner:'المالك'}};g.signoff=true;assert.equal((await call('project_push',{client_id:first,project_id:'reg-1'})).ok,true);
+  const p=be.tables.nv_projects.find(x=>x.code==='RYD-9');assert.equal(p.logos.owner,'data:image/png;base64,AAAA');assert.equal(p.signoff,true);
+  g.logos=null;g.signoff=null;assert.equal((await call('project_push',{client_id:first,project_id:'reg-1'})).ok,true);assert.equal(be.tables.nv_projects.find(x=>x.code==='RYD-9').signoff,null)});
  await test('NV98: project_push refuses a project of another owner and records a failure on the registry row',async()=>{
   db.nv_client_projects.push({id:'reg-x',client_id:'00000000-0000-0000-0000-000000000000',code:'X',name:'x',kind:'baseline',status:'active',agreement:{},sync_status:'pending'});
   assert.match((await call('project_push',{client_id:first,project_id:'reg-x'})).error,/غير موجود/);

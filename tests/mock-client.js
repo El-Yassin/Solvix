@@ -1,5 +1,5 @@
 // Browser side of the Supabase stand-in: every call goes to the Node test process (window.__mockCall).
-(()=>{const KEY='solvix-auth';try{if(!localStorage.getItem('solvix_cloud_cfg'))localStorage.setItem('solvix_cloud_cfg',JSON.stringify({url:'https://test-solvix.supabase.co',key:'sb_publishable_test_key_0123456789abcdefghij'}))}catch(e){}
+(()=>{const KEY='solvix-auth';try{if(localStorage.getItem('nv143_tab')===null)localStorage.setItem('nv143_tab','"all"');}catch(e){}try{if(!localStorage.getItem('solvix_cloud_cfg'))localStorage.setItem('solvix_cloud_cfg',JSON.stringify({url:'https://test-solvix.supabase.co',key:'sb_publishable_test_key_0123456789abcdefghij'}))}catch(e){}
 const sess=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
 const call=async spec=>{const s=sess();const r=JSON.parse(await window.__mockCall(JSON.stringify(Object.assign({user:s&&s.user},spec))));return r};
 class Q{constructor(t){this.s={table:t,op:'select',filters:[]}}

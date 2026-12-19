@@ -378,8 +378,12 @@ Deno.serve(async req=>{
     const sb=await remote(c);let warn=null;
     const base={code:r.code,name:r.name,client:String(c.name||'').slice(0,160),status:r.status,starts_on:r.starts_on,ends_on:r.ends_on,notes:r.notes||'',updated_by:actorEmail||'provider',updated_at:new Date().toISOString()};
     const extra={agreement:r.agreement||{},owner_code:c.code||null};
+    // NV143: the project's report logos and the client's handover sign-off (null = follow the contract)
+    const brand=('logos' in r||'signoff' in r)?{logos:r.logos??null,signoff:r.signoff??null}:{};
     const write=async(row,id)=>{const q=id?sb.from('nv_projects').update(row).eq('id',id).select('id,kind'):sb.from('nv_projects').insert(row).select('id,kind');return checked(await q)};
-    const tryWrite=async(row,id)=>{try{return await write({...row,...extra},id)}catch(e){if(!/agreement|owner_code/.test(String(e.message||e)))throw e;warn='قاعدة المالك قبل الترقية 073: لم يُرسل اتفاق المشروع.';return await write(row,id)}};
+    const tryWrite=async(row,id)=>{
+     try{return await write({...row,...extra,...brand},id)}catch(e){if(!Object.keys(brand).length||!/logos|signoff/.test(String(e.message||e)))throw e;warn='قاعدة المالك قبل الترقية 100: لم تُرسل شعارات المشروع واعتماد التسليم.'}
+     try{return await write({...row,...extra},id)}catch(e){if(!/agreement|owner_code/.test(String(e.message||e)))throw e;warn='قاعدة المالك قبل الترقية 073: لم يُرسل اتفاق المشروع.';return await write(row,id)}};
     let rid=r.remote_id;
     if(rid&&!(checked(await sb.from('nv_projects').select('id').eq('id',rid))||[]).length)rid=null;
     if(!rid){const same=(checked(await sb.from('nv_projects').select('id,code'))||[]).find(x=>String(x.code).trim().toLowerCase()===r.code.toLowerCase());if(same)rid=same.id}

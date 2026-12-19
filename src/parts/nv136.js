@@ -40,5 +40,5 @@ async function pool136Draw(box){
  box.querySelectorAll('[data-pool136remove]').forEach(b=>b.onclick=async()=>{if(!confirm('إزالة المساحة من قائمة التجارب الجاهزة؟ لا يحذف هذا مشروع Supabase.'))return;b.disabled=true;try{await clientAction('trial_pool_remove',{id:b.dataset.pool136remove});await pool136Draw(box)}catch(e){alert(e.message);b.disabled=false}});
  }catch(e){box.innerHTML='<div class="card-body"><h3 class="card-title">مساحات التجربة الذاتية</h3><p class="text-muted">لم تُفعّل بعد: تأكد من الترحيل 095 ودالة client-manager المحدثة.</p></div>'}
 }
-{const prev=vClients;vClients=async function(){const r=await prev.apply(this,arguments);if(location.hash.split('?')[0]!=='#admin/clients'||!isSys()||Cloud.platform===false||!$('#clientBox'))return r;const box=document.createElement('div');box.className='card mb-3';$('#clientBox').prepend(box);pool136Draw(box);return r}}
+{const prev=vClients;vClients=async function(){const r=await prev.apply(this,arguments);if(location.hash.split('?')[0]!=='#admin/clients'||!isSys()||Cloud.platform===false||!$('#clientBox'))return r;const box=document.createElement('div');box.className='card mb-3';box.dataset.pool136='1';$('#clientBox').prepend(box);pool136Draw(box);return r}}
 </script>

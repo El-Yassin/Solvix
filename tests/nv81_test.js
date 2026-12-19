@@ -35,7 +35,7 @@ const png=(r,g,b,w=40,h=20)=>{const raw=Buffer.concat(Array.from({length:h},()=>
  ok(cov.names[0]==='الغلاف'&&cov.names[1]==='البيانات'&&cov.imgs===2&&cov.t==='سجل الأصول','full Excel: a first sheet «الغلاف» with the two logos and the title');
  // ---- client form (platform owner)
  const CID='81818181-8181-8181-8181-818181818181';M.clients.push({id:CID,name:'شركة الاختبار',contact_name:'سعد',email:'s@t.test',cc:[],portal_url:'https://p.example/index.html',project_url:'https://t81.supabase.co',plan:'yearly',status:'active',mail_status:'sent',provisioned_at:new Date().toISOString(),starts_at:new Date().toISOString(),ends_at:new Date(Date.now()+3e10).toISOString(),grace_days:7,logos:{owner:null,client:null,consultant:null,names:{}}});
- await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('#cl_logos81');ok(await a.$$eval('#cl_logos81 [data-l81f]',x=>x.length)===3,'client form: three logo pickers');
+ await a.evaluate(()=>location.hash='#admin/clients');await a.waitForSelector('#c143def');await a.evaluate(()=>document.getElementById('c143def').open=true);await a.waitForSelector('#cl_logos81');ok(await a.$$eval('#cl_logos81 [data-l81f]',x=>x.length)===3,'client form: three logo pickers');
  await a.click(`[data-client-edit="${CID}"]`);await a.waitForTimeout(300);
  await a.setInputFiles('#cl_logos81 [data-l81f="consultant"]',{name:'k.png',mimeType:'image/png',buffer:png(30,160,60)});await a.waitForSelector('#cl_logos81 [data-l81pv="consultant"] img');await a.fill('#cl_logos81 [data-l81n="consultant"]','مكتب الاستشارات');
  M.mails.length=0;await a.click('#clientSave');await a.waitForFunction(()=>/حُفظ|تم/.test(document.querySelector('#clientResult')?.textContent||''),null,{timeout:20000}).catch(()=>{});

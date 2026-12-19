@@ -57,6 +57,13 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await r.click('[data-p77ok="building:sA1"]');await r.waitForSelector('[data-p77b="sA1"][data-st=approved]');
  ok(M.so77.length===1&&M.so77[0].decision==='approved'&&M.so77[0].ref==='sA1','he approves the completed building');
  ok(!(await r.$('[data-p77ok="building:sA1"]')),'an approved building has no more buttons');
+ // NV143: sign-off per project — the project's own value wins over the contract
+ {const P1=M.db.nv_projects.find(x=>x.id==='p1'),A2=M.db.nv_schools.find(x=>x.id==='sA2');M.sub.signoff=false;P1.signoff=true;A2.completed_at=new Date().toISOString();
+  await r.evaluate(async()=>{S.projects=undefined;await Cloud.pull().catch(()=>{});await P74.load();await vPortal77()});await r.waitForSelector('[data-p77b="sA2"]');
+  ok(!!(await r.$('[data-p77ok="building:sA2"]')),'NV143: contract off but project P1 on → the building can be signed off');
+  P1.signoff=false;M.sub.signoff=true;await r.evaluate(async()=>{S.projects=undefined;await Cloud.pull().catch(()=>{});await P74.load();await vPortal77()});await r.waitForSelector('[data-p77b="sA2"]');
+  ok(!(await r.$('[data-p77ok="building:sA2"]'))&&!(await r.$('[data-p77ok="project:p1"]')),'NV143: contract on but project P1 off → no sign-off buttons');
+  delete P1.signoff;A2.completed_at=null;await r.evaluate(async()=>{S.projects=undefined;await Cloud.pull().catch(()=>{});await P74.load();await vPortal77()});await r.waitForSelector('[data-p77b="sA2"]')}
  ok(await r.evaluate(()=>[...document.querySelectorAll('.nv73-c,.nv73-b,.nv73-ok')].every(e=>getComputedStyle(e).display==='none')),'the team counters are hidden for the client');
  ok(!!(await r.$('#p77Log'))&&/معتمد/.test(await r.textContent('#p77Log')),'the sign-off log shows it');
  // NV118: a rejection asks solvix-mail to mail the team
