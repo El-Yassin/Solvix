@@ -1,0 +1,19 @@
+{
+  "name": "local-staging-runtime",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node run.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@sparticuz/chromium": "143.0.4",
+    "playwright": "1.57.0"
+  },
+  "private": true
+}
