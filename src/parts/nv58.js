@@ -309,11 +309,11 @@ function sec58(k){const c=contact58(),ph=c.phone.replace(/[^0-9+]/g,'');
       ${links?`<div class="contact">${links}</div>`:''}</div><div id="lp58Box">${form58()}</div></div>`}
   return ''}
 function cta58(){return `<section class="cta"><div class="w"><div><h2>جاهز تبدأ حصر أصولك؟</h2><p>اطلب عرضاً مباشراً وسنريك المنصة على مثال من مبانيك.</p></div><div class="ctas"><a class="btn pri" href="#home/request">اطلب عرضاً مباشراً</a><a class="btn ghost" href="#login">دخول العملاء</a></div></div></section>`}
-const LEAD58_SOURCE={site:'استفسار عام','saas-trial':'طلب تجربة المنصة','enterprise':'اجتماع المؤسسات'};
+const LEAD58_SOURCE={site:'استفسار عام','saas-trial':'طلب تجربة مجانية – 7 أيام','enterprise':'اجتماع المؤسسات'};
 function lead58Source(){const s=qp().get('path');return Object.hasOwn(LEAD58_SOURCE,s)?s:'site'}
 function journey58Paths(){return `<section class="s" id="journey58"><div class="w"><div class="hd"><h2>اختر طريقك للبدء مع Solvix</h2><p>ثلاثة مسارات حسب احتياجك — يمكنك الاطلاع على الأسعار قبل التواصل معنا.</p></div>
 <div class="journey58-grid">
-<article><span>🖥️</span><h3>اشترك في المنصة</h3><p>لفريقك الخاص: سجل الأصول، التطبيق الميداني، QR، التقارير والاعتمادات.</p><a class="btn pri" href="#home/price?mode=rent">احسب اشتراكك</a><a class="btn out" href="#home/demo">جرّب المنصة الآن</a><a class="btn out" href="#home/request?path=saas-trial">اطلب مساحة خاصة</a></article>
+<article><span>🖥️</span><h3>اشترك في المنصة</h3><p>لفريقك الخاص: سجل الأصول، التطبيق الميداني، QR، التقارير والاعتمادات.</p><a class="btn pri" href="#home/price?mode=rent">احسب اشتراكك</a><a class="btn out" href="#home/demo">جرّب المنصة الآن</a><a class="btn out" href="#home/request?path=saas-trial">اطلب 7 أيام مجاناً</a></article>
 <article><span>📋</span><h3>خدمة حصر الأصول</h3><p>ننفذ الحصر أو التحقق والمطابقة، ونجهز سجل الأصول والتقارير.</p><a class="btn pri" href="#home/price?mode=service">احسب تكلفة المشروع</a><a class="btn out" href="#home/projects">أنواع الحصر</a></article>
 <article><span>🏢</span><h3>حلول المؤسسات</h3><p>للجهات متعددة المواقع والمشاريع والتكاملات والمتطلبات الخاصة.</p><a class="btn pri" href="#home/request?path=enterprise">اطلب اجتماعاً</a><a class="btn out" href="#home/tour">شاهد المنصة</a></article>
 </div></div></section>`}
@@ -352,7 +352,7 @@ function vHome58(sub){sub=LP58_H[sub]?sub:'';destroyCharts&&destroyCharts();setM
   bind58();if(sub==='request'&&matchMedia('(min-width:900px)').matches){const n=$('#lp58Name');n&&n.focus({preventScroll:true})}}
 function form58(){const fld=(id,l,o={})=>`<div class="fld"><label for="${id}">${l}${o.req?' <i>*</i>':''}</label>${o.area?`<textarea id="${id}" maxlength="2000" placeholder="${esc(o.ph||'')}"></textarea>`:`<input id="${id}" type="${o.type||'text'}" ${o.req?'required':''} ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.min!=null?`min="${o.min}"`:''} autocomplete="${o.auto||'off'}" dir="${o.dir||'auto'}" placeholder="${esc(o.ph||'')}">`}</div>`;
   return `<form class="card" id="lp58Form" novalidate>
-   <div class="fld"><label for="lp58Path">كيف تريد البدء؟</label><select id="lp58Path" class="journey58-select">${Object.entries(LEAD58_SOURCE).map(([k,l])=>`<option value="${k}" ${lead58Source()===k?'selected':''}>${l}</option>`).join('')}</select><small>طلب التجربة أو الاجتماع لا ينشئ حساباً تلقائياً ولا يتضمن التزاماً بالدفع.</small></div>
+   <div class="fld"><label for="lp58Path">كيف تريد البدء؟</label><select id="lp58Path" class="journey58-select">${Object.entries(LEAD58_SOURCE).map(([k,l])=>`<option value="${k}" ${lead58Source()===k?'selected':''}>${l}</option>`).join('')}</select><small>التجربة المجانية: 7 أيام تبدأ عند تفعيل مساحة العميل، ويمكن لفريق Solvix تمديدها بموافقة المالك. إرسال الطلب لا يفعّل الحساب تلقائياً ولا يلزمك بالدفع.</small></div>
    <div class="row">${fld('lp58Name','الاسم',{req:1,max:120,auto:'name'})}${fld('lp58Company','الجهة / الشركة',{max:160,auto:'organization'})}</div>
    <div class="row">${fld('lp58Phone','رقم الجوال',{req:1,type:'tel',mode:'tel',max:20,auto:'tel',dir:'ltr',ph:'05xxxxxxxx'})}${fld('lp58Email','البريد الإلكتروني',{type:'email',max:160,auto:'email',dir:'ltr'})}</div>
    <div class="row">${fld('lp58City','المدينة',{max:80})}${fld('lp58Bld','عدد المباني (تقريباً)',{type:'number',mode:'numeric',min:0})}</div>
@@ -367,7 +367,7 @@ function bind58(){const f=$('#lp58Form');if(!f)return;const msg=$('#lp58Msg2'),b
     const p={name:v('lp58Name'),company:v('lp58Company'),phone:v('lp58Phone'),email:v('lp58Email'),city:v('lp58City'),buildings:v('lp58Bld'),assets:v('lp58Assets'),message:v('lp58Msg'),website:v('lp58Web'),source:Object.hasOwn(LEAD58_SOURCE,v('lp58Path'))?v('lp58Path'):'site'};
     if(p.name.length<2){$('#lp58Name').focus();return bad('اكتب اسمك.')}
     const d=p.phone.replace(/[^0-9]/g,'');if(d.length<7||d.length>16){$('#lp58Phone').focus();return bad('اكتب رقم جوال صحيحاً.')}
-    if(p.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)){$('#lp58Email').focus();return bad('البريد الإلكتروني غير صحيح.')}
+    if((p.source==='saas-trial'&&!p.email)||(p.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email))){$('#lp58Email').focus();return bad('البريد الإلكتروني غير صحيح.')}
     const btn=$('#lp58Send');btn.disabled=true;btn.textContent='جارٍ الإرسال…';msg.className='msg';msg.textContent='';
     let ok=false,err='';try{const c=await Cloud.sb();const r=await c.rpc('nv_lead_new',{p});if(r.error)throw new Error(r.error.message);ok=true;
       /* NV65: the server mails the new request once to the Admins + the contact e-mail */if(r.data&&r.data.id)c.functions.invoke('solvix-mail',{body:{kind:'lead',id:r.data.id}}).catch(()=>{})}catch(er){err=er.message||String(er)}
@@ -422,10 +422,11 @@ function leads58Draw(){const R=L58.rows||[],cnt=k=>R.filter(x=>x.status===k).len
      <td class="small text-nowrap"><a href="tel:${esc(x.phone)}" dir="ltr">${esc(x.phone)}</a> <a href="${esc(waL(x))}" target="_blank" rel="noopener" class="text-success" title="واتساب"><i class="bi bi-whatsapp"></i></a>${x.email?`<div><a href="mailto:${esc(x.email)}" dir="ltr">${esc(x.email)}</a></div>`:''}</td>
      <td class="small">${esc(x.city||'')}</td><td class="text-center num">${x.buildings!=null?num(x.buildings):'—'}</td><td class="text-center num">${x.assets!=null?num(x.assets):'—'}</td><td class="small" style="max-width:320px;white-space:pre-wrap"><b>${esc(LEAD58_SOURCE[x.source]||LEAD58_SOURCE.site)}</b><div>${esc(x.message||'')}</div></td>
      <td><div class="d-flex gap-1"><select class="form-select form-select-sm" data-l58s>${Object.entries(LST58).map(([k,[l]])=>`<option value="${k}" ${x.status===k?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-primary" data-l58save title="حفظ"><i class="bi bi-check2"></i></button></div>
-      <input class="form-control form-control-sm mt-1" data-l58note maxlength="2000" placeholder="ملاحظة" value="${esc(x.note||'')}">${x.handled_at?`<div class="small text-muted mt-1">آخر تحديث ${dt(x.handled_at)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`}`;
+      <input class="form-control form-control-sm mt-1" data-l58note maxlength="2000" placeholder="ملاحظة" value="${esc(x.note||'')}">${x.handled_at?`<div class="small text-muted mt-1">آخر تحديث ${dt(x.handled_at)}</div>`:''}${x.source==='saas-trial'&&x.email&&x.status!=='lost'&&isSys()&&Cloud.platform!==false?`<button type="button" class="btn btn-sm btn-outline-success mt-2" data-135trial="${esc(x.id)}">تهيئة تجربة 7 أيام</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}`;
   $$('[data-l58st]').forEach(b=>b.onclick=()=>{L58.st=b.dataset.l58st;leads58Draw()});
   const qi=$('#l58Q');qi.oninput=()=>{L58.q=qi.value;clearTimeout(L58.qt);L58.qt=setTimeout(()=>{leads58Draw();const n=$('#l58Q');n.focus();n.setSelectionRange(n.value.length,n.value.length)},300)};
   $('#l58Xl').onclick=()=>xlsx58(list);
+  $$('[data-135trial]').forEach(b=>b.onclick=()=>{const x=list.find(x=>x.id===b.getAttribute('data-135trial'));if(x&&isSys()&&Cloud.platform!==false){window.trial135Draft={name:x.name,company:x.company,email:x.email};go('#admin/clients')}});
   $$('[data-l58save]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),id=tr.dataset.l58row;b.disabled=true;
     try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_lead_set',{p_id:id,p_status:tr.querySelector('[data-l58s]').value,p_note:tr.querySelector('[data-l58note]').value}));toast('تم حفظ حالة الطلب.');await leads58Load();if(typeof J132!=='undefined')J132.at=0;leads58Draw()}
     catch(e){b.disabled=false;alert('تعذر الحفظ: '+e.message)}})}

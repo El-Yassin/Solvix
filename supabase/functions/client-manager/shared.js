@@ -38,6 +38,18 @@ export function logosInput(raw) {
  for(const k of ['client','consultant','owner']){const v=String(raw.names?.[k]??'').trim();if(v.length>120)throw Error('اسم الجهة أطول من 120 حرفاً.');if(v)names[k]=v}
  out.names=names;return out;
 }
+// NV135: trial windows are calculated by the provider server, never by the browser.
+export const TRIAL_DAYS=7, TRIAL_DAY_MS=86400000;
+export function initialTrial(now=Date.now()) {
+ return {starts_at:new Date(now).toISOString(),ends_at:new Date(now+TRIAL_DAYS*TRIAL_DAY_MS).toISOString(),grace_days:0};
+}
+export function trialExtension(c,days,now=Date.now()) {
+ if(c.plan!=='trial'||!c.provisioned_at||c.status!=='active'||(c.stage&&c.stage!=='work'))throw Error('التمديد متاح فقط لتجربة مفعلة، وليس لاشتراك مدفوع أو مغلق.');
+ if(!Number.isInteger(days)||days<1||days>90)throw Error('اختر عدد أيام التمديد من 1 إلى 90.');
+ const end=Date.parse(c.ends_at||''),start=Date.parse(c.starts_at||'');
+ if(!Number.isFinite(end)||!Number.isFinite(start))throw Error('التجربة الحالية بلا تواريخ صحيحة؛ راجع إعداد الاشتراك.');
+ return {ends_at:new Date(Math.max(end,now)+days*TRIAL_DAY_MS).toISOString(),grace_days:0};
+}
 export function clientInput(raw,create=false) {
  const x={};for(const k of ['name','contact_name','email','plan'])x[k]=String(raw[k]||'').trim();x.email=x.email.toLowerCase();
  if(!x.name||!x.contact_name||x.name.length>200||x.contact_name.length>200||!isMail(x.email))throw Error('اسم العميل والمسؤول والبريد الصحيح مطلوبة.');

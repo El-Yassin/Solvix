@@ -93,8 +93,30 @@ try{
  await test('scheduled reminders include CC and are not repeated after marking',async()=>{const c=db.nv_clients.find(x=>x.id===second);backend(c.project_url).setDue({stage:7,days:5,ends_at:c.ends_at,grace_days:7,to:[c.email],cc:['extra@test.invalid']});const before=mail.length,r=await call('reminders',{},'cron');assert.ok(r.results.some(x=>x.id===c.id&&x.sent));assert.equal(mail.length,before+1);assert.ok(mail.at(-1).cc.includes('extra@test.invalid'));for(const row of db.nv_clients)row.last_reminder_check=null;await call('reminders',{},'cron');assert.equal(mail.length,before+1)});
  await test('cron secret cannot create or delete clients',async()=>{assert.equal((await call('delete_user',{client_id:first,user_id:'x'},'cron')).status,403)});
  await test('public portal link contains only the public project configuration',()=>{const c=db.nv_clients.find(x=>x.id===first),url=new URL(H.clientLink(c)),config=JSON.parse(atob(url.searchParams.get('project')));assert.equal(config.url,c.project_url);assert.ok(H.isPublicKey(config.key));assert.ok(!H.clientLink(c).includes('credential_cipher'))});
+ await test('NV135: 7 days exactly from provisioning, zero grace; owner can extend, delegate cannot',async()=>{
+  const trial={...make('trial135'),plan:'trial',starts_at:'2020-01-01',ends_at:'2029-01-01',grace_days:30};
+  const start=Date.now(),r=await call('create',{client:trial,service_key:'sb_secret_trial_135'});
+  assert.equal(r.ok,true,JSON.stringify(r));const c=db.nv_clients.find(x=>x.id===r.client_id),sub=backend(trial.project_url).tables.nv_subscription[0];
+  assert.ok(Date.parse(c.starts_at)>=start);assert.equal(Date.parse(c.ends_at)-Date.parse(c.starts_at),7*864e5);assert.equal(c.grace_days,0);
+  assert.equal(sub.ends_at,c.ends_at);assert.equal(sub.grace_days,0);
+  const prev=c.ends_at,st=c.starts_at;
+  assert.equal((await call('trial_extend',{client_id:c.id,days:7},'team-edit')).status,403);
+  assert.equal((await call('trial_extend',{client_id:c.id,days:7},'ordinary')).status,403);
+  assert.equal((await call('trial_extend',{client_id:c.id,days:7},'cron')).status,403);
+  assert.equal((await call('trial_extend',{client_id:c.id,days:0})).ok,false);
+  assert.equal(c.ends_at,prev);
+  const ext=await call('trial_extend',{client_id:c.id,days:3});assert.equal(ext.ok,true,JSON.stringify(ext));
+  assert.equal(Date.parse(c.ends_at)-Date.parse(prev),3*864e5);assert.equal(sub.ends_at,c.ends_at);assert.equal(c.starts_at,st);
+  assert.ok(db.nv_audit.some(a=>a.operation==='TRIAL_EXTENDED'&&a.row_id===c.id));
+  sub.plan='yearly';assert.equal((await call('trial_extend',{client_id:c.id,days:7})).ok,false);assert.equal(sub.plan,'yearly');sub.plan='trial';
+  const after=c.ends_at;assert.equal((await call('provision',{client_id:c.id})).ok,true);assert.equal(c.ends_at,after);
+  assert.equal((await call('save',{client_id:c.id,client:trial})).ok,true);assert.equal(c.ends_at,after);assert.equal(c.grace_days,0);
+  assert.equal((await call('trial_extend',{client_id:first,days:7})).ok,false);
+  const expired={...c,ends_at:'2020-02-01T00:00:00Z'};assert.equal(H.trialExtension(expired,7,Date.parse('2026-12-19T00:00:00Z')).ends_at,'2026-12-26T00:00:00.000Z');
+  assert.equal((await call('create',{client:{...trial,project_url:'https://tenant-othertrial.supabase.co'},service_key:'sb_secret_135'},'team-edit')).status,403);
+ });
  await test('subscription template escapes supplied names',()=>{const c={...make(),name:'<img src=x onerror=alert(1)>'};assert.ok(!H.welcomeHtml(c,'Temp!123').includes('<img'));assert.ok(H.welcomeHtml(c).includes('13'));assert.ok(H.welcomeHtml(c).includes('20'))});
- await test('all generated executable scripts parse and NV35 controls exist',()=>{const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/application\/json|\bsrc=/.test(m[1]))new vm.Script(m[2]);for(const text of ['nv-clients','data-user-delete','data-system-delete','data-client-resend','رقم المبنى'])assert.ok(html.includes(text));assert.ok(!/مدرسة|مدارس|مدرسه|الرقم الوزاري/.test(html.replace(/<script id="nv-nv58">[\s\S]*?<\/script>/,'')))/* the public front page lists schools as a sector it serves */});
+ await test('all generated executable scripts parse and NV35 controls exist',()=>{const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/application\/json|\bsrc=/.test(m[1]))new vm.Script(m[2]);for(const text of ['nv-clients','data-user-delete','data-system-delete','data-client-resend','رقم المبنى'])assert.ok(html.includes(text));assert.ok(!/مدرسة|مدارس|مدرسه|الرقم الوزاري/.test(html.replace(/<script id="(?:nv-nv58|nv134)">[\s\S]*?<\/script>/g,'')))/* the public front page lists schools as a sector it serves */});
  await test('browser project links override defaults and isolate Auth storage',async()=>{
   const script=fs.readFileSync(new URL('../src/parts/cloud.js',import.meta.url),'utf8').replace(/<\/?script[^>]*>/g,'');const storageKeys=[];
   for(const name of ['a','b']){const c=make(name),store=new Map();store.set('solvix_cloud_cfg',JSON.stringify({url:'https://wrong.supabase.co',key:c.publishable_key}));

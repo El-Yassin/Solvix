@@ -3,7 +3,7 @@
 // Secrets: CLIENTS_ENCRYPTION_KEY (32 random bytes, base64), RESEND_API_KEY, MAIL_FROM,
 // CRON_SECRET, and standard SUPABASE_URL/ANON_KEY/SERVICE_ROLE_KEY.
 import {createClient} from 'jsr:@supabase/supabase-js@2';
-import {clientInput,clientLink,encryptCredential,decryptCredential,password,welcomeHtml,esc,isMail,isServiceKey,sendMail,pwCode,sha256hex,pwMailHtml} from './shared.js';
+import {clientInput,initialTrial,trialExtension,clientLink,encryptCredential,decryptCredential,password,welcomeHtml,esc,isMail,isServiceKey,sendMail,pwCode,sha256hex,pwMailHtml} from './shared.js';
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-cron-secret','Access-Control-Allow-Methods':'POST,OPTIONS'};
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{...cors,'Content-Type':'application/json'}});
 const checked=({data,error})=>{if(error)throw Error(error.message);return data};
@@ -68,19 +68,19 @@ Deno.serve(async req=>{
    }catch(e){const m=clean(e);return json({ok:false,error:/too many/.test(m)?'too many attempts':m})}
   }
   const cron=!!Deno.env.get('CRON_SECRET')&&req.headers.get('x-cron-secret')===Deno.env.get('CRON_SECRET');
-  let actor=null,actorEmail=null,delegate=null;
+  let actor=null,actorEmail=null,delegate=null,platformOwner=false;
   if(cron){if(!['reminders','usage','contract_activate'].includes(body.action))return json({error:'not allowed'},403)}
   else{
    const sb=createClient(url,Deno.env.get('SUPABASE_ANON_KEY'),{global:{headers:{Authorization:req.headers.get('Authorization')||''}},auth:{persistSession:false}});
    const user=checked(await sb.auth.getUser());if(!user?.user)return json({error:'not allowed'},403);
-   const me=checked(await sb.rpc('nv_me'));
+   const me=checked(await sb.rpc('nv_me'));platformOwner=!!me?.sys&&me.platform!==false;
    // NV77: companies belong to the platform owner (an Admin with the platform flag); a provider database before 059 has no flag: any Admin, as before
    // NV84: a member of the platform team (given «العملاء» by the platform owner) works on his clients only
    const lvl=me?.plat?.pages?.clients;
    if(!me?.sys||me.platform===false){
     if(!lvl)return json({error:me?.sys?'only the platform owner':'only the system administrator'},403);
     const ids=Array.isArray(me.plat.clients)?me.plat.clients.map(String):null,a=body.action;
-    if(['reminders','contract_activate'].includes(a))return json({error:'only the platform owner'},403);
+    if(['reminders','contract_activate','trial_extend'].includes(a))return json({error:'only the platform owner'},403);
     if(a!=='usage'&&lvl!=='edit')return json({error:'view only'},403);
     if(a==='create'&&ids)return json({error:'client not allowed'},403);
     if(ids&&(a!=='usage'||body.client_id)&&a!=='create'&&!ids.includes(String(body.client_id||'')))return json({error:'client not allowed'},403);
@@ -127,6 +127,7 @@ Deno.serve(async req=>{
    catch(e){const m=/nv_usage_snapshot/.test(String(e?.message||e))?'قاعدة العميل قبل NV75: شغّل 057_modules_usage.sql فيها':clean(e);await central.from('nv_clients').update({usage_error:m,usage_at:new Date().toISOString()}).eq('id',c.id);return {id:c.id,error:m}}
   };
   const provision=async c=>{
+   let trialStart=null;
    const sb=await remote(c);const branding=checked(await sb.rpc('nv_public_settings'));if(branding?.schema_version!==38)throw Error('حدّث قاعدة العميل إلى NV38 أولاً.');
    // Never attach an already populated customer backend to a different client.
    const other=checked(await sb.from('nv_staff').select('user_id').neq('role','sysadmin'))||[];
@@ -146,10 +147,13 @@ Deno.serve(async req=>{
    }
    checked(await central.from('nv_clients').update({remote_user_id:uid}).eq('id',c.id));
    checked(await sb.from('nv_staff').upsert({user_id:uid,email:c.email,name:c.contact_name,role:'owner',active:true},{onConflict:'user_id'}));
-   const subWarn=await subWrite(sb,subscription(c));await logosWrite(sb,c);
+   if(c.plan==='trial'&&!c.provisioned_at){trialStart=initialTrial();c={...c,...trialStart};}
+   const subWarn=await subWrite(sb,subscription(c));
+   if(trialStart){const check=(checked(await sb.from('nv_subscription').select('plan,starts_at,ends_at,grace_days').eq('id',1))||[])[0];if(!check||check.plan!=='trial'||Date.parse(check.starts_at)!==Date.parse(trialStart.starts_at)||Date.parse(check.ends_at)!==Date.parse(trialStart.ends_at)||check.grace_days!==0)throw Error('لم يتم التحقق من تفعيل مدة التجربة في قاعدة العميل.');}
+   await logosWrite(sb,c);
    const currentSettings=checked(await sb.from('nv_settings').select('data').eq('id',1));
    checked(await sb.from('nv_settings').update({data:{...(currentSettings?.[0]?.data||{}),app_name:'Solvix — '+c.name}}).eq('id',1));
-   checked(await central.from('nv_clients').update({status:'active',remote_user_id:uid,provisioned_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString()}).eq('id',c.id));
+   checked(await central.from('nv_clients').update({status:'active',...trialStart,remote_user_id:uid,provisioned_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString()}).eq('id',c.id));
    await audit('PROVISIONED',c.id,{email:c.email,project_url:c.project_url});await usage(c);return {user_id:uid,...(subWarn?{warning:subWarn}:{}),...await welcome(c,pw)};
   };
   if(body.action==='reminders'){
@@ -178,7 +182,7 @@ Deno.serve(async req=>{
    return json({ok:true,checked:rows.length,results});
   }
   if(body.action==='create'){
-   const c=clientInput(body.client,true);if(c.project_url===new URL(url).origin)throw Error('لا يمكن استخدام مشروع الإدارة المركزية كقاعدة عميل.');
+   const c=clientInput(body.client,true);if(c.plan==='trial'){if(!platformOwner)return json({error:'only the platform owner'},403);if(body.defer||body.request_id)throw Error('التجربة المجانية لا ترتبط بعقد أو بطلب مدفوع.');Object.assign(c,{starts_at:null,ends_at:null,grace_days:0});}if(c.project_url===new URL(url).origin)throw Error('لا يمكن استخدام مشروع الإدارة المركزية كقاعدة عميل.');
    const secret=String(body.service_key||'').trim();if(!isServiceKey(secret))throw Error('مفتاح service_role أو secret لمشروع العميل مطلوب.');
    clientId=crypto.randomUUID();c.id=clientId;c.credential_cipher=await encryptCredential(secret,encryption,c.id);if(body.defer)c.status='contract';
    // NV128: a paid and approved price request is checked first, then linked right after the row is made (owner code, tax data, contract, invoice)
@@ -198,6 +202,7 @@ Deno.serve(async req=>{
   else if(body.action==='contract_activate'){
    try{
     const t=contract.terms||{},day=(d,end)=>d?new Date(d+(end?'T23:59:59+03:00':'T00:00:00+03:00')).toISOString():null;
+    if(t.plan==='trial'&&c.provisioned_at)throw Error('استخدم تمديد التجربة من ملف العميل، ولا تعيد تفعيلها بعقد.');
     const changes={plan:t.plan,starts_at:day(t.starts_at,false),ends_at:day(t.ends_at,true),grace_days:t.grace_days??c.grace_days,max_schools:t.max_schools??null,max_field:t.max_field??null,max_staff:t.max_staff??null,max_assets:t.max_assets??null,max_projects:t.max_projects??null,modules:t.modules??null,max_client:t.portal_users??null,signoff:!!t.signoff,contract_id:contract.id};
     checked(await central.from('nv_clients').update({...changes,updated_at:new Date().toISOString()}).eq('id',c.id));const next={...c,...changes};
     if(!c.provisioned_at)result=await provision(next);
@@ -207,8 +212,24 @@ Deno.serve(async req=>{
   }
   else if(body.action==='provision'&&c.status==='contract'&&!c.contract_id&&!body.force)throw Error('العميل بانتظار قبول العقد؛ يُجهَّز الحساب تلقائياً عند القبول.');
   else if(body.action==='create'||body.action==='provision')result=await provision(c);
+  else if(body.action==='trial_extend'){
+   if(!platformOwner)return json({error:'only the platform owner'},403);
+   const changes=trialExtension(c,body.days);
+   const next={...c,...changes},sb=await remote(c);
+   const before=(checked(await sb.from('nv_subscription').select('plan,ends_at').eq('id',1))||[])[0];
+   if(!before||before.plan!=='trial'||Date.parse(before.ends_at)!==Date.parse(c.ends_at))throw Error('اشتراك قاعدة العميل يختلف عن سجل الإدارة؛ راجعه قبل التمديد.');
+   const subWarn=await subWrite(sb,subscription(next));
+   const confirmed=(checked(await sb.from('nv_subscription').select('plan,ends_at,grace_days').eq('id',1))||[])[0];
+   if(!confirmed||confirmed.plan!=='trial'||Date.parse(confirmed.ends_at)!==Date.parse(changes.ends_at)||confirmed.grace_days!==0)throw Error('لم يتم التحقق من تمديد قاعدة العميل.');
+   checked(await central.from('nv_clients').update({...changes,updated_at:new Date().toISOString(),last_error:null,last_reminder_check:null,reminder_error:null}).eq('id',c.id));
+   await audit('TRIAL_EXTENDED',c.id,{days:body.days,previous_ends_at:c.ends_at,ends_at:changes.ends_at});await usage(next);result={saved:true,ends_at:changes.ends_at,...(subWarn?{warning:subWarn}:{})};
+  }
   else if(body.action==='save'){
-   const changes=clientInput(body.client);if(changes.email!==c.email)throw Error('بريد حساب العميل ثابت؛ عدّل الحساب من إدارة المستخدمين أولاً.');
+   const changes=clientInput(body.client);
+   if(changes.plan==='trial'&&c.plan!=='trial')throw Error('لا يمكن تحويل اشتراك قائم إلى تجربة مجانية من نموذج التعديل.');
+   if(c.plan==='trial'){if(!c.provisioned_at)throw Error('أكمل تجهيز مساحة التجربة أولاً.');if(!platformOwner&&changes.plan!==c.plan)return json({error:'only the platform owner'},403);
+    if(changes.plan==='trial')Object.assign(changes,{starts_at:c.starts_at,ends_at:c.ends_at,grace_days:c.grace_days});}
+   if(changes.email!==c.email)throw Error('بريد حساب العميل ثابت؛ عدّل الحساب من إدارة المستخدمين أولاً.');
    const next={...c,...changes};let credential=null;
    if(body.service_key){if(!isServiceKey(String(body.service_key)))throw Error('المفتاح السري الجديد غير صحيح.');credential=await encryptCredential(String(body.service_key),encryption,c.id);next.credential_cipher=credential;}
    const sb=await remote(next);const subWarn=await subWrite(sb,subscription(next));if(changes.logos!==undefined)await logosWrite(sb,next);
