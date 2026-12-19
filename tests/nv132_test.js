@@ -29,7 +29,7 @@ const REQS=[
  await a.evaluate(()=>location.hash='#admin');await a.waitForSelector('#j132s [data-kpi=j132s]',{timeout:20000});
  const sv=(await a.getAttribute('#j132s [data-kpi=j132s]','data-val')).split(',').map(Number);
  // req r1,r2 | files r3 | quote r4 | order r5 | paid r6 | setup c-new (no request) | start c-live (r8 merged) | work c-work,c-idle | done c-done
- ok(sv.join(',')==='0,0,2,1,1,1,1,1,1,2,1,0,1','the dashboard strip counts every stage: '+sv.join(','));
+ ok(sv.join(',')==='0,0,2,1,1,1,1,1,0,0,1,2,1,0,1','the dashboard strip counts every stage: '+sv.join(','));
  ok(/متأخر/.test(await a.textContent('#j132s [data-j132sl]')),'the strip names the late ones');
  ok(!!(await a.$('#j132s [data-j132st=req] .lt')),'a late badge on «طلب سعر» (RQ-0002 waited 9 days)');
  ok(await a.$eval('a[href="#admin/journey"][data-g], a[href="#admin/journey"]',e=>e.closest('[data-g]')?.dataset.g==='plat'),'the page link is in the sales group');
@@ -48,7 +48,7 @@ const REQS=[
  ok((await a.getAttribute('[data-j132i="c:c-idle"]','data-lv'))==='r'&&(await a.getAttribute('[data-j132i="c:c-work"]','data-lv'))==='g','a client with no activity for 30 days is red in «العمل جارٍ»');
  ok(await a.$eval('[data-j132i="c:c-work"] .p i',e=>e.style.width==='40%'),'the buildings progress bar (4 of 10)');
  ok(!!(await a.$('[data-j132c=done] [data-j132i="c:c-done"]')),'a closed client is in «التسليم»');
- const order=await a.$$eval('[data-j132c]',L=>L.map(x=>x.dataset.j132c).join(','));ok(order==='lead,contact,req,files,quote,order,paid,setup,start,work,done,wonlead,lost','all columns in order');
+ const order=await a.$$eval('[data-j132c]',L=>L.map(x=>x.dataset.j132c).join(','));ok(order==='lead,contact,req,files,quote,order,paid,setup,trial,trialexpired,start,work,done,wonlead,lost','all columns in order');
  await a.click('#j132late');await a.waitForTimeout(100);ok(!(await a.$('[data-j132i][data-lv=g]'))&&(await a.$$('[data-j132i]')).length===late,'«المتأخرون فقط» shows only the late');
  await a.click('#j132late');await a.fill('#j132q','الأفق');await a.waitForTimeout(400);ok((await a.$$('[data-j132i]')).length===1,'search finds a card by company name');
  await a.fill('#j132q','CL-0203');await a.waitForTimeout(400);ok((await a.$$('[data-j132i]')).length===1,'search by owner / client code');await a.fill('#j132q','');await a.waitForTimeout(400);

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import * as H from '../supabase/functions/client-manager/shared.js';
 let passed=0;const test=async(name,fn)=>{await fn();passed++;console.log('PASS '+name)};
-const db={nv_clients:[],nv_audit:[],nv_contracts:[]},backends=new Map(),mail=[],env={SUPABASE_URL:'https://provider.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_provider',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_provider',CLIENTS_ENCRYPTION_KEY:Buffer.alloc(32,7).toString('base64'),RESEND_API_KEY:'test-only',MAIL_FROM:'test@test.invalid',CRON_SECRET:'test-cron'};
+const db={nv_clients:[],nv_audit:[],nv_contracts:[],nv_trial_pool:[],nv_trial_challenge:[]},backends=new Map(),mail=[],env={SUPABASE_URL:'https://provider.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_provider',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_provider',CLIENTS_ENCRYPTION_KEY:Buffer.alloc(32,7).toString('base64'),RESEND_API_KEY:'test-only',MAIL_FROM:'test@test.invalid',CRON_SECRET:'test-cron'};
 let failMail=false,handler;
 const clone=x=>structuredClone(x);
 function query(tables,table){let action='select',payload,filters=[],limit=Infinity;const q={
@@ -33,7 +33,7 @@ function backend(url){if(!backends.has(url)){const tables={nv_staff:[],nv_subscr
   createUser:async input=>{if([...users.values()].some(u=>u.email===input.email))return {error:{message:'email already exists'}};const u={id:crypto.randomUUID(),...clone(input)};users.set(u.id,u);return {data:{user:clone(u)}}},
   updateUserById:async(id,p)=>{const u=users.get(id);if(!u)return {error:{message:'user not found'}};Object.assign(u,clone(p));return {data:{user:clone(u)}}}}}}})}return backends.get(url)}
 globalThis.__mockCreateClient=(url,key,options)=>{
- if(url===env.SUPABASE_URL&&key===env.SUPABASE_SERVICE_ROLE_KEY)return {from:t=>query(db,t),rpc:async(fn,a)=>{if(fn==='nv_contract_get')return {data:clone(db.nv_contracts.find(x=>x.id===a.p_id)||null)};if(fn==='nv_contract_activated'){const x=db.nv_contracts.find(x=>x.id===a.p_id);if(x){x.activate_error=a.p_error;if(!a.p_error)x.activated_at=new Date().toISOString()}return {data:null}}if(fn==='nv_request_client_link_svc'){const q=(db.nv_requests||[]).find(x=>x.id===a.p_request);if(!q||!q.approved_at)return {error:{message:'request not approved'}};q.client_id=a.p_client;q.linked_at=new Date().toISOString();q.status='won';const c=db.nv_clients.find(x=>x.id===a.p_client);if(c)c.code=q.owner_code;return {data:{ok:true}}}assert.equal(fn,'nv_client_lock');const row=db.nv_clients.find(r=>r.id===a.p_id);if(!row||row.lock_token)return {data:null};row.lock_token=a.p_token;row.busy_until=new Date(Date.now()+600000).toISOString();return {data:clone(row)}}};
+ if(url===env.SUPABASE_URL&&key===env.SUPABASE_SERVICE_ROLE_KEY)return {from:t=>query(db,t),rpc:async(fn,a)=>{if(fn==='nv_trial_pool_metrics')return {data:{ready:db.nv_trial_pool.filter(p=>!p.claimed_at).length,claimed:db.nv_trial_pool.filter(p=>p.claimed_at).length,upgraded:db.nv_audit.filter(x=>x.operation==='TRIAL_UPGRADED').length}};if(fn==='nv_trial_issue'){if(!db.nv_trial_pool.some(p=>!p.claimed_at))return {data:'unavailable'};db.nv_trial_challenge.push({id:a.p_id,email:a.p_email,name:a.p_name,company:a.p_company,hash:a.p_hash,tries:0});return {data:'sent'}};if(fn==='nv_trial_claim'){const c=db.nv_trial_challenge.find(x=>x.id===a.p_id);if(!c||c.used_at||c.tries++>=5||c.hash!==a.p_hash)return {data:{state:'invalid'}};if(db.nv_clients.some(x=>x.email===c.email))return {data:{state:'existing'}};const pool=db.nv_trial_pool.find(p=>!p.claimed_at);if(!pool)return {data:{state:'unavailable'}};pool.claimed_at=new Date().toISOString();c.used_at=pool.claimed_at;db.nv_clients.push({...clone(pool),name:c.company,contact_name:c.name,email:c.email,cc:[],plan:'trial',grace_days:0,stage:'work',status:'provisioning',max_projects:1});return {data:{state:'claimed',id:pool.id}}};if(fn==='nv_trial_upgrade_snapshot'){const r=db.nv_requests.find(x=>x.id===a.p_request&&x.client_id===a.p_client&&x.testPaid===true),c=db.nv_clients.find(x=>x.id===a.p_client);return r&&c?.plan==='trial'?{data:{request_id:r.id,invoice_id:'test-inv',input:{users:3,assets:200,modules:[],host:'cloud'},dates:{starts_at:'2026-12-19',ends_at:'2027-01-19'}}}:{error:{message:'trial upgrade not eligible'}}};if(fn==='nv_contract_get')return {data:clone(db.nv_contracts.find(x=>x.id===a.p_id)||null)};if(fn==='nv_contract_activated'){const x=db.nv_contracts.find(x=>x.id===a.p_id);if(x){x.activate_error=a.p_error;if(!a.p_error)x.activated_at=new Date().toISOString()}return {data:null}}if(fn==='nv_request_client_link_svc'){const q=(db.nv_requests||[]).find(x=>x.id===a.p_request);if(!q||!q.approved_at)return {error:{message:'request not approved'}};q.client_id=a.p_client;q.linked_at=new Date().toISOString();q.status='won';const c=db.nv_clients.find(x=>x.id===a.p_client);if(c)c.code=q.owner_code;return {data:{ok:true}}}assert.equal(fn,'nv_client_lock');const row=db.nv_clients.find(r=>r.id===a.p_id);if(!row||row.lock_token)return {data:null};row.lock_token=a.p_token;row.busy_until=new Date(Date.now()+600000).toISOString();return {data:clone(row)}}};
  if(url===env.SUPABASE_URL){const au=options?.global?.headers.Authorization,sys=au==='Bearer admin'||au==='Bearer admin2';return {auth:{getUser:async()=>({data:{user:{id:sys?'provider-admin':/team/.test(au||'')?'team-member':'ordinary-owner'}}})},rpc:async()=>({data:au==='Bearer team-view'?{sys:false,plat:{pages:{clients:'view'},clients:null}}:au==='Bearer team-edit'?{sys:false,plat:{pages:{clients:'edit'},clients:globalThis.__team84||null}}:{sys,platform:au==='Bearer admin'}})}}
  return backend(url).client;
 };
@@ -217,5 +217,31 @@ try{
   assert.equal(q.client_id,r.client_id);assert.equal(db.nv_clients.find(x=>x.id===r.client_id).code,'CL-0128');assert.ok(db.nv_audit.some(x=>x.operation==='CREATED'&&x.new_data.request===q.id));
   q.status='paid';r=await call('create',{client:mk('r4'),service_key:'sb_secret_128128128128128128128128128128',request_id:q.id});assert.equal(r.ok,false);assert.match(r.error,/مرتبط/);
   assert.equal((await call('create',{client:mk('r5'),service_key:'sb_secret_128128128128128128128128128128',request_id:'bad'})).ok,false)});
+ await test('NV136: verified email claims a prepared slot; wrong code and replay refused; no secret or password returned',async()=>{
+ const person={name:'مستخدم',company:'جهة تجريبية',email:'self136@test.invalid'};
+ assert.equal((await call('trial_start',person,'ordinary')).state,'unavailable');
+ const slot={project_url:'https://self136.supabase.co',portal_url:'https://portal.example/index.html',publishable_key:'sb_publishable_self136',max_assets:200,max_schools:2,max_staff:2,max_field:2};
+ assert.equal((await call('trial_pool_add',{slot,service_key:'sb_secret_self136'},'team-edit')).status,403);
+ assert.equal((await call('trial_pool_add',{slot,service_key:'sb_secret_self136'})).ok,true);const listed=await call('trial_pool_list');assert.equal(listed.metrics.ready,1);assert.ok(!JSON.stringify(listed).includes('credential_cipher'));assert.ok(!JSON.stringify(listed).includes('sb_secret_self136'));
+ const r=await call('trial_start',person,'ordinary');assert.equal(r.ok,true);
+ const code=mail.at(-1).html.match(/<strong>(\d{6})<\/strong>/)[1];assert.ok(code);assert.ok(!JSON.stringify(r).includes(code));
+ const wrong=code==='000000'?'111111':'000000',password='Temp-Owner-136!';const b={id:r.id,password};
+ assert.equal((await call('trial_finish',{...b,code:wrong},'ordinary')).ok,false);
+ const done=await call('trial_finish',{...b,code},'ordinary');assert.equal(done.ok,true,JSON.stringify(done));
+ assert.ok(done.login_url.includes('project='));assert.ok(!JSON.stringify(done).includes(password));assert.ok(!JSON.stringify(mail.at(-1)).includes(password));
+ const c=db.nv_clients.find(x=>x.email===person.email);const remote=backend(slot.project_url);assert.equal(c.plan,'trial');assert.equal(Date.parse(c.ends_at)-Date.parse(c.starts_at),7*864e5);assert.equal(remote.users.get(c.remote_user_id).password,password);
+ assert.equal((await call('trial_finish',{...b,code},'ordinary')).ok,false);assert.equal(db.nv_clients.filter(x=>x.email===person.email).length,1);
+ });
+ await test('NV137: existing trial upgrades only from provider-approved paid snapshot; no new login or database',async()=>{
+ const c=db.nv_clients.find(x=>x.email==='self136@test.invalid'),B=backend(c.project_url),uid=c.remote_user_id,request_id=crypto.randomUUID();
+ const q={id:request_id,client_id:c.id,testPaid:false};db.nv_requests.push(q);
+ const body={client_id:c.id,request_id,field_seats:1};
+ assert.equal((await call('trial_upgrade',body,'team-edit')).status,403);
+ assert.equal((await call('trial_upgrade',body)).ok,false);
+ q.testPaid=true;assert.equal((await call('trial_upgrade',{...body,field_seats:3})).ok,false);
+ const r=await call('trial_upgrade',body);assert.equal(r.ok,true,JSON.stringify(r));assert.equal(c.plan,'custom');assert.equal(B.tables.nv_subscription[0].plan,'custom');
+ assert.equal(c.remote_user_id,uid);assert.equal(B.users.size,1);assert.equal(c.max_assets,200);assert.equal(c.max_field,1);assert.equal(c.max_staff,2);assert.ok(q.provisioned_at);
+ assert.equal((await call('trial_upgrade',body)).ok,false);
+ });
  console.log(passed+' NV35 tests passed');
 }finally{globalThis.fetch=realFetch;delete globalThis.__mockCreateClient;delete globalThis.Deno}

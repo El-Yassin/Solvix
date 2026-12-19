@@ -75,12 +75,18 @@ function pv128Bind(){const d=PV128.d,id=PV128.id,busy=(b,on)=>{if(b){b.disabled=
       PV128.d=await rq125Rpc('nv_request_done',{p_id:id,p_cproj:cp});pv128Draw()}
     catch(e){pv128Log(pv128Err(e.message),'bad');busy(pj,false)}})}
 
+/* NV137: when an eligible paid rental request is linked to a trial, upgrade the existing space. */
+{const prev=pv128Draw;pv128Draw=function(){const r=prev.apply(this,arguments),d=PV128.d,b=$('#pv128b');if(!d||!b||d.mode!=='rent'||!d.client_id||!d.linked_at||d.provisioned_at||!pv128Own())return r;
+ (async()=>{try{const clients=Cloud.chk(await (await Cloud.sb()).rpc('nv_clients_list'))||[],c=clients.find(x=>x.id===d.client_id);if(!c||c.plan!=='trial'||PV128.d!==d||!b.isConnected)return;
+ const card=document.createElement('div');card.className='alert alert-info mt-3';card.innerHTML='<b>ترقية مساحة التجربة الحالية</b><p class="small mb-2">تحتفظ بالبيانات والحسابات نفسها. تُفعّل الباقة فقط بعد تحقق الخادم من الطلب المدفوع والموافق عليه. حد المستخدمين من عرض السعر، وزّعه بين الإدارة والميدان.</p><button type="button" class="btn btn-primary" data-trialupgrade>تفعيل الباقة المدفوعة على نفس المساحة</button>';
+ b.prepend(card);const old=b.querySelector('#pv128pj');if(old)old.disabled=true;const btn=card.querySelector('button');btn.onclick=async()=>{const raw=prompt('عدد حسابات الميدان من إجمالي المستخدمين المشتراة (مع ترك حساب إدارة واحد على الأقل)','0');if(raw===null)return;const field_seats=Number(raw.trim());if(raw.trim()===''||!Number.isSafeInteger(field_seats)||field_seats<0){alert('أدخل عدداً صحيحاً');return}if(!confirm('تفعيل الاشتراك المدفوع للعميل الحالي دون إنشاء قاعدة جديدة؟'))return;btn.disabled=true;try{await clientAction('trial_upgrade',{client_id:c.id,request_id:d.id,field_seats});PV128.d=await rq125Rpc('nv_request_draft',{p_id:d.id});pv128Draw();toast('تمت ترقية المساحة الحالية.')}catch(e){alert(e.message);btn.disabled=false}};
+ }catch(e){}})();return r}}
 /* the client's request page: approved / his space is ready */
 const SP128={tok:'',v:null};
 {const _q=q127Draw;q127Draw=function(){_q.apply(this,arguments);const d=PC127.deal;if(!d||!['paid','won'].includes(d.status))return;
   const put=()=>{const b=$('#rq127');if(!b||b.querySelector('[data-sp128]'))return;const s=SP128.v;if(!s)return;
     let h='';if(s.ready){const link=location.origin+location.pathname.replace(/index\.html$/,'')+'?project='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({url:s.project_url,key:s.publishable_key})))))+'#login';
-      h=`<div class="sp128 ok" data-sp128="ready">🎉 مساحتك جاهزة${s.name?' — '+esc(s.name):''}. أرسلنا بيانات الدخول إلى ${esc(s.email)}.<div class="acts"><a class="btn pri" href="${esc(link)}" data-sp128l>🔐 الدخول إلى مساحتي</a></div><div style="font-weight:500;font-size:13px;margin-top:6px">احفظ هذا الرابط؛ هو رابط مساحتك الخاصة (رمز المالك ${esc(s.code||'')}).</div></div>`}
+      h=`<div class="sp128 ok" data-sp128="ready">🎉 مساحتك جاهزة${s.name?' — '+esc(s.name):''}. ادخل بحساب ${esc(s.email)}؛ استخدم بيانات الدخول المعتادة إذا كان لديك حساب قائم.<div class="acts"><a class="btn pri" href="${esc(link)}" data-sp128l>🔐 الدخول إلى مساحتي</a></div><div style="font-weight:500;font-size:13px;margin-top:6px">احفظ هذا الرابط؛ هو رابط مساحتك الخاصة (رمز المالك ${esc(s.code||'')}).</div></div>`}
     else h=`<div class="sp128" data-sp128="${s.approved?'approved':'wait'}">${s.approved?'✅ وافقنا على طلبك، ونجهّز مساحتك الآن؛ يصلك بريد ببيانات الدخول.':'⏳ استلمنا الدفع، ونراجع الطلب لتجهيز مساحتك.'}</div>`;
     const h3=b.querySelector('h3');h3?h3.insertAdjacentHTML('afterend',h):b.insertAdjacentHTML('afterbegin',h)};
   if(SP128.tok===PC126.tok&&SP128.v)return put();
