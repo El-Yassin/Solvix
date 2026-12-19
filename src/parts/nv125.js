@@ -64,7 +64,7 @@ LP58_H.req=['طلبك','تفاصيل طلب السعر','هذا الرابط خ�
 {const _sec=sec58;sec58=function(k){if(k==='price')return `<div id="pc125">${pc125Shell()}</div>`;if(k==='req')return `<div id="rq125" class="rq125v">⏳ جارٍ فتح الطلب…</div>`;return _sec.apply(this,arguments)}}
 {const _cta=cta58;cta58=function(){return /^#(home\/price|req\/)/.test(location.hash)?'':_cta.apply(this,arguments)}}
 {const _home=home58;home58=function(){return _home.apply(this,arguments).replace('<a class="btn ghost" href="#home/tour">شاهد المنصة</a>','<a class="btn ghost" href="#home/price" data-pc125h>🧮 احسب السعر</a><a class="btn ghost" href="#home/tour">شاهد المنصة</a>')}}
-{const _v=vHome58;vHome58=function(sub){const r=_v.apply(this,arguments);if(sub==='price')pc125Start();if(sub==='req')rq125Load();return r}}
+{const _v=vHome58;vHome58=function(sub){const r=_v.apply(this,arguments);if(sub==='price'){const m=qp().get('mode');if(m==='rent'||m==='service'){PC125.i.mode=m}pc125Start();}if(sub==='req')rq125Load();return r}}
 window.vReq125=function(tok){window.__rq125=String(tok||'');return vHome58('req')};
 
 function pc125Shell(){return `<div class="pc125"><div><div id="pc125Steps"><div class="stp">⏳ جارٍ تحميل الحاسبة…</div></div><div id="pc125Req"></div></div>

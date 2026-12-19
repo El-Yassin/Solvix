@@ -34,6 +34,8 @@
    handover, built from data the platform already records (requests, quotations, contracts, invoices, clients, usage).
    A full page (first item of the sales group) and a one-row strip on «لوحة التحكم» for the platform owner. */
 const J132_ST=[
+  ['lead','استفسار جديد','طلب تجربة أو اجتماع أو تواصل',2],
+  ['contact','تم التواصل','متابعة قبل طلب السعر',5],
   ['req','طلب سعر','أرسل طلباً من الحاسبة',3],
   ['files','الملفات مكتملة','رفع الملفات المطلوبة',5],
   ['quote','عرض السعر','صدر عرض ولم يطلب بعد',7],
@@ -42,17 +44,21 @@ const J132_ST=[
   ['setup','الاعتماد والإنشاء','تجهيز مساحة العميل',3],
   ['start','بانتظار بدء العمل','جُهّزت المساحة ولا أصول بعد',7],
   ['work','العمل جارٍ','الحصر في الميدان',14],
-  ['done','التسليم','انتهى العمل أو أُغلق',0]];
+  ['done','التسليم','انتهى العمل أو أُغلق',0],
+  ['wonlead','تم التعاقد (استفسار)','حالة سجل الاستفسار، لا تعني إنشاء حساب',0],
+  ['lost','غير مكتمل','غير مهتم أو طلب ملغى',0]];
 const J132={data:null,at:0,late:false,q:''};
 const j132Can=()=>!!(window.Cloud&&Cloud.on&&typeof platOn==='function'&&platOn()&&(typeof land58On!=='function'||land58On()||!SOLVIX_CFG.url));
 window.j132Can=j132Can;
 if(typeof PHREF84==='object')PHREF84['#admin/journey']='clients';
-PAGE_META.journey=['bi-signpost-split','كل طلب وكل عميل في مرحلته الحالية — من طلب السعر حتى التسليم'];
+PAGE_META.journey=['bi-signpost-split','كل طلب وكل عميل في مرحلته الحالية — من أول استفسار حتى التسليم'];
 const j132Days=x=>{const t=Date.parse(x||'');return isNaN(t)?null:Math.max(0,Math.floor((Date.now()-t)/864e5))};
 /* one card per journey: a request until its client space exists, then the client */
-function j132Build(reqs,clients){const C=clients||[],R=reqs||[],out=[];const cById={};C.forEach(c=>cById[c.id]=c);
+function j132Build(reqs,clients,leads){const C=clients||[],R=reqs||[],out=[];const cById={};C.forEach(c=>cById[c.id]=c);
   const owned=new Set();
-  for(const r of R){if(r.status==='lost'||r.status==='cancelled')continue;
+  for(const l of leads||[]){const st=({new:'lead',contacted:'contact',won:'wonlead',lost:'lost'})[l.status]||'lead';const at=st==='lead'?l.created_at:l.handled_at||l.created_at;
+    out.push({k:'l',id:l.id,code:LEAD58_SOURCE[l.source]||LEAD58_SOURCE.site,name:l.company||l.name,st,at,days:j132Days(at),sub:l.name||'',href:'#admin/leads',q:l.id,created:l.created_at})}
+  for(const r of R){if(r.status==='lost'||r.status==='cancelled'){out.push({k:'r',id:r.id,code:r.code,owner:r.owner_code,name:r.company||r.name,st:'lost',at:r.handled_at||r.created_at,days:j132Days(r.handled_at||r.created_at),sub:r.status==='cancelled'?'ملغى':'غير مهتم',href:'#admin/requests',q:r.code,created:r.created_at});continue;}
     const c=r.client_id&&cById[r.client_id];if(c&&c.provisioned_at){owned.add(c.id);continue}
     let st,at;
     if(r.approved_at||r.linked_at){st='setup';at=r.approved_at||r.linked_at}
@@ -80,13 +86,14 @@ function j132Stats(L,reqs){const R=(reqs||[]).filter(r=>r.status!=='cancelled');
   const conv=R.length?Math.round(paid.length/R.length*100):null;
   const dd=paid.map(r=>r.paid_at&&r.created_at?(Date.parse(r.paid_at)-Date.parse(r.created_at))/864e5:null).filter(x=>x!=null&&x>=0);
   const avg=dd.length?Math.round(dd.reduce((a,b)=>a+b,0)/dd.length):null;
-  return {active:L.filter(x=>x.st!=='done').length,wk,conv,avg,late:L.filter(x=>x.lv==='r').length}}
+  return {active:L.filter(x=>!['done','lost','wonlead'].includes(x.st)).length,wk,conv,avg,late:L.filter(x=>x.lv==='r').length}}
 async function j132Load(force){if(!force&&J132.data&&Date.now()-J132.at<120000)return J132.data;
-  const sb=await Cloud.sb();let reqs=null,clients=null,err=[];
+  const sb=await Cloud.sb();let reqs=null,clients=null,leads=null,err=[];
   try{const {data,error}=await sb.rpc('nv_requests_list',{p_days:365});if(error)throw error;reqs=data||[]}catch(e){err.push('طلبات الأسعار: '+(e.message||e))}
   try{const {data,error}=await sb.rpc('nv_clients_list');if(error)throw error;clients=data||[]}catch(e){err.push('العملاء: '+(e.message||e))}
-  if(reqs===null&&clients===null)throw new Error(err.join(' — '));
-  const L=j132Build(reqs,clients);J132.data={L,reqs:reqs||[],clients:clients||[],err,S:j132Stats(L,reqs)};J132.at=Date.now();return J132.data}
+  try{const {data,error}=await sb.rpc('nv_leads_list');if(error)throw error;leads=data||[]}catch(e){err.push('استفسارات العملاء: '+(e.message||e))}
+  if(reqs===null&&clients===null&&leads===null)throw new Error(err.join(' — '));
+  const L=j132Build(reqs,clients,leads);J132.data={L,reqs:reqs||[],clients:clients||[],err,S:j132Stats(L,reqs)};J132.at=Date.now();return J132.data}
 function j132Card(x){const d=x.days==null?'':x.st==='work'?(x.days===0?'نشاط اليوم':'آخر نشاط قبل '+x.days+' ي'):x.days+' يوم';
   return `<a class="j132i ${x.lv}" href="${esc(x.href)}" data-j132i="${esc(x.k+':'+x.id)}" data-lv="${x.lv}" ${x.q?`data-q="${esc(x.q)}"`:''}><div class="t"><b>${esc(x.code||'—')}</b><span class="d">${x.lv==='r'?'⏰ ':''}${esc(d)}</span></div>
     <div class="s" title="${esc(x.name||'')}">${esc(x.name||'')}</div>${x.sub?`<div class="s small">${esc(x.sub)}</div>`:''}${x.pct!=null?`<div class="p"><i style="width:${x.pct}%"></i></div>`:''}</a>`}
@@ -94,7 +101,7 @@ function j132Draw(){const box=$('#j132');if(!box||!J132.data)return;const {L,S,e
   const rows=L.filter(x=>(!J132.late||x.lv==='r')&&(!q||[x.code,x.owner,x.name,x.sub].join(' ').toLowerCase().includes(q)));
   box.innerHTML=`${err.length?`<div class="alert alert-warning py-2 small">تعذّر قراءة جزء من البيانات: ${esc(err.join(' — '))}</div>`:''}
    <div class="j132k" data-kpi="j132" data-val="${S.active},${S.wk},${S.conv==null?'':S.conv},${S.avg==null?'':S.avg},${S.late}">
-    <div class="k"><b>${S.active}</b><small>رحلات جارية</small></div><div class="k"><b>${S.wk}</b><small>طلبات جديدة هذا الأسبوع</small></div>
+    <div class="k"><b>${S.active}</b><small>رحلات جارية</small></div><div class="k"><b>${L.filter(x=>x.k==='l'&&['lead','contact'].includes(x.st)).length}</b><small>استفسارات قيد المتابعة</small></div><div class="k"><b>${S.wk}</b><small>طلبات أسعار هذا الأسبوع</small></div>
     <div class="k"><b>${S.conv==null?'—':S.conv+'%'}</b><small>من طلب السعر إلى الدفع</small></div><div class="k"><b>${S.avg==null?'—':S.avg}</b><small>متوسط الأيام حتى الدفع</small></div>
     <div class="k ${S.late?'r':''}"><b>${S.late}</b><small>متأخرون في مرحلتهم</small></div></div>
    <div class="j132bar"><input class="form-control" style="max-width:300px" id="j132q" placeholder="بحث: رمز، اسم، رقم طلب" value="${esc(J132.q)}">
@@ -112,9 +119,9 @@ function j132Draw(){const box=$('#j132');if(!box||!J132.data)return;const {L,S,e
   box.querySelectorAll('[data-j132h]').forEach(h=>h.onclick=()=>{const c=h.closest('.j132c');c.scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'})});
   if(location.hash.includes('st=')){const k=(location.hash.match(/st=([a-z]+)/)||[])[1];const c=k&&box.querySelector(`[data-j132c="${k}"]`);if(c)setTimeout(()=>c.scrollIntoView({inline:'start',block:'nearest'}),50)}}
 /* a request card opens the requests page filtered on its number */
-document.addEventListener('click',e=>{const a=e.target.closest('.j132i[data-q]');if(!a)return;try{if(typeof RQ125==='object'){RQ125.q=a.dataset.q;RQ125.f=''}}catch(x){}});
+document.addEventListener('click',e=>{const a=e.target.closest('.j132i[data-q]');if(!a)return;try{if(a.dataset.j132i.startsWith('l:')){L58.q=a.dataset.q;L58.st=''}else if(typeof RQ125==='object'){RQ125.q=a.dataset.q;RQ125.f=''}}catch(x){}});
 async function j132Excel(rows){await needXLSX();const nm=k=>(J132_ST.find(s=>s[0]===k)||[])[1]||k;
-  const ws=XLSX.utils.json_to_sheet(rows.map(x=>({'المرحلة':nm(x.st),'النوع':x.k==='r'?'طلب سعر':'عميل','الرمز':x.code,'رمز المالك':x.owner||x.code,'الاسم':x.name,'التفاصيل':x.sub||'','أيام في المرحلة':x.days,'الحالة':x.lv==='r'?'متأخر':x.lv==='y'?'يقترب':'في الوقت','نسبة المباني':x.pct==null?'':x.pct+'%','تاريخ البدء':String(x.created||'').slice(0,10)})));
+  const ws=XLSX.utils.json_to_sheet(rows.map(x=>({'المرحلة':nm(x.st),'النوع':x.k==='r'?'طلب سعر':x.k==='l'?'استفسار':'عميل','الرمز':x.code,'رمز المالك':x.owner||x.code,'الاسم':x.name,'التفاصيل':x.sub||'','أيام في المرحلة':x.days,'الحالة':x.lv==='r'?'متأخر':x.lv==='y'?'يقترب':'في الوقت','نسبة المباني':x.pct==null?'':x.pct+'%','تاريخ البدء':String(x.created||'').slice(0,10)})));
   ws['!views']=[{RTL:true}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'رحلة العملاء');XLSX.writeFile(wb,'customer-journey.xlsx')}
 async function vJourney132(){
   if(!j132Can())return adminShell('journey','رحلة العملاء',emptyBox('bi-eye-slash','هذه الصفحة لفريق المنصة فقط','تُفتح من حساب مالك المنصة على الموقع الرئيسي.',`<a class="btn btn-primary" href="#admin">العودة</a>`));

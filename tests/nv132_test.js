@@ -16,7 +16,7 @@ const REQS=[
  const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:900}});
  await ctx.route(/^https:\/\/(cdnjs|cdn\.jsdelivr|fonts)/,async r=>{if(/supabase-js/.test(r.request().url()))return r.abort();try{const res=await fetch(r.request().url());await r.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:{'content-type':res.headers.get('content-type')||'application/octet-stream'}})}catch(e){r.abort()}});
  let reqCalls=0;
- await ctx.exposeFunction('__mockCall',j=>{const s=JSON.parse(j);if(s.fn==='nv_requests_list'){reqCalls++;const who=M.users['sys@x.com'];return JSON.stringify(s.user&&s.user.id===who.id?{data:REQS,error:null}:{data:null,error:{message:'only the platform owner'}})}return M.handle(j)});
+ await ctx.exposeFunction('__mockCall',j=>{const s=JSON.parse(j);if(s.fn==='nv_leads_list')return JSON.stringify({data:[],error:null});if(s.fn==='nv_requests_list'){reqCalls++;const who=M.users['sys@x.com'];return JSON.stringify(s.user&&s.user.id===who.id?{data:REQS,error:null}:{data:null,error:{message:'only the platform owner'}})}return M.handle(j)});
  await ctx.addInitScript(`try{localStorage.setItem('solvix_cloud_cfg',JSON.stringify(${SITE}))}catch(e){}`);await ctx.addInitScript({path:B+'/mock-client.js'});
  M.clients.push(
   {id:'c-live',name:'العميل القائم',code:'CL-0201',status:'active',created_at:ago(19),provisioned_at:ago(18),stage:'work',usage:{assets:0,schools:4,schools_done:0,last_seen:null}},
@@ -29,7 +29,7 @@ const REQS=[
  await a.evaluate(()=>location.hash='#admin');await a.waitForSelector('#j132s [data-kpi=j132s]',{timeout:20000});
  const sv=(await a.getAttribute('#j132s [data-kpi=j132s]','data-val')).split(',').map(Number);
  // req r1,r2 | files r3 | quote r4 | order r5 | paid r6 | setup c-new (no request) | start c-live (r8 merged) | work c-work,c-idle | done c-done
- ok(sv.join(',')==='2,1,1,1,1,1,1,2,1','the dashboard strip counts every stage: '+sv.join(','));
+ ok(sv.join(',')==='0,0,2,1,1,1,1,1,1,2,1,0,1','the dashboard strip counts every stage: '+sv.join(','));
  ok(/متأخر/.test(await a.textContent('#j132s [data-j132sl]')),'the strip names the late ones');
  ok(!!(await a.$('#j132s [data-j132st=req] .lt')),'a late badge on «طلب سعر» (RQ-0002 waited 9 days)');
  ok(await a.$eval('a[href="#admin/journey"][data-g], a[href="#admin/journey"]',e=>e.closest('[data-g]')?.dataset.g==='plat'),'the page link is in the sales group');
@@ -40,7 +40,7 @@ const REQS=[
  // active = 11 cards − 1 done = 10; week = r1,r3? (r3 created 6 days ago) + r7 cancelled excluded → r1,r3 = 2; conversion: 7 non-cancelled, paid r6,r8 → 29%; avg days (10, 10) = 10
  ok(k[0]==='10'&&k[1]==='2'&&k[2]==='29'&&k[3]==='10','the numbers: active, this week, conversion %, days to pay = '+k.slice(0,4).join(','));
  const late=+k[4];ok(late>=4,'late count '+late+' (RQ-0002, RQ-0004, RQ-0006, CL-0204 idle, …)');
- ok(!(await a.$('[data-j132i="r:r7"]')),'a cancelled request is not on the board');
+ ok(!!(await a.$('[data-j132c=lost] [data-j132i="r:r7"]')),'a cancelled request is in the closed column');
  ok(!(await a.$('[data-j132i="r:r8"]'))&&!!(await a.$('[data-j132c=start] [data-j132i="c:c-live"]')),'a request whose client space exists shows once, as the client');
  ok(!!(await a.$('[data-j132c=order] [data-j132i="r:r5"]'))&&/بانتظار الدفع/.test(await a.textContent('[data-j132i="r:r5"]')),'an ordered request sits in «العقد والطلب» with its unpaid invoice');
  ok(!!(await a.$('[data-j132c=quote] [data-j132i="r:r4"]'))&&/QT-2026-0004/.test(await a.textContent('[data-j132i="r:r4"]')),'a quoted request shows its quotation');
@@ -48,7 +48,7 @@ const REQS=[
  ok((await a.getAttribute('[data-j132i="c:c-idle"]','data-lv'))==='r'&&(await a.getAttribute('[data-j132i="c:c-work"]','data-lv'))==='g','a client with no activity for 30 days is red in «العمل جارٍ»');
  ok(await a.$eval('[data-j132i="c:c-work"] .p i',e=>e.style.width==='40%'),'the buildings progress bar (4 of 10)');
  ok(!!(await a.$('[data-j132c=done] [data-j132i="c:c-done"]')),'a closed client is in «التسليم»');
- const order=await a.$$eval('[data-j132c]',L=>L.map(x=>x.dataset.j132c).join(','));ok(order==='req,files,quote,order,paid,setup,start,work,done','nine columns in order');
+ const order=await a.$$eval('[data-j132c]',L=>L.map(x=>x.dataset.j132c).join(','));ok(order==='lead,contact,req,files,quote,order,paid,setup,start,work,done,wonlead,lost','all columns in order');
  await a.click('#j132late');await a.waitForTimeout(100);ok(!(await a.$('[data-j132i][data-lv=g]'))&&(await a.$$('[data-j132i]')).length===late,'«المتأخرون فقط» shows only the late');
  await a.click('#j132late');await a.fill('#j132q','الأفق');await a.waitForTimeout(400);ok((await a.$$('[data-j132i]')).length===1,'search finds a card by company name');
  await a.fill('#j132q','CL-0203');await a.waitForTimeout(400);ok((await a.$$('[data-j132i]')).length===1,'search by owner / client code');await a.fill('#j132q','');await a.waitForTimeout(400);

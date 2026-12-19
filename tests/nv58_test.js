@@ -7,7 +7,7 @@ const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVI
 const leads=[];const handle=M.handle;let rpcUser=null;
 M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.stringify({data:data===undefined?null:data,error:error?{message:error}:null});
   if(s.op==='rpc'&&s.fn==='nv_lead_new'){const p=a.p||{};if(p.website)return R({ok:true});if(!p.name||p.name.trim().length<2)return R(null,'name required');const ph=String(p.phone||'').replace(/[^0-9+]/g,'');if(ph.replace(/\D/g,'').length<7)return R(null,'phone required');
-    if(leads.filter(l=>l.phone===ph).length>=3)return R(null,'too many requests');const l={id:'l'+(leads.length+1),created_at:new Date().toISOString(),name:p.name.trim(),company:p.company||'',phone:ph,email:(p.email||'').toLowerCase(),city:p.city||'',buildings:p.buildings?+p.buildings:null,assets:p.assets?+p.assets:null,message:p.message||'',status:'new',note:''};leads.push(l);return R({ok:true,id:l.id})}
+    if(leads.filter(l=>l.phone===ph).length>=3)return R(null,'too many requests');const l={id:'l'+(leads.length+1),created_at:new Date().toISOString(),name:p.name.trim(),company:p.company||'',phone:ph,email:(p.email||'').toLowerCase(),city:p.city||'',buildings:p.buildings?+p.buildings:null,assets:p.assets?+p.assets:null,message:p.message||'',source:String(p.source||'site').slice(0,40),status:'new',note:''};leads.push(l);return R({ok:true,id:l.id})}
   if(s.op==='rpc'&&s.fn==='nv_leads_list'){if((s.user&&s.user.id)!=='u-sys')return R(null,'only the system Admin');return R(leads.slice().reverse())}
   if(s.op==='rpc'&&s.fn==='nv_lead_set'){if((s.user&&s.user.id)!=='u-sys')return R(null,'only the system Admin');const l=leads.find(x=>x.id===a.p_id);if(!l)return R(null,'request not found');Object.assign(l,{status:a.p_status,note:a.p_note,handled_at:new Date().toISOString()});return R(null)}
   return handle(j)};
@@ -41,12 +41,13 @@ M.handle=j=>{const s=JSON.parse(j),a=s.args||{};const R=(data,error)=>JSON.strin
  ok(await tab('request')==='#home/request','«اطلب عرضاً» → #home/request');
  ok(/wa\.me\/966512345678/.test(await v.getAttribute('[data-lp58-wa]','href')),'contact block: WhatsApp from the settings');
  await v.click('#lp58Nav a[data-lp58=home]');await v.waitForSelector('.lp58[data-page=home]');ok(await v.evaluate(()=>location.hash)==='#home','«الرئيسية» → #home');
- await v.click('.hero a[href="#home/request"]');await v.waitForSelector('.lp58[data-page=request]');await v.waitForSelector('#lp58Form');
+ await v.click('.hero .ctas button');await v.waitForTimeout(400);ok(await v.$eval('#journey58',e=>{const r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}),'«اختر طريقة البدء» scrolls to the three paths');
+ await v.click('#journey58 a[href="#home/request?path=enterprise"]');await v.waitForSelector('.lp58[data-page=request]');await v.waitForSelector('#lp58Form');ok((await v.$eval('#lp58Path',e=>e.value))==='enterprise','the enterprise path preselects «اجتماع المؤسسات»');
  await v.click('#lp58Send');ok(/اكتب اسمك/.test(await v.textContent('#lp58Msg2'))&&leads.length===0,'name required, nothing sent');
  await v.fill('#lp58Name','سالم الغامدي');await v.fill('#lp58Phone','12');await v.click('#lp58Send');ok(/رقم جوال/.test(await v.textContent('#lp58Msg2')),'phone checked');
  await v.fill('#lp58Phone','0501234567');await v.fill('#lp58Company','جهة الاختبار');await v.fill('#lp58Email','Salem@Test.com');await v.fill('#lp58City','جدة');await v.fill('#lp58Bld','25');await v.fill('#lp58Msg','حصر أصول 25 مبنى');
  await v.click('#lp58Send');await v.waitForSelector('#lp58Done');
- ok(leads.length===1&&leads[0].name==='سالم الغامدي'&&leads[0].phone==='0501234567'&&leads[0].buildings===25&&leads[0].company==='جهة الاختبار','the request is saved in the database');
+ ok(leads.length===1&&leads[0].name==='سالم الغامدي'&&leads[0].phone==='0501234567'&&leads[0].buildings===25&&leads[0].company==='جهة الاختبار'&&leads[0].source==='enterprise','the request is saved in the database with its path');
  const wa=await v.getAttribute('#lp58Wa','href');ok(/^https:\/\/wa\.me\/966512345678\?text=/.test(wa)&&/%D8%B3%D8%A7%D9%84%D9%85/.test(wa),'after sending: WhatsApp button with the request text');
  await v.click('#lp58Done a[href="#login"]');await v.waitForSelector('#pw');ok(true,'«دخول العملاء» opens the sign-in page');
  ok(await v.getAttribute('.sx-brand','href')==='#home','the sign-in logo leads back to the front page');
