@@ -22,6 +22,7 @@ module.exports=function(){
  const c82=require('./mock82.js')({clients,err,files});
  const s92=require('./mock92.js')({mails,err});
  const p98=require('./mock98.js')({clients,err,mails});const p99=require('./mock99.js')({db,err});const n106=require('./mock106.js')({err});
+ const o146={};
  const handle=s=>{const me=who(s.user);const t=s.table;{const r106=n106.handle(s,me);if(r106)return r106;const r99=p99(s,me);if(r99)return r99;const r98=p98(s,me);if(r98)return r98;const r78=b78(s,me);if(r78)return r78;const r82=c82(s,me);if(r82)return r82;const r92=s92(s,me);if(r92)return r92}
   if(s.op==='fn'&&s.name==='client-manager'){if(!me.sys)return err('only the system administrator');const b=s.body||{};mails.push({fn:s.name,body:b,role:me.role});
    if(b.action==='usage'){for(const c of clients)if(c.status==='active'){c.usage=c.__usage||null;c.usage_at=new Date().toISOString();c.usage_error=c.__usage?null:'قاعدة العميل قبل NV75'}return {data:{ok:true,checked:clients.filter(c=>c.status==='active').length,results:clients.map(c=>c.__usage?{id:c.id,ok:true}:{id:c.id,error:'x'})},error:null}}
@@ -39,6 +40,8 @@ module.exports=function(){
     return {data:{ok:true,accepted:{no:x.no,name:b.name,at:x.accepted_at},mailed:true,activated:true},error:null}}
    return {data:{ok:false,error:'unknown action'},error:null}}
   if(s.op==='fn'&&s.name==='solvix-mail'&&(s.body||{}).kind==='geo'){const u=String(s.body.url||'');mails.push({fn:s.name,body:s.body});if(/maps\.app\.goo\.gl\/GOOD/.test(u))return {data:{urls:[u,'https://www.google.com/maps/place/x/@26.33,43.97,17z/data=!3d26.3305!4d43.9715'],hits:[]},error:null};return {data:{urls:[u],hits:[]},error:null}}
+  if(s.op==='fn'&&s.name==='solvix-mail'&&(s.body||{}).kind==='diag'){if(!me.role)return err('not allowed');return {data:o146.diag||{ok:false,from:'Solvix <noreply@solvix.test>',from_ok:true,domain:'solvix.test',provider:'brevo',fallback:false,cron:false,issues:['brevo_not_activated'],warn:['no_cron'],brevo:{set:true,status:200,account:'o@solvix.test',plan:'free',relay:false,sender:'active',senders:[{email:'noreply@solvix.test',active:true}]}},error:null}}
+  if(s.op==='fn'&&s.name==='solvix-mail'&&(s.body||{}).kind==='test'&&o146.fail){mails.push({fn:s.name,body:s.body});return err(o146.fail)}
   if(s.op==='fn'){if(!me.role)return err('not allowed');mails.push({fn:s.name,body:s.body,role:me.role});return {data:{ok:true,to:['boss@x.com']},error:null}}
   if(s.op==='reset'){resets.push(s.email);return {data:{},error:null}}
   if(s.op==='setpw'){const x=Object.values(users).find(v=>v.id===(s.user&&s.user.id));if(!x)return err('not signed in');x.pw=s.password;return {data:{user:s.user},error:null}}
@@ -144,5 +147,5 @@ module.exports=function(){
   return err('bad op')};
  const upd=(t,r,p,me)=>{if(t==='nv_collections'&&r.submitted_at){const ch={};for(const k of LOGK)if(k in p&&JSON.stringify(r[k]??null)!==JSON.stringify(p[k]??null))ch[k]={old:r[k]??null,new:p[k]??null};if(Object.keys(ch).length)db.nv_log.unshift({id:'l'+Math.random(),at:new Date().toISOString(),by:me.role==='admin'?'admin':'emp:'+me.emp.id,coll:r.id,school:r.school_id,emp:r.employee_id,changes:ch})}
    Object.assign(r,p);if(t==='nv_collections')r.updated_at=new Date().toISOString()};
- return {hist120,pm122,db,files,users,resets,mails,noCols,sub,clients,ct,plat77,so77,bill:b78.bill,docs82:c82.docs,sup92:s92,p98,push106:n106,handle:j=>JSON.stringify(handle(JSON.parse(j)))};
+ return {mail146:o146,hist120,pm122,db,files,users,resets,mails,noCols,sub,clients,ct,plat77,so77,bill:b78.bill,docs82:c82.docs,sup92:s92,p98,push106:n106,handle:j=>JSON.stringify(handle(JSON.parse(j)))};
 };

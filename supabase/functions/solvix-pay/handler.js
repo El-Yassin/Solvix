@@ -89,8 +89,16 @@ export function makeHandler(env,createClientImpl,fetchImpl){
  };
 }
 if(typeof Deno!=='undefined'&&Deno.serve&&!globalThis.__noServe)Deno.serve(makeHandler(Deno.env.toObject(),createClient,fetch));
-// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+// NV146: Brevo first; if it fails and a Resend key is also set, Resend is tried before giving up.
 async function sendMail(env,fetchImpl,m){
+ if(env.BREVO_API_KEY&&env.RESEND_API_KEY){
+  try{return await sendMail0(env,fetchImpl,m)}catch(e){
+   try{return await sendMail0({...env,BREVO_API_KEY:''},fetchImpl,m)}catch(e2){throw Error(String(e?.message||e)+' | Resend: '+String(e2?.message||e2))}}
+ }
+ return sendMail0(env,fetchImpl,m);
+}
+// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+async function sendMail0(env,fetchImpl,m){
  const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');
  const cc=(m.cc||[]).filter(x=>x&&!(m.to||[]).includes(x)),att=m.attachments||[];
  if(env.BREVO_API_KEY){

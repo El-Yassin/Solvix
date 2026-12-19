@@ -1,0 +1,34 @@
+// NV146: mail check dialog — causes with fixes, a test mail that succeeds and one that fails with a translated reason.
+const {chromium}=(()=>{try{return require('playwright')}catch(e){return require('/opt/node-tools/node_modules/playwright')}})();
+const fs=require('fs');const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-server.js')();
+const SITE=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVIX_CFG=(\{[^}]+\})/)[1];
+(async()=>{
+ const br=await chromium.launch();const errs=[];const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+ const route=async ctx=>ctx.route(/^https:\/\/(cdnjs|cdn\.jsdelivr|fonts|[abc]\.tile)/,async r=>{if(/supabase-js/.test(r.request().url()))return r.abort();try{const res=await fetch(r.request().url());await r.fulfill({status:res.status,body:Buffer.from(await res.arrayBuffer()),headers:{'content-type':res.headers.get('content-type')||'application/octet-stream'}})}catch(e){r.abort()}});
+ const mk=async()=>{const ctx=await br.newContext({ignoreHTTPSErrors:true,viewport:{width:1280,height:900}});await route(ctx);
+  await ctx.exposeFunction('__mockCall',j=>M.handle(j));await ctx.addInitScript(`try{localStorage.setItem('solvix_cloud_cfg',JSON.stringify(${SITE}))}catch(e){}`);
+  await ctx.addInitScript({path:B+'/mock-client.js'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('dialog',d=>d.accept());return p};
+ const signIn=async(p,em,pw)=>{await p.goto(U+'#login');await p.waitForSelector('#pw');await p.fill('#em',em);await p.fill('#pw',pw);await p.click('button[type=submit]');await p.waitForSelector('.app-sidebar')};
+ const s=await mk();await signIn(s,'sys@x.com','syspass');
+ await s.evaluate(()=>location.hash='#admin/settings');await s.waitForSelector('#logo109');
+ await s.click('button[onclick="testMail()"]');await s.waitForSelector('#mc146 table');
+ const t=await s.textContent('#mc146b');
+ if(process.env.SHOT2)await s.screenshot({path:process.env.SHOT2});
+ ok(/حساب Brevo غير مفعّل/.test(t)&&/Contact support/.test(t),'not-activated Brevo account: cause + fix shown');
+ ok(/غير مفعّل/.test(t)&&/noreply@solvix.test/.test(t)&&/موثَّق/.test(t),'rows: sender, activation, verified sender');
+ ok(/CRON_SECRET/.test(t),'warning about automatic reminders');
+ await s.click('#mc146send');await s.waitForSelector('#mc146r .is');
+ ok(/أُرسلت الرسالة/.test(await s.textContent('#mc146r')),'test mail sent');
+ M.mail146.fail='Brevo: Unable to send email. Your SMTP account is not yet activated. Please contact us at contact@brevo.com';
+ await s.click('#mc146send');await s.waitForFunction(()=>/لم تُرسل/.test(document.querySelector('#mc146r').textContent));
+ ok(/حساب Brevo غير مفعّل/.test(await s.textContent('#mc146r')),'a failed test names the reason in Arabic');
+ M.mail146.diag={ok:true,from:'noreply@solvix.test',from_ok:true,domain:'solvix.test',provider:'brevo',fallback:true,cron:true,issues:[],warn:[],brevo:{set:true,status:200,account:'o@x',relay:true,sender:'active',senders:[]},resend:{set:true,status:200,domain:'verified',domains:[]}};
+ await s.click('#mc146again');await s.waitForFunction(()=>/الإعدادات سليمة/.test(document.querySelector('#mc146b').textContent));
+ ok(/Resend احتياطي/.test(await s.textContent('#mc146b')),'all good with Resend as fallback');
+ await s.keyboard.press('Escape');ok(!(await s.$('#mc146')),'Escape closes it');
+ await s.evaluate(()=>location.hash='#admin/system');await s.waitForSelector('#mc146Card',{timeout:15000});
+ ok(true,'card «البريد الإلكتروني» in «إدارة النظام»');
+ await s.screenshot({path:process.env.SHOT||'/dev/null'}).catch(()=>{});
+ ok(errs.length===0,'no page errors '+errs.join(' | '));
+ await br.close();
+})();

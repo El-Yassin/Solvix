@@ -24,7 +24,7 @@ const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { sta
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const isMail = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) && !s.endsWith("@novaro.local");
 
-Deno.serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   // NV104: kind "geo" — follows a Google Maps short link (maps.app.goo.gl …) to its full address so the page can read the coordinates.
@@ -33,6 +33,17 @@ Deno.serve(async (req) => {
   if (peek && peek.kind === "geo") {
     try { return json(await geoResolve(String(peek.url || ""), fetch)); }
     catch (e) { return json({ error: String((e as Error)?.message || e) }, 400); }
+  }
+  // NV146: kind "diag" — explains why mail cannot be sent (settings, key, account activation, sender / domain). Never returns a key.
+  if (peek && peek.kind === "diag") {
+    try {
+      const sb0 = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } }, auth: { persistSession: false } });
+      const { data: me } = await sb0.rpc("nv_me");
+      const m: any = me;
+      if (!m || !(m.sys || (m.perms || []).includes("settings"))) return json({ error: "not allowed" }, 403);
+      const env: any = Object.fromEntries(["MAIL_FROM", "BREVO_API_KEY", "RESEND_API_KEY", "BREVO_API_BASE", "RESEND_API_BASE", "CRON_SECRET", "SUPPORT_EMAIL", "SITE_URL"].map((k) => [k, Deno.env.get(k)]));
+      return json(await mailDiag(env, fetch));
+    } catch (e) { return json({ error: String((e as Error)?.message || e) }, 500); }
   }
   try {
     const env: any = Object.fromEntries(["MAIL_FROM", "BREVO_API_KEY", "BREVO_URL", "RESEND_API_KEY", "RESEND_URL"].map((k) => [k, Deno.env.get(k)]));
@@ -307,16 +318,85 @@ Deno.serve(async (req) => {
     if (claimError) return json({ error: claimError.message }, 403);
     if (!claimed) return json({ error: "Please wait 10 minutes before sending this report again" }, 429);
     let sentId = "";
-    try { sentId = await sendMail(env, fetch, { to, cc: [], subject, html, attachments }); } catch (e) { return json({ error: String((e as Error)?.message || e) }, 502); }
+    try { sentId = await sendMail(env, fetch, { to, cc: [], subject, html, attachments }); } catch (e) {
+      // NV146: a failed send frees the 10-minute slot, so the next try is not refused with «wait 10 minutes».
+      try { const { data: u } = await sb.auth.getUser(); if (u?.user?.id) await adm().from("nv_mail_rate").delete().eq("actor", u.user.id).eq("kind", body.kind).eq("scope", body.kind === "school" ? String(body.school_id) : ""); } catch (_e) { /* keep the original error */ }
+      return json({ error: String((e as Error)?.message || e) }, 502);
+    }
     return json({ ok: true, to, id: sentId });
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 500);
   }
-});
+};
+if (!Deno.env.get("NV_MAIL_NO_SERVE")) Deno.serve(handler);
 
+
+// NV146 — mail diagnosis: what is set, whether the provider accepts the key, the account can send and the sender is verified.
+const FREE_MAIL = /@(gmail|googlemail|yahoo|hotmail|outlook|live|icloud|aol|proton(mail)?)\.[a-z.]+$/i;
 // deno-lint-ignore no-explicit-any
-// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+export async function mailDiag(env: any, fetchImpl: any): Promise<any> {
+  const raw = String(env.MAIL_FROM || "").trim(), x = raw.match(/^(.*?)\s*<([^<>\s]+@[^<>\s]+)>$/);
+  const email = (x ? x[2] : raw).toLowerCase(), domain = email.split("@")[1] || "";
+  const from_ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+  const issues: string[] = [], warn: string[] = [];
+  if (!raw) issues.push("no_from"); else if (!from_ok) issues.push("bad_from");
+  if (!env.BREVO_API_KEY && !env.RESEND_API_KEY) issues.push("no_key");
+  const out: any = { from: raw ? (x ? `${x[1].trim()} <${email}>` : email) : "", from_ok, domain, provider: env.BREVO_API_KEY ? "brevo" : env.RESEND_API_KEY ? "resend" : "", fallback: !!(env.BREVO_API_KEY && env.RESEND_API_KEY),
+    cron: !!env.CRON_SECRET, support: !!env.SUPPORT_EMAIL, site: env.SITE_URL || "", issues, warn };
+  const get = async (url: string, headers: Record<string, string>) => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 10000);
+    try { const r = await fetchImpl(url, { headers, signal: ac.signal }); const d = await r.json().catch(() => ({})); return { status: r.status, d }; }
+    catch (e) { return { status: 0, d: { message: String((e as Error)?.message || e) } }; } finally { clearTimeout(t); }
+  };
+  if (env.BREVO_API_KEY) {
+    const B = env.BREVO_API_BASE || "https://api.brevo.com/v3", h = { "api-key": env.BREVO_API_KEY, accept: "application/json" };
+    const a = await get(B + "/account", h), b: any = { set: true, status: a.status };
+    if (a.status === 200) {
+      b.account = a.d.email || ""; b.plan = (a.d.plan || []).map((p: any) => p.type).filter(Boolean).join(", ");
+      b.relay = a.d.relay ? !!a.d.relay.enabled : null;
+      if (b.relay === false) issues.push("brevo_not_activated");
+      const s = await get(B + "/senders", h), list = ((s.d && s.d.senders) || []) as any[];
+      b.senders = list.map((z) => ({ email: String(z.email || "").toLowerCase(), active: !!z.active }));
+      const me = b.senders.find((z: any) => z.email === email);
+      b.sender = me ? (me.active ? "active" : "inactive") : "missing";
+      if (from_ok && !me) issues.push("brevo_sender_missing"); else if (me && !me.active) issues.push("brevo_sender_inactive");
+    } else {
+      const msg = String(a.d.message || a.d.code || a.status); b.err = msg;
+      if (/unrecogni[sz]ed ip|authorised ip|authorized ip/i.test(msg)) issues.push("brevo_ip_blocked");
+      else if (a.status === 401 || /key not found|unauthori[sz]ed|invalid/i.test(msg)) issues.push("brevo_key_invalid");
+      else if (/not.*activated|suspend|under review/i.test(msg)) issues.push("brevo_not_activated");
+      else issues.push("brevo_unreachable");
+    }
+    out.brevo = b;
+  }
+  if (env.RESEND_API_KEY) {
+    const L = out.provider === "resend" ? issues : warn, R = env.RESEND_API_BASE || "https://api.resend.com", a = await get(R + "/domains", { Authorization: `Bearer ${env.RESEND_API_KEY}` }), r: any = { set: true, status: a.status };
+    if (a.status === 200) {
+      const list = ((a.d && a.d.data) || []) as any[], dm = list.find((z) => String(z.name || "").toLowerCase() === domain);
+      r.domains = list.map((z) => ({ name: z.name, status: z.status }));
+      r.domain = dm ? dm.status : "missing";
+      if (from_ok && !dm) L.push("resend_domain_missing");
+      else if (dm && dm.status !== "verified") L.push("resend_domain_unverified");
+    } else if (a.status === 401 && /restricted/i.test(String(a.d.name || a.d.message || ""))) { r.restricted = true; warn.push("resend_restricted"); }
+    else { r.err = String(a.d.message || a.d.name || a.status); L.push(a.status === 401 || a.status === 403 ? "resend_key_invalid" : "resend_unreachable"); }
+    out.resend = r;
+  }
+  if (from_ok && FREE_MAIL.test(email)) warn.push(out.provider === "resend" ? "free_from_resend" : "free_from");
+  if (!env.CRON_SECRET) warn.push("no_cron");
+  out.ok = !issues.length;
+  return out;
+}
+// deno-lint-ignore no-explicit-any
+// NV146: Brevo first; if it fails and a Resend key is also set, Resend is tried before giving up.
 async function sendMail(env: any, fetchImpl: any, m: any): Promise<string> {
+ if(env.BREVO_API_KEY&&env.RESEND_API_KEY){
+  try{return await sendMail0(env,fetchImpl,m)}catch(e){
+   try{return await sendMail0({...env,BREVO_API_KEY:''},fetchImpl,m)}catch(e2){throw Error(String((e as Error)?.message||e)+' | Resend: '+String((e2 as Error)?.message||e2))}}
+ }
+ return sendMail0(env,fetchImpl,m);
+}
+// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+async function sendMail0(env: any, fetchImpl: any, m: any): Promise<string> {
  const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');
  const cc=(m.cc||[]).filter((x: string)=>x&&!(m.to||[]).includes(x)),att=m.attachments||[];
  if(env.BREVO_API_KEY){
