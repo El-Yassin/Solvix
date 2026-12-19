@@ -313,7 +313,7 @@ const LEAD58_SOURCE={site:'استفسار عام','saas-trial':'طلب تجرب�
 function lead58Source(){const s=qp().get('path');return Object.hasOwn(LEAD58_SOURCE,s)?s:'site'}
 function journey58Paths(){return `<section class="s" id="journey58"><div class="w"><div class="hd"><h2>اختر طريقك للبدء مع Solvix</h2><p>ثلاثة مسارات حسب احتياجك — يمكنك الاطلاع على الأسعار قبل التواصل معنا.</p></div>
 <div class="journey58-grid">
-<article><span>🖥️</span><h3>اشترك في المنصة</h3><p>لفريقك الخاص: سجل الأصول، التطبيق الميداني، QR، التقارير والاعتمادات.</p><a class="btn pri" href="#home/price?mode=rent">احسب اشتراكك</a><a class="btn out" href="#home/request?path=saas-trial">اطلب تجربة</a></article>
+<article><span>🖥️</span><h3>اشترك في المنصة</h3><p>لفريقك الخاص: سجل الأصول، التطبيق الميداني، QR، التقارير والاعتمادات.</p><a class="btn pri" href="#home/price?mode=rent">احسب اشتراكك</a><a class="btn out" href="#home/demo">جرّب المنصة الآن</a><a class="btn out" href="#home/request?path=saas-trial">اطلب مساحة خاصة</a></article>
 <article><span>📋</span><h3>خدمة حصر الأصول</h3><p>ننفذ الحصر أو التحقق والمطابقة، ونجهز سجل الأصول والتقارير.</p><a class="btn pri" href="#home/price?mode=service">احسب تكلفة المشروع</a><a class="btn out" href="#home/projects">أنواع الحصر</a></article>
 <article><span>🏢</span><h3>حلول المؤسسات</h3><p>للجهات متعددة المواقع والمشاريع والتكاملات والمتطلبات الخاصة.</p><a class="btn pri" href="#home/request?path=enterprise">اطلب اجتماعاً</a><a class="btn out" href="#home/tour">شاهد المنصة</a></article>
 </div></div></section>`}
