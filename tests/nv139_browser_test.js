@@ -17,7 +17,11 @@ const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/ht
   await ctx.exposeFunction('__mockCall',async j=>{const x=JSON.parse(j);if(x.fn==='nv_price_public'||x.fn==='nv_price_quote'){try{const q=x.fn==='nv_price_public'?await db.query('select public.nv_price_public() v'):await db.query('select public.nv_price_quote($1::jsonb) v',[JSON.stringify(x.args.i)]);return JSON.stringify({data:q.rows[0].v,error:null})}catch(e){return JSON.stringify({data:null,error:{message:e.message}})}}if(x.fn==='nv_price_get'){const cfg=(await db.query('select public.nv_price_default() v')).rows[0].v;return JSON.stringify({data:{cfg,default:cfg,ver:0,vers:[]},error:null})}
     if(x.fn==='nv_price_try'){try{const q=await db.query('select public.nv_price_calc($1::jsonb,$2::jsonb) v',[JSON.stringify(x.args.p_cfg),JSON.stringify(x.args.p_input)]);return JSON.stringify({data:q.rows[0].v,error:null})}catch(e){return JSON.stringify({data:null,error:{message:e.message}})}}return M.handle(j)});
   await ctx.addInitScript(`localStorage.setItem('solvix_cloud_cfg',JSON.stringify(${site}))`);await ctx.addInitScript({path:B+'/mock-client.js'});
-  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port+'/index.html#home/price',{waitUntil:'domcontentloaded'});
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port+'/index.html#home',{waitUntil:'domcontentloaded'});
+  await p.locator('#journey58 a[href="#home/price?mode=rent"]').click();await p.locator('[data-pcmode=rent][aria-checked=true]').waitFor();
+  await p.locator('#lp58Nav a[data-lp58=home]').click();
+  await p.locator('#journey58 a[href="#home/price?mode=service"]').click();await p.locator('[data-pcmode=service][aria-checked=true]').waitFor();
+  console.log('PASS NV143: live SQL-backed calculator opens in correct mode from each homepage path');
   await p.locator('[data-pcmode=service]').click();await p.locator('#pc_assets').fill('1000');
   await p.locator('#pc125Res [data-k=assets]').waitFor();let before=await p.locator('#pc125Res [data-kpi=pc125]').getAttribute('data-val');
   assert.equal(await p.locator('[data-pcb]').count(),0);
