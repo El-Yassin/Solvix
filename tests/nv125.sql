@@ -18,7 +18,7 @@ select pg_temp.ok((nv_price_public()->'sizes')='["كبير","وسط","صغير"]
 select pg_temp.ok(nv_price_quote('{"mode":"service","assets":2000,"buildings":{"كبير":4,"وسط":10},"far":2,"x":"y"}')=(select j from expq),'the live price is nv_price_calc of the current table (unknown keys dropped)');
 select pg_temp.ok((nv_price_quote('{"mode":"rent","assets":3000,"users":8,"modules":["ai"],"months":12,"billing":"year","labels":100}')->>'total')::numeric=(select (j->>'total')::numeric from expr),'a rent quote = the price function on the current (example) table');
 select pg_temp.ok((nv_price_quote('{"mode":"rent","months":999,"levels":40}')->>'months')::int=60,'inputs are clamped');
-select pg_temp.ok(pg_temp.fails($q$select nv_price_quote('{"mode":"service"}')$q$,'buildings or assets required'),'a service quote needs buildings or assets');
+select pg_temp.ok(pg_temp.fails($q$select nv_price_quote('{"mode":"service"}')$q$,'positive asset count required'),'a service quote needs a positive asset count (NV139)');
 -- requests
 create temp table r1 as select nv_request_new('{"name":"أحمد علي","company":"شركة أ","email":"Ahmad@X.com","phone":"٠٥٥١٢٣٤٥٦٧","input":{"mode":"service","kind":"validation","levels":5,"assets":500,"buildings":{"وسط":3}}}') j;
 select pg_temp.ok((select j->>'code' ~ '^RQ-\d{4}-0001$' and j->>'token' ~ '^[0-9a-f]{64}$' from r1),'a request gets RQ-YYYY-0001 and a private 64-hex link');
@@ -32,7 +32,7 @@ select pg_temp.ok((select j->'ok'='true'::jsonb and not j ? 'code' from (select 
 select pg_temp.ok(pg_temp.fails($q$select nv_request_new('{"name":"ع","email":"a@b.com","phone":"0500000000","input":{"assets":1}}')$q$,'name required'),'a name is required');
 select pg_temp.ok(pg_temp.fails($q$select nv_request_new('{"name":"علي","email":"ab.com","phone":"0500000000","input":{"assets":1}}')$q$,'invalid email'),'a valid e-mail is required (the owner code is tied to it)');
 select pg_temp.ok(pg_temp.fails($q$select nv_request_new('{"name":"علي","email":"a@b.com","phone":"12345","input":{"assets":1}}')$q$,'invalid phone'),'a Saudi mobile is required');
-select pg_temp.ok(pg_temp.fails($q$select nv_request_new('{"name":"علي","email":"a@b.com","phone":"0500000000","input":{"mode":"service"}}')$q$,'buildings or assets required'),'a request without a price is refused');
+select pg_temp.ok(pg_temp.fails($q$select nv_request_new('{"name":"علي","email":"a@b.com","phone":"0500000000","input":{"mode":"service"}}')$q$,'positive asset count required'),'a request without a price is refused');
 select nv_request_new('{"name":"أحمد","email":"ahmad@x.com","phone":"0551234567","input":{"assets":1}}');select nv_request_new('{"name":"أحمد","email":"ahmad@x.com","phone":"0551234567","input":{"assets":1}}');select nv_request_new('{"name":"أحمد","email":"ahmad@x.com","phone":"0551234567","input":{"assets":1}}');
 select pg_temp.ok(pg_temp.fails($q$select nv_request_new('{"name":"أحمد","email":"ahmad@x.com","phone":"0551234567","input":{"assets":1}}')$q$,'too many requests'),'at most 5 requests a day per e-mail / phone');
 -- the private link

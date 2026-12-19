@@ -305,7 +305,7 @@ function sec58(k){const c=contact58(),ph=c.phone.replace(/[^0-9+]/g,'');
      <aside class="ask"><span aria-hidden="true">💬</span><h3>لم تجد إجابة سؤالك؟</h3><p>أرسل طلبك وسنجيبك مباشرة ونعرض لك المنصة على مثال من مبانيك.</p><a class="btn pri" href="#home/request">اطلب عرضاً</a>${w?`<a class="btn wa" href="${esc(w)}" target="_blank" rel="noopener">💬 واتساب</a>`:''}</aside></div>`}
   if(k==='request'){const links=[c.whatsapp?`<a href="${esc(wa58('مرحباً، أرغب في معرفة المزيد عن منصة '+appName()+' لحصر الأصول.'))}" target="_blank" rel="noopener" data-lp58-wa><span>💬</span>واتساب <bdi>+${esc(c.whatsapp)}</bdi></a>`:'',
      ph?`<a href="tel:${esc(ph)}"><span>📞</span>اتصل بنا <bdi>${esc(c.phone)}</bdi></a>`:'',c.email?`<a href="mailto:${esc(c.email)}"><span>✉️</span><bdi>${esc(c.email)}</bdi></a>`:''].join('');
-    return `<div class="reqg"><div class="intro"><h3>ماذا يحدث بعد الإرسال؟</h3><ol class="next"><li><b>نراجع طلبك</b> ونتواصل معك على الجوال.</li><li><b>نعرض لك المنصة</b> على مثال من مبانيك.</li><li><b>نقترح الباقة</b> المناسبة لعدد المباني والمستخدمين.</li></ol>
+    return `<div class="reqg"><div class="intro"><h3>ماذا يحدث بعد الإرسال؟</h3><ol class="next"><li><b>نراجع طلبك</b> ونتواصل معك على الجوال.</li><li><b>نعرض لك المنصة</b> على مثال من مبانيك.</li><li><b>نقترح الباقة</b> المناسبة لعدد الأصول والمستخدمين.</li></ol><div class="contact"><a href="#home/price?mode=rent">اختر اشتراكك والملحقات</a><a href="#home/price?mode=service">اختر خدمات الحصر والملحقات</a></div>
       ${links?`<div class="contact">${links}</div>`:''}</div><div id="lp58Box">${form58()}</div></div>`}
   return ''}
 function cta58(){return `<section class="cta"><div class="w"><div><h2>جاهز تبدأ حصر أصولك؟</h2><p>اطلب عرضاً مباشراً وسنريك المنصة على مثال من مبانيك.</p></div><div class="ctas"><a class="btn pri" href="#home/request">اطلب عرضاً مباشراً</a><a class="btn ghost" href="#login">دخول العملاء</a></div></div></section>`}
@@ -315,7 +315,7 @@ function journey58Paths(){return `<section class="s" id="journey58"><div class="
 <div class="journey58-grid">
 <article><span>🖥️</span><h3>اشترك في المنصة</h3><p>لفريقك الخاص: سجل الأصول، التطبيق الميداني، QR، التقارير والاعتمادات.</p><a class="btn pri" href="#home/price?mode=rent">احسب اشتراكك</a><a class="btn out" href="#home/demo">جرّب المنصة الآن</a><a class="btn out" href="#home/signup">ابدأ 7 أيام مجاناً</a><a class="btn out" href="#home/request?path=saas-trial">اطلب مساعدة في التفعيل</a></article>
 <article><span>📋</span><h3>خدمة حصر الأصول</h3><p>ننفذ الحصر أو التحقق والمطابقة، ونجهز سجل الأصول والتقارير.</p><a class="btn pri" href="#home/price?mode=service">احسب تكلفة المشروع</a><a class="btn out" href="#home/projects">أنواع الحصر</a></article>
-<article><span>🏢</span><h3>حلول المؤسسات</h3><p>للجهات متعددة المواقع والمشاريع والتكاملات والمتطلبات الخاصة.</p><a class="btn pri" href="#home/request?path=enterprise">اطلب اجتماعاً</a><a class="btn out" href="#home/tour">شاهد المنصة</a></article>
+<article><span>🏢</span><h3>حلول المؤسسات</h3><p>للجهات متعددة المواقع والمشاريع والتكاملات والمتطلبات الخاصة.</p><a class="btn pri" href="#home/request?path=enterprise">اطلب اجتماعاً</a><a class="btn out" href="#home/price?mode=rent&amp;host=enterprise">خصص باقة المؤسسات والملحقات</a><a class="btn out" href="#home/tour">شاهد المنصة</a></article>
 </div></div></section>`}
 function home58(){return `<section class="hero"><div class="w"><div class="htxt">
     <span class="pill"><i></i>منصة حصر الأصول وتوثيقها</span>

@@ -22,14 +22,14 @@ select pg_temp.ok((select j->'warnings'->>0 from r)='وحدة غير متاحة:
 select pg_temp.ok((nv_price_calc(pg_temp.d(),'{"mode":"rent","assets":3000,"months":12,"levels":6}')->'lines'->1->>'unit')::numeric=17.28,'6 classification levels cost 20% more per asset');
 select pg_temp.ok((nv_price_calc(pg_temp.d(),'{"mode":"rent","assets":3000,"months":12,"kind":"reconciliation"}')->'lines'->1->>'unit')::numeric=18.72,'reconciliation multiplies the asset price (×1.3)');
 select pg_temp.ok((nv_price_calc(pg_temp.d(),'{"mode":"rent","assets":50000,"months":3}')->'lines'->1->>'unit')::numeric=1.8,'above every tier the open tier is used (0.6 × 3 months)');
+-- NV139 (migration 097): the service is priced by asset count only; buildings, far sites and the building-volume discount are no longer charged.
 create temp table s as select nv_price_calc(pg_temp.d(),'{"mode":"service","kind":"validation","levels":5,"assets":20000,"buildings":{"كبير":40,"وسط":60,"صغير":20},"far":10,"labels":20000,"reports":"full","view_months":6}') j;
-select pg_temp.ok((select (j->>'buildings')::int=120 and (j->>'sub')::numeric=235730 from s),'service: buildings by size + assets + far + reports + viewing + labels = 235 730');
-select pg_temp.ok((select (x->>'unit')::numeric from s, jsonb_array_elements(j->'lines') x where x->>'k'='bld:كبير')=900,'service: a large building in a validation project = 1500 × 0.6');
-select pg_temp.ok((select (x->>'unit')::numeric from s, jsonb_array_elements(j->'lines') x where x->>'k'='far')=93,'service: far surcharge = 15% of the average building price');
-select pg_temp.ok((select (j->'discounts'->0->>'amount')::numeric from s)=9046.50,'service: 5% volume discount (≥ 100 buildings) on buildings + assets + far only');
-select pg_temp.ok((nv_price_calc(pg_temp.d(),'{"mode":"service","buildings":{"صغير":1}}')->>'after')::numeric=5000 and (nv_price_calc(pg_temp.d(),'{"mode":"service","buildings":{"صغير":1}}')->>'min_applied')::boolean,'a small order is raised to the minimum (5 000)');
-select pg_temp.ok(pg_temp.fails($q$select nv_price_calc(pg_temp.d(),'{"mode":"service"}')$q$,'buildings or assets required'),'service needs buildings or assets');
-select pg_temp.ok(pg_temp.fails($q$select nv_price_calc(pg_temp.d(),'{"mode":"service","buildings":{"ضخم":2}}')$q$,'invalid size'),'an unknown building size is refused');
+select pg_temp.ok((select (j->>'sub')::numeric=160400 from s),'service: assets + reports + viewing + labels = 160 400 (buildings not charged)');
+select pg_temp.ok((select (x->>'unit')::numeric from s, jsonb_array_elements(j->'lines') x where x->>'k'='assets')=5.28,'service: an asset in a validation project with 5 levels = 8 × 0.6 × 1.1');
+select pg_temp.ok(not exists(select 1 from s, jsonb_array_elements(j->'lines') x where x->>'k' like 'bld:%' or x->>'k'='far'),'service: no building or far-site line');
+select pg_temp.ok((select jsonb_array_length(j->'discounts') from s)=0,'service: no building-volume discount');
+select pg_temp.ok((nv_price_calc(pg_temp.d(),'{"mode":"service","assets":10}')->>'after')::numeric=5000 and (nv_price_calc(pg_temp.d(),'{"mode":"service","assets":10}')->>'min_applied')::boolean,'a small order is raised to the minimum (5 000)');
+select pg_temp.ok(pg_temp.fails($q$select nv_price_calc(pg_temp.d(),'{"mode":"service","buildings":{"صغير":3}}')$q$,'positive asset count required'),'service needs a positive asset count');
 select pg_temp.ok(pg_temp.fails($q$select nv_price_calc(jsonb_set(pg_temp.d(),'{kinds,reconciliation,on}','false'),'{"mode":"rent","kind":"reconciliation"}')$q$,'kind not offered'),'a project kind that is turned off cannot be priced');
 select pg_temp.ok((nv_price_calc(pg_temp.d(),'{"mode":"rent","assets":-5,"months":999,"users":"x"}')->>'months')::int=60,'bad inputs are clamped (months ≤ 60, assets ≥ 0)');
 -- the checker
@@ -45,8 +45,8 @@ select pg_temp.ok(pg_temp.fails($q$select * from nv_price_cfg$q$,'permission den
 select pg_temp.ok((nv_price_set(jsonb_set(nv_price_default(),'{min_total}','8000'),0,'أول جدول')->>'ver')::int=1,'saving makes version 1');
 select pg_temp.ok(pg_temp.fails($q$select nv_price_set(nv_price_default(),0)$q$,'version conflict'),'saving from an old version is refused');
 select pg_temp.ok(pg_temp.fails($q$select nv_price_set(jsonb_set(nv_price_default(),'{vat}','-1'),1)$q$,'invalid price table: vat'),'an invalid table is refused with its place');
-select pg_temp.ok((nv_price_try('{"mode":"service","buildings":{"صغير":1}}')->>'after')::numeric=8000,'«جرّب سعراً» uses the saved table');
-select pg_temp.ok((nv_price_try('{"mode":"service","buildings":{"صغير":1}}',nv_price_default())->>'after')::numeric=5000,'… or the table being edited');
+select pg_temp.ok((nv_price_try('{"mode":"service","assets":10}')->>'after')::numeric=8000,'«جرّب سعراً» uses the saved table');
+select pg_temp.ok((nv_price_try('{"mode":"service","assets":10}',nv_price_default())->>'after')::numeric=5000,'… or the table being edited');
 select pg_temp.ok((nv_price_set(nv_price_default(),1)->>'ver')::int=2,'a second save makes version 2');
 select pg_temp.ok(jsonb_array_length(nv_price_get()->'vers')=2,'both versions are listed');
 select pg_temp.ok((nv_price_version(1)->>'min_total')::numeric=8000,'an old version can be read back');

@@ -27,7 +27,7 @@ function pr123Err(e){const m=String(e&&e.message||e||'');
   if(/only the platform owner/.test(m))return 'هذه الصفحة لمالك المنصة فقط.';
   if(/version conflict/.test(m))return 'حُفظ الجدول من جهاز آخر بعد فتحك له — أعد تحميل الصفحة.';
   const b=m.match(/invalid price table: (.*)/);if(b)return 'قيمة غير صحيحة في الجدول: '+b[1];
-  if(/buildings or assets required/.test(m))return 'أدخل عدد المباني أو الأصول.';if(/kind not offered/.test(m))return 'هذا النوع من المشاريع متوقف في الجدول.';
+  if(/positive asset count required|buildings or assets required/.test(m))return 'أدخل عدد الأصول.';if(/remote sites exceed/.test(m))return 'المواقع البعيدة تتجاوز الإجمالي.';if(/site count required/.test(m))return 'أدخل عدد المواقع.';if(/kind not offered/.test(m))return 'هذا النوع من المشاريع متوقف في الجدول.';
   const z=m.match(/invalid size: (.*)/);if(z)return 'حجم مبنى غير موجود في الجدول: '+z[1];return m}
 async function pr123Rpc(fn,args){const c=await Cloud.sb();const {data,error}=await c.rpc(fn,args||{});if(error)throw error;return data}
 const pr123Sizes=c=>Object.keys(c.service.bld).sort((a,b)=>(+c.service.bld[b]||0)-(+c.service.bld[a]||0)||a.localeCompare(b,'ar'));
@@ -47,10 +47,11 @@ async function vPricing123(){
   if(!PR123.dirty||!PR123.cfg)PR123.cfg=pr123Clone(PR123.saved.cfg);
   /* NV130: keys added after the table was saved take the default values (the server does the same: nv_price_fill) */
   {const D=(PR123.saved.default||{}).rent||{},R=PR123.cfg.rent=PR123.cfg.rent||{};for(const k of ['svc','host'])R[k]={...(D[k]||{}),...(R[k]||{})};if(R.rise==null)R.rise=D.rise??0}
-  for(const s of Object.keys(PR123.cfg.service.bld))if(PR123.t.buildings[s]==null)PR123.t.buildings[s]=s==='وسط'?20:s==='كبير'?5:10;
+  {const S=PR123.cfg.service;for(const k of ['project_setup','site_visit','remote_visit'])if(S[k]==null)S[k]=0;if(!Array.isArray(S.asset_vol))S.asset_vol=[];}
   pr123Draw();pr123Try()}
 window.vPricing123=vPricing123;
 function pr123Tab(){const c=PR123.cfg,t=PR123.tab;
+  if(t==='addons'){const A=c.addons??(PR123.saved.default?.addons?pr123Clone(PR123.saved.default.addons):null);if(!A)return '<div class="alert alert-warning">يلزم تشغيل ترحيل 098 أولاً.</div>';c.addons=A;return `<div class="pr-hint mb-2">تفعيل الخدمة يتطلب سعراً أكبر من صفر. الخدمات الأساسية الحالية تبقى أسعارها في تبويبات التأجير والخدمة الكاملة. الملحق الشهري يبدأ بعد التسليم في مسار الحصر.</div><div class="table-responsive"><table class="table table-sm pr-t"><thead><tr><th>متاح</th><th>الملحق</th><th>الوحدة</th><th>السعر</th><th>التأجير</th><th>الحصر</th><th></th></tr></thead><tbody>${Object.entries(A).map(([k,v])=>`<tr><td>${pr123Chk(['addons',k,'on'])}</td><td>${pr123Txt(['addons',k,'l'])}</td><td><select class="form-select form-select-sm" data-p="${pr123P(['addons',k,'unit'])}"><option value="once" ${v.unit==='once'?'selected':''}>لكل وحدة</option><option value="month" ${v.unit==='month'?'selected':''}>شهري</option></select></td><td>${pr123Num(['addons',k,'price'])}</td><td>${pr123Chk(['addons',k,'rent'])}</td><td>${pr123Chk(['addons',k,'service'])}</td><td><button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['addons',k])}">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn btn-sm btn-outline-primary" data-add140>إضافة ملحق</button>`;}
   if(t==='rent'){const R=c.rent;return `<div class="pr-hint mb-2">التأجير = فريق العميل يعمل على المنصة. السعر اشتراك شهري: رسوم أساسية + سعر الأصل حسب شريحة عدد الأصول + المستخدمون الإضافيون + الوحدات، ثم خصم المدة وخصم الدفع السنوي، والزيادة السنوية بعد السنة الأولى. كل الأسعار هنا تظهر للزائر في «احسب السعر» (NV130).</div>
    <div class="row g-2 mb-3"><div class="col-sm-3"><label class="form-label small mb-0">الرسوم الأساسية / شهر</label>${pr123Num(['rent','base_month'])}</div>
     <div class="col-sm-3"><label class="form-label small mb-0">مستخدمون مشمولون</label>${pr123Num(['rent','users_incl'],1)}</div>
@@ -81,20 +82,19 @@ function pr123Tab(){const c=PR123.cfg,t=PR123.tab;
     <div class="col-sm-4"><label class="form-label small mb-0">على خوادم العميل = × السعر السحابي</label>${pr123Num(['rent','host','onprem_mult'],'any','min="1"')}</div>
     <div class="col-sm-4"><label class="form-label small mb-0">الحد الأدنى السنوي على خوادم العميل</label>${pr123Num(['rent','host','onprem_min_year'])}</div>
     <div class="col-sm-4"><label class="form-label small mb-0">باقة المؤسسات فوق عدد أصول</label>${pr123Num(['rent','host','enterprise_assets'],1)}</div></div>`}
-  if(t==='service'){const S=c.service;return `<div class="pr-hint mb-2">الخدمة الكاملة = فرقكم تنفذ الحصر في قاعدة مستقلة للعميل. السعر: كل مبنى حسب حجمه + كل أصل (مضروباً في نوع المشروع ومستويات التصنيف) + المدن البعيدة + التقارير + المشاهدة بعد التسليم، ثم خصم الكمية.</div>
-   <h6 class="fw-bold">سعر المبنى حسب الحجم</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>الحجم</th><th>السعر للمبنى</th><th></th></tr></thead><tbody>
-   ${pr123Sizes(c).map(k=>`<tr data-size="${esc(k)}"><td><b>${esc(k)}</b></td><td>${pr123Num(['service','bld',k])}</td><td>${Object.keys(S.bld).length>1?`<button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['service','bld',k])}">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div>
-   <button class="btn btn-sm btn-outline-primary mb-3" data-addsize>➕ حجم</button>
+  if(t==='service'){const S=c.service;return `<div class="pr-hint mb-2">الخدمة الكاملة: السعر بالأصل حسب نوع المشروع ومستويات التصنيف. عدد المباني للتخطيط فقط؛ رسوم التجهيز والزيارة اختيارية مستقلة.</div>
    <div class="row g-2 mb-3"><div class="col-sm-4"><label class="form-label small mb-0">سعر الأصل</label>${pr123Num(['service','asset'])}</div>
-    <div class="col-sm-4"><label class="form-label small mb-0">زيادة المدن البعيدة ٪ <span class="pr-hint">(من متوسط سعر المبنى)</span></label>${pr123Num(['service','far_pct'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">تجهيز المشروع (مرة واحدة)</label>${pr123Num(['service','project_setup'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">زيارة الموقع الجغرافي</label>${pr123Num(['service','site_visit'])}</div>
+    <div class="col-sm-4"><label class="form-label small mb-0">انتقال إضافي لموقع بعيد</label>${pr123Num(['service','remote_visit'])}</div>
     <div class="col-sm-4"><label class="form-label small mb-0">مشاهدة بعد التسليم / شهر</label>${pr123Num(['service','view_month'])}</div></div>
    <h6 class="fw-bold">خيارات التقارير</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>الخيار</th><th>السعر</th><th></th></tr></thead><tbody>
    ${Object.keys(S.reports||{}).map(k=>`<tr data-rep="${esc(k)}"><td>${pr123Txt(['service','reports',k,'l'])}<div class="pr-hint" dir="ltr">${esc(k)}</div></td><td>${pr123Num(['service','reports',k,'amount'])}</td><td><button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['service','reports',k])}">✕</button></td></tr>`).join('')}</tbody></table></div>
    <button class="btn btn-sm btn-outline-primary mb-3" data-addrep>➕ خيار تقارير</button>
-   <h6 class="fw-bold">خصم الكمية</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>من عدد مبانٍ</th><th>الخصم ٪</th><th></th></tr></thead><tbody>
-   ${(S.vol||[]).map((x,i)=>`<tr><td>${pr123Num(['service','vol',i,'min'],1)}</td><td>${pr123Num(['service','vol',i,'pct'],'any','max="100"')}</td><td><button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['service','vol',i])}">✕</button></td></tr>`).join('')}</tbody></table></div>
-   <button class="btn btn-sm btn-outline-primary" data-addarr="${pr123P(['service','vol'])}" data-tpl='{"min":500,"pct":0}'>➕ خصم كمية</button>`}
-  if(t==='common')return `<h6 class="fw-bold">أنواع المشاريع</h6><div class="pr-hint mb-1">المُعامل يضرب سعر الأصل (في الطريقتين) وسعر المبنى (في الخدمة الكاملة). النوع المتوقف لا يُسعَّر.</div>
+   <h6 class="fw-bold">خصم الكمية</h6><div class="table-responsive"><table class="table table-sm pr-t mb-1"><thead><tr><th>من عدد أصول</th><th>الخصم ٪</th><th></th></tr></thead><tbody>
+   ${(S.asset_vol||[]).map((x,i)=>`<tr><td>${pr123Num(['service','asset_vol',i,'min'],1)}</td><td>${pr123Num(['service','asset_vol',i,'pct'],'any','max="100"')}</td><td><button class="btn btn-sm btn-link text-danger" data-del="${pr123P(['service','asset_vol',i])}">✕</button></td></tr>`).join('')}</tbody></table></div>
+   <button class="btn btn-sm btn-outline-primary" data-addarr="${pr123P(['service','asset_vol'])}" data-tpl='{"min":500,"pct":0}'>➕ خصم كمية</button>`}
+  if(t==='common')return `<h6 class="fw-bold">أنواع المشاريع</h6><div class="pr-hint mb-1">المُعامل يضرب سعر الأصل (في الطريقتين) ولا يطبق على رسوم المواقع. النوع المتوقف لا يُسعَّر.</div>
    <div class="table-responsive"><table class="table table-sm pr-t mb-3"><thead><tr><th>متاح</th><th>النوع</th><th>المُعامل</th></tr></thead><tbody>
    ${Object.keys(PR123K).map(k=>`<tr data-kind="${k}"><td>${pr123Chk(['kinds',k,'on'])}</td><td>${PR123K[k]}</td><td>${pr123Num(['kinds',k,'mult'],'0.01')}</td></tr>`).join('')}</tbody></table></div>
    <h6 class="fw-bold">مستويات التصنيف</h6><div class="pr-hint mb-1">يختار العميل عدد المستويات في طلبه، والمُعامل يضرب سعر الأصل.</div>
@@ -116,8 +116,9 @@ function pr123TryHtml(){const c=PR123.cfg,T=PR123.t,rent=T.mode==='rent';
      <div class="col-4"><label class="form-label small mb-0">الأشهر</label><input type="number" min="1" max="60" class="form-control form-control-sm" id="t_months" value="${T.months}"></div>
      <div class="col-4"><label class="form-label small mb-0">الدفع</label><select class="form-select form-select-sm" id="t_bill"><option value="month" ${T.billing==='month'?'selected':''}>شهري</option><option value="year" ${T.billing==='year'?'selected':''}>سنوي مقدماً</option></select></div></div>
      <div class="mb-2">${Object.keys(c.rent.modules||{}).filter(k=>c.rent.modules[k].on!==false).map(k=>`<label class="form-check form-check-inline small"><input class="form-check-input" type="checkbox" data-tm="${esc(k)}" ${T.modules.includes(k)?'checked':''}> ${esc(c.rent.modules[k].l)}</label>`).join('')}</div>`
-   :`<div class="row g-2 mb-2">${pr123Sizes(c).map(k=>`<div class="col-4"><label class="form-label small mb-0">مبانٍ ${esc(k)}</label><input type="number" min="0" class="form-control form-control-sm" data-tb="${esc(k)}" value="${T.buildings[k]||0}"></div>`).join('')}
-     <div class="col-4"><label class="form-label small mb-0">منها في مدن بعيدة</label><input type="number" min="0" class="form-control form-control-sm" id="t_far" value="${T.far}"></div>
+   :`<div class="row g-2 mb-2"><div class="col-4"><label class="form-label small mb-0">عدد المباني (بدون رسوم)</label><input type="number" min="0" class="form-control form-control-sm" id="t_bcount" value="${T.building_count||0}"></div>
+     <div class="col-4"><label class="form-label small mb-0">المواقع الجغرافية</label><input type="number" min="0" class="form-control form-control-sm" id="t_sites" value="${T.site_count??1}"></div>
+     <div class="col-4"><label class="form-label small mb-0">المواقع البعيدة</label><input type="number" min="0" class="form-control form-control-sm" id="t_remote" value="${T.remote_sites||0}"></div>
      <div class="col-4"><label class="form-label small mb-0">التقارير</label><select class="form-select form-select-sm" id="t_rep"><option value="">بدون</option>${Object.keys(c.service.reports||{}).map(k=>`<option value="${esc(k)}" ${T.reports===k?'selected':''}>${esc(c.service.reports[k].l)}</option>`).join('')}</select></div>
      <div class="col-4"><label class="form-label small mb-0">مشاهدة (أشهر)</label><input type="number" min="0" class="form-control form-control-sm" id="t_view" value="${T.view_months}"></div></div>`}
    <div id="pr123Res" class="mt-2">${skel(160)}</div></div></div>`}
@@ -142,7 +143,7 @@ function pr123Draw(){const box=$('#pr123');if(!box)return;const S=PR123.saved;
     <button class="btn btn-sm btn-primary" id="pr123Save" ${PR123.dirty||!S.ver?'':'disabled'}><i class="bi bi-check2 me-1"></i>حفظ كإصدار جديد</button></div>
    <div class="alert alert-danger py-2 small" id="pr123Msg" hidden></div>
    <div class="row g-3"><div class="col-xl-7"><div class="card shadow-sm border-0"><div class="card-header bg-white"><ul class="nav nav-tabs card-header-tabs">
-    ${[['rent','🏢 تأجير المنصة'],['service','🛠️ الخدمة الكاملة'],['common','⚙️ عام'],['vers','🕘 الإصدارات']].map(([k,l])=>`<li class="nav-item"><a class="nav-link${PR123.tab===k?' active':''}" href="javascript:void 0" data-pr123t="${k}">${l}</a></li>`).join('')}</ul></div>
+    ${[['rent','🏢 تأجير المنصة'],['service','🛠️ الخدمة الكاملة'],['addons','الملحقات وخدمات ما بعد البيع'],['common','⚙️ عام'],['vers','🕘 الإصدارات']].map(([k,l])=>`<li class="nav-item"><a class="nav-link${PR123.tab===k?' active':''}" href="javascript:void 0" data-pr123t="${k}">${l}</a></li>`).join('')}</ul></div>
     <div class="card-body" id="pr123Tab">${pr123Tab()}</div></div></div>
    <div class="col-xl-5">${pr123TryHtml()}</div></div>`;
   pr123Bind()}
@@ -157,6 +158,7 @@ function pr123Bind(){const box=$('#pr123');
   const redraw=()=>{pr123Mark();pr123Draw();pr123Try()};
   tab.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const p=JSON.parse(b.dataset.del),k=p.pop(),o=pr123Get(p);Array.isArray(o)?o.splice(k,1):delete o[k];redraw()});
   tab.querySelectorAll('[data-addarr]').forEach(b=>b.onclick=()=>{const p=JSON.parse(b.dataset.addarr);if(!pr123Get(p))pr123Set(p,[]);pr123Get(p).push(JSON.parse(b.dataset.tpl));redraw()});
+  const add=tab.querySelector('[data-add140]');if(add)add.onclick=()=>{const l=(prompt('اسم الملحق الجديد')||'').trim();if(!l)return;const A=PR123.cfg.addons=PR123.cfg.addons||{};if(Object.keys(A).length>=40)return toast('الحد الأقصى 40 ملحقاً');let k='addon_'+Date.now().toString(36);A[k]={l:l.slice(0,80),price:0,on:false,rent:true,service:true,unit:'once'};redraw()};
   const at=tab.querySelector('[data-addtier]');if(at)at.onclick=()=>{const T=PR123.cfg.rent.tiers,prev=T.length>1?+T[T.length-2].upto||0:0;T.splice(T.length-1,0,{upto:prev?prev*2:1000,price:T[T.length-1].price});redraw()};
   tab.querySelectorAll('[data-addmod]').forEach(b=>b.onclick=()=>{const k=b.dataset.addmod;PR123.cfg.rent.modules=PR123.cfg.rent.modules||{};PR123.cfg.rent.modules[k]={l:MOD75[k],month:0,on:true};redraw()});
   const as=tab.querySelector('[data-addsize]');if(as)as.onclick=()=>{const n=(prompt('اسم الحجم (مثل: كبير جداً)')||'').trim();if(!n)return;if(n.length>30||PR123.cfg.service.bld[n]!=null){toast('اسم غير صالح أو مكرر');return}PR123.cfg.service.bld[n]=0;PR123.t.buildings[n]=0;redraw()};
@@ -171,11 +173,11 @@ function pr123Bind(){const box=$('#pr123');
   tb.querySelectorAll('[name=t_mode]').forEach(r=>r.onchange=()=>{T.mode=r.value;pr123Draw();pr123Try()});
   tb.addEventListener('input',e=>{const t=e.target,v=t.value;
     if(t.id==='t_kind')T.kind=v;else if(t.id==='t_lv')T.levels=+v;else if(t.id==='t_assets')T.assets=+v||0;else if(t.id==='t_labels')T.labels=+v||0;else if(t.id==='t_users')T.users=+v||0;
-    else if(t.id==='t_months')T.months=+v||1;else if(t.id==='t_bill')T.billing=v;else if(t.id==='t_far')T.far=+v||0;else if(t.id==='t_rep')T.reports=v;else if(t.id==='t_view')T.view_months=+v||0;
+    else if(t.id==='t_months')T.months=+v||1;else if(t.id==='t_bill')T.billing=v;else if(t.id==='t_bcount')T.building_count=+v||0;else if(t.id==='t_sites')T.site_count=+v||0;else if(t.id==='t_remote')T.remote_sites=+v||0;else if(t.id==='t_rep')T.reports=v;else if(t.id==='t_view')T.view_months=+v||0;
     else if(t.dataset.tb)T.buildings[t.dataset.tb]=+v||0;else if(t.dataset.tm){T.modules=T.modules.filter(k=>k!==t.dataset.tm);if(t.checked)T.modules.push(t.dataset.tm)}else return;pr123Try()});}
 function pr123Input(){const T=PR123.t;const i={mode:T.mode,kind:T.kind,levels:T.levels,assets:T.assets,labels:T.labels};
   if(T.mode==='rent')Object.assign(i,{users:T.users,modules:T.modules,months:T.months,billing:T.billing});
-  else{const b={};for(const k of Object.keys(PR123.cfg.service.bld))if(T.buildings[k])b[k]=T.buildings[k];Object.assign(i,{buildings:b,far:T.far,reports:T.reports,view_months:T.view_months})}
+  else Object.assign(i,{building_count:T.building_count||0,site_count:T.site_count??1,remote_sites:T.remote_sites||0,reports:T.reports,view_months:T.view_months})
   return i}
 function pr123Try(){clearTimeout(PR123.timer);PR123.timer=setTimeout(async()=>{const my=++PR123.seq,box=$('#pr123Res');if(!box)return;
   try{const r=await pr123Rpc('nv_price_try',{p_input:pr123Input(),p_cfg:PR123.cfg});if(my!==PR123.seq||!$('#pr123Res'))return;$('#pr123Res').innerHTML=pr123ResHtml(r)}

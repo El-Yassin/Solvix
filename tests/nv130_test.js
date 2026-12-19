@@ -9,7 +9,7 @@ const DB=process.env.NV130_DB||'f130ui',TPL=process.env.NV130_TPL||'s122',OWN='0
 const pg=(db,sql)=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',db,'-tAq','-v','ON_ERROR_STOP=1','-c',sql],{encoding:'utf8'}).trim();
 const runF=f=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg('postgres',`drop database if exists ${DB}`);pg('postgres',`create database ${DB} template ${TPL}`);
-for(const f of ['088_pricing.sql','089_protected_templates.sql','090_price_requests.sql','091_request_page.sql','092_request_quote_pay.sql','093_request_provision.sql','094_pricing_open.sql'])runF(f);
+for(const f of ['088_pricing.sql','089_protected_templates.sql','090_price_requests.sql','091_request_page.sql','092_request_quote_pay.sql','093_request_provision.sql','094_pricing_open.sql','095_trial_pool.sql','096_trial_upgrade.sql','097_asset_pricing.sql','098_after_sales.sql'])execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg(DB,`insert into auth.users(id,email) values ('${OWN}','sys@x.com') on conflict do nothing; insert into nv_staff(user_id,email,name,role) values ('${OWN}','sys@x.com','مالك المنصة','sysadmin') on conflict do nothing; update nv_staff set platform=true where user_id='${OWN}'; update nv_billing set seller_ar='',vat_no='' where id=1;`);
 const q=sql=>pg(DB,sql);const SIG={};
 const lit=(v,t)=>v===null||v===undefined?'NULL':t==='jsonb'?`'${JSON.stringify(v).replace(/'/g,"''")}'::jsonb`:`'${String(v).replace(/'/g,"''")}'::${t}`;
@@ -65,9 +65,10 @@ const OUT=process.env.NV130_SHOTS||'';
  await a.click('[data-host=enterprise]');await a.waitForTimeout(900);ok(!!(await a.$('[data-ctc130]')),'enterprise: «السعر يُتفق عليه معكم»');
  await a.click('[data-sales130]');await a.waitForTimeout(1500);ok(await a.$eval('#pc125Req',e=>{const r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}),'«تحدث مع المبيعات» without WhatsApp opens the request form');
  // service mode
- await a.click('[data-pcmode=service]');await a.waitForSelector('[data-pcb]');await a.click('[data-pcb="كبير"] ~ [data-sp="1"]');await a.click('[data-pcb="كبير"] ~ [data-sp="1"]');await a.waitForTimeout(900);
- I=await a.evaluate(()=>JSON.parse(JSON.stringify(PC125.i)));S=srv(I);
- ok(I.buildings['كبير']===2&&/1,500 ر\.س\s*\/مبنى/.test(await a.textContent('#pc125Steps'))&&+(await a.getAttribute('[data-kpi=pc125]','data-val'))===+S.total,'service: per-building prices, steppers, the server total');
+ // NV139: the service is priced per asset; buildings carry no fee
+ await a.click('[data-pcmode=service]');await a.waitForSelector('#pc_assets');await a.fill('#pc_assets','500');await a.waitForTimeout(1200);
+ I=await a.evaluate(()=>JSON.parse(JSON.stringify(window.pc125In?pc125In():PC125.i)));S=srv(I);
+ ok(+I.assets===500&&/بدون رسوم/.test(await a.textContent('#pc125Steps'))&&+(await a.getAttribute('[data-kpi=pc125]','data-val'))===+S.total,'service: priced by assets, buildings without a fee, the server total');
  await shot(a,'d_service');
  // contact tab
  await a.goto(U+'#home');await a.waitForSelector('#ct130',{timeout:5000});await a.click('#ct130');await a.waitForSelector('#ct130p');

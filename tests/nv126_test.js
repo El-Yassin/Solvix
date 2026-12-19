@@ -8,7 +8,7 @@ const DB=process.env.NV126_DB||'f126ui',TPL=process.env.NV126_TPL||'s122',OWN='0
 const pg=(db,sql)=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',db,'-tAq','-v','ON_ERROR_STOP=1','-c',sql],{encoding:'utf8'}).trim();
 const runF=f=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg('postgres',`drop database if exists ${DB}`);pg('postgres',`create database ${DB} template ${TPL}`);
-runF('088_pricing.sql');runF('089_protected_templates.sql');runF('090_price_requests.sql');runF('091_request_page.sql');
+for(const f of ['088_pricing.sql','089_protected_templates.sql','090_price_requests.sql','091_request_page.sql','092_request_quote_pay.sql','093_request_provision.sql','094_pricing_open.sql','095_trial_pool.sql','096_trial_upgrade.sql','097_asset_pricing.sql','098_after_sales.sql'])execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg(DB,`insert into auth.users(id,email) values ('${OWN}','sys@x.com') on conflict do nothing; insert into nv_staff(user_id,email,name,role) values ('${OWN}','sys@x.com','مالك المنصة','sysadmin') on conflict do nothing; update nv_staff set platform=true where user_id='${OWN}';`);
 const q=sql=>pg(DB,sql);const SIG={};
 const lit=(v,t)=>v===null||v===undefined?'NULL':t==='jsonb'?`'${JSON.stringify(v).replace(/'/g,"''")}'::jsonb`:`'${String(v).replace(/'/g,"''")}'::${t}`;
@@ -34,7 +34,7 @@ const R=JSON.parse(q(`set role anon; select nv_request_new('{"name":"أحمد","
  await a.goto(U+'#req/'+R.token);await a.waitForSelector('[data-kpi=rq126]',{timeout:20000});
  ok((await kpi())===`${R.code},${R.owner_code},new,0/2`,'the request page opens with its codes, status and 0 of 2 required files');
  ok((await a.$$eval('[data-tp126]',x=>x.map(e=>e.dataset.tp126).join()))==='buildings,assets','a validation project needs the buildings file and the asset register');
- ok(await a.$eval('[data-pckind=validation]',e=>e.classList.contains('on'))&&(await a.$eval('[data-pcb="وسط"]',e=>e.value))==='3','the calculator steps open with the request data');
+ ok(await a.$eval('[data-pckind=validation]',e=>e.classList.contains('on'))&&(await a.$eval('#pc_bcount',e=>e.value))==='3','the calculator steps open with the request data');
  await a.fill('#rqPName','مدارس الشمال');await a.fill('#pc_assets','2500');ok(await a.isEnabled('#rq126Save'),'a change enables «حفظ التعديلات»');
  const t1=await tot();await a.click('#rq126Save');await a.waitForFunction(()=>document.querySelector('#rq126Save')?.disabled&&/محفوظة/.test(document.querySelector('#rq126Msg')?.textContent||''),null,{timeout:15000});
  ok(q(`select (project->>'name')||'|'||(input->>'assets')||'|'||(quote->>'total') from nv_requests where code='${R.code}'`)===`مدارس الشمال|2500|${t1.toFixed(2)}`,'saving stores the project data and the server price (= the live price '+t1+')');
@@ -46,8 +46,8 @@ const R=JSON.parse(q(`set role anon; select nv_request_new('{"name":"أحمد","
    await a.waitForFunction(t=>{const c=document.querySelector(`[data-tp126=${t}]`);return c&&!document.querySelector('[data-up126w]')&&c.dataset.st!=='none'},tpl,{timeout:20000});await a.waitForTimeout(300);return a.getAttribute(`[data-tp126=${tpl}]`,'data-st')};
  const b1=await fill(FB,'b1.xlsx',wb=>{const ws=wb.getWorksheet('المباني');[['B1','مدرسة 1','','بريدة','','','كبير','نعم'],['B2','مدرسة 2','','بريدة','','','وسط','لا'],['B3','مدرسة 3','','عنيزة','','','صغير','']].forEach((r,i)=>ws.getRow(i+2).values=r)});
  ok((await up('buildings',b1))==='ok'&&/3 سطراً/.test(await a.textContent('[data-tp126=buildings]')),'a good buildings file is accepted');
- ok(!!(await a.$('[data-lock126=b]'))&&await a.$eval('[data-pcb="كبير"]',e=>e.disabled&&e.value==='1')&&await a.$eval('#pc_far',e=>e.value==='1'),'the buildings by size and the far ones now come from the file (locked)');
- const t2=await tot();const e2=sv({mode:'service',kind:'validation',levels:4,assets:2500,labels:0,buildings:{'كبير':1,'وسط':1,'صغير':1},far:1,reports:'',view_months:0});
+ ok(!!(await a.$('[data-lock126=b]'))&&/لا يؤثر في السعر/.test(await a.textContent('[data-lock126=b]')),'the building count now comes from the file and is marked as not affecting the price (NV139)');
+ const t2=await tot();const e2=sv(await a.evaluate(()=>window.pc125In?pc125In():PC125.i));
  ok(Math.abs(t2-e2)<0.01&&Math.abs(+q(`select quote->>'total' from nv_requests where code='${R.code}'`)-e2)<0.01,'the shown and the stored price are the server price of the file counts ('+t2+')');
  const [dl2]=await Promise.all([a.waitForEvent('download'),a.click('[data-dl126=assets]')]);const FA=SPD+'/a.xlsx';await dl2.saveAs(FA);
  const a1=await fill(FA,'a1.xlsx',wb=>{const ws=wb.getWorksheet('سجل الأصول');ws.getRow(2).values=['B1','1','101','','تكييف','مكيف','','T1','','','','',2];ws.getRow(3).values=['B9','1','102','','تكييف','مكيف','','T2','','','','',1]});

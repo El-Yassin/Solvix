@@ -24,7 +24,7 @@ select pg_temp.ok(pg_temp.fails($q$select nv_request_page(repeat('b',64))$q$,'in
 create temp table u1 as select nv_request_update((select j->>'token' from r),'{"input":{"mode":"service","kind":"validation","levels":5,"assets":2000,"buildings":{"كبير":1,"وسط":2}},"project":{"name":"مدارس الشمال","city":"بريدة","start":"2027-01-15","notes":"عاجل","x":"y"}}') j;grant select on u1 to public;
 select pg_temp.ok((select j->'project'='{"name":"مدارس الشمال","city":"بريدة","start":"2027-01-15","notes":"عاجل"}' and (j->'input'->>'levels')::int=5 from u1),'the client edits the project data (unknown keys dropped)');
 select pg_temp.ok((select (j->'quote'->>'total')::numeric > (select (j->'quote'->>'total')::numeric from r) from u1),'the stored price follows the new data');
-select pg_temp.ok(pg_temp.fails($q$select nv_request_update((select j->>'token' from r),'{"input":{"mode":"service","assets":0}}')$q$,'buildings or assets required'),'an input that cannot be priced is refused');
+select pg_temp.ok(pg_temp.fails($q$select nv_request_update((select j->>'token' from r),'{"input":{"mode":"service","assets":0}}')$q$,'positive asset count required'),'an input that cannot be priced is refused');
 -- upload the buildings file
 create temp table b1 as select nv_request_upload((select j->>'token' from r),'buildings',pg_temp.pl('buildings',(select j->>'code' from r),'[["B1","مدرسة 1","","بريدة","","","كبير","نعم"],["B2","مدرسة 2","","بريدة","","","وسط","لا"],["B3","مدرسة 3","","عنيزة","","","وسط",""],["B4","مدرسة 4","","عنيزة","","","صغير","نعم"]]')) j;grant select on b1 to public;
 select pg_temp.ok((select (j->'files'->'buildings'->>'ok')::boolean and (j->'files'->'buildings'->>'rows')::int=4 from b1),'a good buildings file is accepted and stored');
