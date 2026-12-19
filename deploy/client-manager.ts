@@ -101,8 +101,16 @@ function subscriptionHtml(c) {
 function welcomeHtml(c,pw=null) {
  return `<div dir="rtl" style="font-family:Tahoma,Arial;line-height:1.9"><h2>مرحباً بك في Solvix</h2><p>أهلاً ${esc(c.contact_name)}، تم تجهيز حساب ${esc(c.name)}.</p><p><a href="${esc(clientLink(c))}">الدخول إلى منصة Solvix</a></p>${pw?`<p>البريد: <b dir="ltr">${esc(c.email)}</b><br>كلمة المرور الأولية: <b dir="ltr">${esc(pw)}</b></p><p>يرجى تغيير كلمة المرور بعد تسجيل الدخول من قائمة حسابك.</p>`:'<p>أُرسلت بيانات الدخول في رسالة مستقلة إلى صاحب الحساب فقط.</p>'}${subscriptionHtml(c)}</div>`;
 }
-// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+// NV146: Brevo first; if it fails and a Resend key is also set, Resend is tried before giving up.
 async function sendMail(env,fetchImpl,m){
+ if(env.BREVO_API_KEY&&env.RESEND_API_KEY){
+  try{return await sendMail0(env,fetchImpl,m)}catch(e){
+   try{return await sendMail0({...env,BREVO_API_KEY:''},fetchImpl,m)}catch(e2){throw Error(String(e?.message||e)+' | Resend: '+String(e2?.message||e2))}}
+ }
+ return sendMail0(env,fetchImpl,m);
+}
+// NV103: one sender for every mail — Brevo (free plan; BREVO_API_KEY, the MAIL_FROM address verified in Brevo → Senders) when set, else Resend.
+async function sendMail0(env,fetchImpl,m){
  const from=String(env.MAIL_FROM||'').trim();if(!from)throw Error('mail not configured: MAIL_FROM');
  const cc=(m.cc||[]).filter(x=>x&&!(m.to||[]).includes(x)),att=m.attachments||[];
  if(env.BREVO_API_KEY){

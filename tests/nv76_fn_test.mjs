@@ -42,9 +42,12 @@ await test('NV142: a mail failure names its reason without secrets (no settings 
  const brevo=(msg,st=401)=>async(url,o)=>{if(String(url).includes('brevo'))return new Response(JSON.stringify({code:'unauthorized',message:msg}),{status:st});return fetchImpl(url,o)};
  assert.equal((await run({MAIL_FROM:''})).error,'mail not configured');
  assert.equal((await run({RESEND_API_KEY:''})).error,'mail not configured');
- assert.equal((await run({BREVO_API_KEY:'b'},brevo('We have detected you are using an unrecognised IP address 1.2.3.4. If you performed this action make sure to add the new IP address in this link'))).error,'mail ip blocked');
- assert.equal((await run({BREVO_API_KEY:'b'},brevo('Sender is not valid. Please check your sender in Senders',400))).error,'mail sender not verified');
- assert.equal((await run({BREVO_API_KEY:'b'},brevo('Key not found'))).error,'mail key invalid');
- assert.equal((await run({BREVO_API_KEY:'b'},brevo('Unable to send email. Your SMTP account is not yet activated. Please contact us at contact@brevo.com',403))).error,'mail account not active');
+ assert.equal((await run({BREVO_API_KEY:'b',RESEND_API_KEY:''},brevo('We have detected you are using an unrecognised IP address 1.2.3.4. If you performed this action make sure to add the new IP address in this link'))).error,'mail ip blocked');
+ assert.equal((await run({BREVO_API_KEY:'b',RESEND_API_KEY:''},brevo('Sender is not valid. Please check your sender in Senders',400))).error,'mail sender not verified');
+ assert.equal((await run({BREVO_API_KEY:'b',RESEND_API_KEY:''},brevo('Key not found'))).error,'mail key invalid');
+ assert.equal((await run({BREVO_API_KEY:'b',RESEND_API_KEY:''},brevo('Unable to send email. Your SMTP account is not yet activated. Please contact us at contact@brevo.com',403))).error,'mail account not active');
  const r=await run({BREVO_API_KEY:'secret-brevo-key'},brevo('We have detected you are using an unrecognised IP address'));assert.ok(!JSON.stringify(r).includes('secret-brevo-key'),'the key never reaches the page')});
 console.log(passed+' NV76 function tests passed');
+await test('NV146: Brevo refused but a Resend key is set → the code goes out through Resend',async()=>{state.status='sent';
+ const h=makeHandler({...env,BREVO_API_KEY:'b'},()=>central,async(url,o)=>{if(String(url).includes('brevo'))return new Response(JSON.stringify({message:'Your SMTP account is not yet activated'}),{status:400});return fetchImpl(url,o)});
+ const r=await (await h(new Request('https://x',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'otp',token:TOKEN})}))).json();assert.equal(r.ok,true)});
