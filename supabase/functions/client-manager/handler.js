@@ -394,6 +394,20 @@ Deno.serve(async req=>{
     checked(await central.from('nv_client_projects').update({remote_id:rid,sync_status:'ok',sync_error:warn,synced_at:new Date().toISOString()}).eq('id',r.id));
     await audit('PROJECT_PUSH',c.id,{project:r.code,remote:rid});result={remote_id:rid,...(warn?{warning:warn}:{})};
    }catch(e){await fail(e)}
+  }else if(body.action==='project_delete'){
+   // NV148: a project is removed from the owner's database (only when it holds no building / asset there), then from the registry
+   const r=(checked(await central.from('nv_client_projects').select('*').eq('id',String(body.project_id||'')))||[])[0];
+   if(!r||r.client_id!==c.id)throw Error('المشروع غير موجود لهذا المالك.');
+   const why=String(body.reason||'').trim();if(why.length<3)throw Error('اكتب سبب الحذف.');
+   if(r.remote_id&&c.provisioned_at){
+    const sb=await remote(c),rid=r.remote_id;
+    const cnt=async(t,col)=>{try{const q=await sb.from(t).select('id',{count:'exact',head:true}).eq(col,rid);if(q.error)throw q.error;return q.count||0}catch(e){if(/does not exist|Could not find/.test(String(e.message||e)))return 0;throw e}};
+    const nb=await cnt('nv_schools','project_id'),nl=await cnt('nv_project_buildings','project_id'),na=await cnt('nv_collections','project_id');
+    if(nb||nl||na)throw Error(`في المشروع داخل قاعدة المالك ${nb+nl} مبنى و${na} أصل؛ انقل المباني إلى مشروع آخر أو احذفها أولاً.`);
+    checked(await sb.from('nv_projects').delete().eq('id',rid));
+   }
+   checked(await central.rpc('nv_cproj_delete',{p_id:r.id,p_reason:why}));
+   await audit('PROJECT_DELETE',c.id,{project:r.code,remote:r.remote_id||null,reason:why});result={deleted:r.code};
   }else if(body.action==='projects_sync'){
    // NV98: projects made inside the owner's database join the registry; linked ones take the owner's current state
    const sb=await remote(c),list=checked(await sb.from('nv_projects').select('*'))||[],reg=checked(await central.from('nv_client_projects').select('id,code,remote_id').eq('client_id',c.id))||[];

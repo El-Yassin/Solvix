@@ -6,6 +6,11 @@ module.exports=function({clients,err,mails}){
  const row=r=>{const c=clients.find(x=>x.id===r.client_id)||{};return {...r,client_name:c.name,client_code:c.code,client_status:c.status,client_ready:!!c.provisioned_at}};
  const ok=d=>({data:d,error:null}),agrOk=a=>a&&typeof a==='object'&&!Array.isArray(a)&&Object.keys(a).every(k=>['ok','approver','levels','scope','kind_note','owner','other','agreed_at','agreed_by'].includes(k));
  const fn=(s,me)=>{
+  if(s.op==='fn'&&s.name==='client-manager'&&(s.body||{}).action==='project_delete'){const b=s.body;if(!me.sys)return err('only the system administrator');mails.push({fn:s.name,body:b,role:me.role});
+   const c=clients.find(x=>x.id===b.client_id),r=reg.find(x=>x.id===b.project_id&&x.client_id===b.client_id);if(!c||!r)return ok({ok:false,error:'المشروع غير موجود لهذا المالك.'});
+   if(String(b.reason||'').trim().length<3)return ok({ok:false,error:'اكتب سبب الحذف.'});const R=remote[c.id]||[],p=R.find(x=>x.id===r.remote_id);
+   if(p&&p.buildings)return ok({ok:false,error:`في المشروع داخل قاعدة المالك ${p.buildings} مبنى و0 أصل؛ انقل المباني إلى مشروع آخر أو احذفها أولاً.`});
+   if(p)R.splice(R.indexOf(p),1);reg.splice(reg.indexOf(r),1);return ok({ok:true,deleted:r.code})}
   if(s.op==='fn'&&s.name==='client-manager'&&['project_push','projects_sync'].includes((s.body||{}).action)){const b=s.body;if(!me.sys)return err('only the system administrator');mails.push({fn:s.name,body:b,role:me.role});
    const c=clients.find(x=>x.id===b.client_id);if(!c)return ok({ok:false,error:'invalid client id'});const R=remote[c.id]||(remote[c.id]=[]);
    if(b.action==='project_push'){const r=reg.find(x=>x.id===b.project_id&&x.client_id===c.id);if(!r)return ok({ok:false,error:'المشروع غير موجود لهذا المالك.'});
@@ -27,6 +32,11 @@ module.exports=function({clients,err,mails}){
     if(p.starts_on&&p.ends_on&&p.ends_on<p.starts_on)return err('end before start');if(reg.some(x=>x.client_id===cid&&x.code.toLowerCase()===cd.toLowerCase()&&x.id!==p.id))return err('project code in use for this owner');
     if(cur){if(cur.kind!==kind&&(cur.agreement||{}).agreed_at)return err('agreement approved: kind locked');Object.assign(cur,{name:nm,kind,status:st,starts_on:p.starts_on||null,ends_on:p.ends_on||null,notes:p.notes??cur.notes,sync_status:'pending'});return ok(row(cur))}
     const r={id:crypto.randomUUID(),client_id:cid,code:cd,name:nm,kind,status:st,starts_on:p.starts_on||null,ends_on:p.ends_on||null,notes:p.notes||'',agreement:{},remote_id:null,sync_status:'pending',sync_error:null,created_at:new Date().toISOString()};reg.push(r);return ok(row(r))}
+   case 'nv_cproj_delete':{if(!me.sys)return err('only the platform owner');const r=reg.find(x=>x.id===a.p_id);if(!r)return err('project not found');if(String(a.p_reason||'').trim().length<3)return err('reason required');if(r.remote_id)return err('project exists in the owner database');reg.splice(reg.indexOf(r),1);return ok({ok:true,code:r.code})}
+   case 'nv_client_ties':{if(!me.sys)return err('only the platform owner');code();const c=clients.find(x=>x.id===a.p_id);if(!c)return err('client not found');return ok({name:c.name,code:c.code,provisioned:!!c.provisioned_at,project_url:c.project_url,projects:reg.filter(x=>x.client_id===c.id).length,contracts:0,contracts_open:0,invoices:0,plan:0,files:0,requests:0})}
+   case 'nv_client_delete':{if(!me.sys)return err('only the platform owner');code();const c=clients.find(x=>x.id===a.p_id);if(!c)return err('client not found');if(String(a.p_reason||'').trim().length<3)return err('reason required');
+    if(![String(c.code||'').toLowerCase(),String(c.name).trim().toLowerCase()].includes(String(a.p_confirm||'').trim().toLowerCase())||!String(a.p_confirm||'').trim())return err('confirmation does not match');if(reg.some(x=>x.client_id===c.id))return err('owner has projects');
+    clients.splice(clients.indexOf(c),1);return ok({ok:true,code:c.code,name:c.name,provisioned:!!c.provisioned_at})}
    case 'nv_cproj_code_preview':{if(!me.sys)return err('only the platform owner');const oc=(clients.find(c=>c.id===a.p_client)||{}).code||'CL';const n=reg.filter(x=>x.client_id===a.p_client&&/-P\d{1,4}$/.test(x.code)).reduce((m,x)=>Math.max(m,+x.code.match(/-P(\d+)$/)[1]),0)+1;return ok(oc+'-P'+String(n).padStart(2,'0'))}
    case 'nv_cproj_brand':{if(!me.sys)return err('only the platform owner');const r=reg.find(x=>x.id===a.p_id);if(!r)return err('project not found');if(!['on','off','default'].includes(a.p_signoff||'default'))return err('invalid sign-off');
     const L=a.p_logos;Object.assign(r,{logos:L&&(L.client||L.consultant||L.owner)?L:null,signoff:a.p_signoff==='on'?true:a.p_signoff==='off'?false:null,sync_status:'pending'});return ok(row(r))}
