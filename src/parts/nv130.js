@@ -16,6 +16,18 @@
 .lp58 .pc130 .row130 .nm{flex:1;min-width:0;font-weight:700;color:#0f172a;font-size:14.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lp58 .pc130 .row130 .nm input[type=checkbox]{width:18px;height:18px;accent-color:#2563eb;flex-shrink:0;margin:0}
 .lp58 .pc130 .row130 .nm label{margin:0;cursor:pointer;display:flex;align-items:center;gap:8px}
+.lp58 .pc130 .est139{border:1px solid #bfdbfe;background:linear-gradient(180deg,#eff6ff,#fff);border-radius:14px;padding:14px;margin-top:8px}
+.lp58 .pc130 .eg139{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lp58 .pc130 .ef139{display:flex;flex-direction:column;gap:6px;margin:0;min-width:0;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px}
+.lp58 .pc130 .ef139 .el{display:flex;align-items:center;gap:6px;font-weight:700;color:#0f172a;font-size:13.5px;line-height:1.4}
+.lp58 .pc130 .ef139 .ei{font-size:16px}
+.lp58 .pc130 .ef139 input{width:100%;height:44px;border:1px solid #d6dee9;border-radius:10px;padding:0 12px;font:700 18px Cairo,Tahoma,sans-serif;text-align:center;color:#0f172a;background:#fff;box-sizing:border-box}
+.lp58 .pc130 .ef139 input:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.lp58 .pc130 .ef139 small{color:#64748b;font-size:12px;line-height:1.5}
+.lp58 .pc130 .er139{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:10px;background:#0f172a;color:#cbd5e1;font-size:13.5px}
+.lp58 .pc130 .er139 b{color:#fff;font-size:17px}
+.lp58 .pc130 .en139{margin:10px 0 0;color:#475569;font-size:12.5px;line-height:1.6}
+@media(max-width:760px){.lp58 .pc130 .eg139{grid-template-columns:1fr}}
 .lp58 .pc130 .inf{display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid #94a3b8;border-radius:50%;font-size:10.5px;color:#64748b;font-style:normal;cursor:help;font-weight:700}
 .lp58 .pc130 .pr{white-space:nowrap;font-weight:800;color:#0f172a;font-size:14px}.lp58 .pc130 .pr small{font-weight:500;color:#64748b;font-size:11.5px}
 .lp58 .pc130 .sp130{display:flex;align-items:center;border:1px solid #d6dee9;border-radius:10px;overflow:hidden;background:#fff;flex-shrink:0}
@@ -102,7 +114,8 @@ window.pc125Draw=function(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(
   const locked=typeof PC126!=='undefined'&&PC126.on&&!!PC126.page?.input?.from_file?.assets;
   if(locked){I.estimated=false;I.assets=+PC126.page.input.assets||0}
   const estimate=svc&&I.estimated&&!locked;
-  const estNum=(k,l,max)=>`<label class="nm">${l}<input type="number" min="0" max="${max}" step="1" data-est139="${k}" value="${Math.max(0,+I[k]||0)}" inputmode="numeric"></label>`;
+  const estNum=(k,l,h,ic,max)=>`<label class="ef139"><span class="el"><span class="ei">${ic}</span>${l}</span><input type="number" min="0" max="${max}" step="1" data-est139="${k}" value="${Math.max(0,+I[k]||0)}" inputmode="numeric" placeholder="0"><small>${h}</small></label>`;
+  const estRes=()=>{const r=+I.estimate_rooms||0,m=+I.estimate_per_room||0,sh=+I.estimate_shared||0;return `<span>${pc125Money(r)} غرفة × ${pc125Money(m)} أصل${sh?` + ${pc125Money(sh)} مشتركة`:''}</span><b>≈ ${pc125Money(Math.min(10000000,r*m+sh))} أصل</b>`};
   const assetLine=svc?`الأصل الواحد: <b>${r130((+(P.service||{}).asset||0)*kn*lm)}</b> — ${+I.assets||0} أصل = <b>${r130((+I.assets||0)*(+(P.service||{}).asset||0)*kn*lm)}</b>`
     :`سجل الأصول لـ ${pc125Money(+I.assets||0)} أصل: <b>${r130((+I.assets||0)*pc130Tier(P,+I.assets||0)*kn*lm)}</b> شهرياً`;
   const tiers=(R.tiers||[]).map((t,i,a)=>`${+t.upto?`حتى ${pc125Money(t.upto)}`:`أكثر من ${pc125Money((a[i-1]||{}).upto||0)}`}: ${pc125Money(t.price)} ر.س`).join(' · ');
@@ -111,7 +124,7 @@ window.pc125Draw=function(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(
     <p style="margin:10px 0 0"><a href="#home/projects">ما الفرق بين الأنواع؟</a></p></div>
    <div class="stp">${h('كم أصلاً في سجلكم؟')}<p>كل ما تريدونه في السجل: أجهزة التكييف، الكهرباء، الأثاث، المركبات، الأجهزة الطبية…${svc?'':' السعر للأصل يقل كلما زاد العدد، والمستخدمون الأساسيون مشمولون.'}</p>
     ${svc&&!locked?`<div class="row130"><span class="nm"><label><input type="checkbox" data-estmode139 ${estimate?'checked':''}> لا أعرف العدد بدقة — احسب تقديراً</label></span></div>`:''}
-    ${estimate?`<div class="row130" style="flex-wrap:wrap">${estNum('estimate_rooms','عدد الغرف / المساحات',10000000)}${estNum('estimate_per_room','متوسط الأصول بكل غرفة (حسب تقديركم)',100000)}${estNum('estimate_shared','أصول إضافية بالمناطق المشتركة',10000000)}<small>تقدير = الغرف × متوسط الأصول + الأصول المشتركة. السعر استرشادي حتى تأكيد العدد.</small></div>`:''}
+    ${estimate?`<div class="est139"><div class="eg139">${estNum('estimate_rooms','عدد الغرف والمساحات','فصول، مكاتب، ممرات، دورات مياه…','🚪',10000000)}${estNum('estimate_per_room','متوسط الأصول بالغرفة','تقديركم لعدد الأصول في الغرفة الواحدة','📦',100000)}${estNum('estimate_shared','أصول المناطق المشتركة','ساحات، مداخل، أسطح، غرف خدمات (اختياري)','🏢',10000000)}</div><div class="er139" data-est139r>${estRes()}</div><p class="en139">ℹ️ السعر استرشادي حتى تأكيد العدد الفعلي؛ العرض الرسمي يُصدر بعد تأكيده.</p></div>`:''}
     <div class="sl130"><input type="range" min="0" max="${PC130.S.length-1}" step="1" value="${near(+I.assets||0)}" data-sl130 aria-label="عدد الأصول" ${estimate?'disabled':''}><div class="big"><input type="number" id="pc_assets" data-pc="assets" min="0" inputmode="numeric" ${estimate?'disabled':''} value="${+I.assets||0}" aria-label="عدد الأصول"></div></div>
     <div class="ln130" data-ln130="assets">${assetLine}</div>${svc||!tiers?'':`<div class="note130">سعر الأصل شهرياً: ${esc(tiers)}</div>`}
     <div class="row130"><span class="nm"><label for="pc_levels">مستويات تصنيف الأصول ${inf130('مثال: فئة ← نظام ← نوع ← أصل = 4 مستويات. كل مستوى يزيد التفصيل والسعر.')}</label></span><select id="pc_levels" data-pc="levels" style="width:auto">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${+I.levels===n?'selected':''}>${n} مستويات${(P.levels||{})[n]&&+(P.levels||{})[n]!==1?` (× ${(P.levels||{})[n]})`:''}</option>`).join('')}</select></div></div>`;
@@ -174,7 +187,7 @@ ${!P.after_sales_v140||(+I.view_months&&!I.after_access)?`<div class="row130${+I
     l.innerHTML=svc?`الأصل الواحد: <b>${r130((+(P.service||{}).asset||0)*kn*lm)}</b> — ${a} أصل = <b>${r130(a*(+(P.service||{}).asset||0)*kn*lm)}</b>`:`سجل الأصول لـ ${pc125Money(a)} أصل: <b>${r130(a*pc130Tier(P,a)*kn*lm)}</b> شهرياً`;
     if(sl&&document.activeElement!==sl)sl.value=near(a)};
   const mark=x=>{const r=x.closest('.row130');if(r&&!r.querySelector('[data-pcm],[data-pcx]'))r.classList.toggle('on',+x.value>0)};
-  const calcEst=()=>{I.assets=Math.min(10000000,Math.max(0,(+I.estimate_rooms||0)*(+I.estimate_per_room||0)+(+I.estimate_shared||0)));const a=$('#pc_assets');if(a)a.value=I.assets;redrawLn()};
+  const calcEst=()=>{I.assets=Math.min(10000000,Math.max(0,(+I.estimate_rooms||0)*(+I.estimate_per_room||0)+(+I.estimate_shared||0)));const a=$('#pc_assets');if(a)a.value=I.assets;const er=box.querySelector('[data-est139r]');if(er)er.innerHTML=estRes();redrawLn()};
   const em=box.querySelector('[data-estmode139]');if(em)em.onchange=()=>{I.estimated=em.checked;if(I.estimated)calcEst();pc125Draw();pc125Quote()};
   box.querySelectorAll('[data-est139]').forEach(x=>x.oninput=()=>{I[x.dataset.est139]=Math.min(+x.max,Math.max(0,Math.floor(+x.value||0)));calcEst();pc125Quote()});
   box.querySelectorAll('[data-pc]').forEach(x=>x.oninput=x.onchange=()=>{const k=x.dataset.pc;I[k]=x.tagName==='SELECT'&&!['levels'].includes(k)?x.value:(+x.value||0);
