@@ -47,10 +47,9 @@ const rq126Proj=()=>{const g=id=>{const x=$('#'+id);return x?x.value.trim():unde
 const rq126Key=()=>JSON.stringify([PC125.i,rq126Proj()]);
 /* the input the live price uses: the file counts win where a good file exists */
 window.pc125In=function(){const I=PC125.i;if(!PC126.on||!PC126.page)return I;const pi=PC126.page.input||{},ff=pi.from_file||{},o={...I};
-  if(ff.buildings&&I.mode==='service'&&pi.mode==='service'){o.buildings=pi.buildings;o.far=pi.far}if(ff.assets)o.assets=pi.assets;return o};
+  if(ff.buildings&&I.mode==='service'&&pi.mode==='service'){o.buildings=pi.buildings;o.building_count=pi.building_count??ff.buildings}if(ff.assets){o.assets=pi.assets;o.estimated=false};return o};
 window.pc125After=function(box){if(!PC126.on||!PC126.page)return;const pg=PC126.page,pi=pg.input||{},ff=pi.from_file||{},ed=pg.editable;
-  if(ff.buildings&&PC125.i.mode==='service'){box.querySelectorAll('[data-pcb]').forEach(x=>{x.value=+((pi.buildings||{})[x.dataset.pcb])||0;x.disabled=true});const f=$('#pc_far');if(f){f.value=+pi.far||0;f.disabled=true}
-    const st=box.querySelector('[data-pcb]');st&&st.closest('.stp').insertAdjacentHTML('beforeend',`<div class="lockn" data-lock126="b">📎 من ملف المباني المرفوع (${ff.buildings} مبنى) — لتغييرها عدّل الملف وارفعه</div>`)}
+  if(ff.buildings&&PC125.i.mode==='service'){const x=$('#pc_bcount');if(x){x.value=+ff.buildings;x.disabled=true;x.closest('.stp').insertAdjacentHTML('beforeend',`<div class="lockn" data-lock126="b">📎 عدد المباني من الملف (${ff.buildings}) — لا يؤثر في السعر.</div>`)}}
   if(ff.assets){const a=$('#pc_assets');if(a){a.value=+pi.assets||0;a.disabled=true;a.closest('.stp').insertAdjacentHTML('beforeend',`<div class="lockn" data-lock126="a">📎 عدد الأصول من سجل الأصول المرفوع (${ff.assets} سطراً)</div>`)}}
   if(!ed)box.querySelectorAll('input,select,button').forEach(x=>x.disabled=true);
   box.querySelectorAll('input,select,button').forEach(x=>{if(!x.__r126){x.__r126=1;x.addEventListener('input',rq126Dirty);x.addEventListener('change',rq126Dirty);x.addEventListener('click',()=>setTimeout(rq126Dirty,0))}})};

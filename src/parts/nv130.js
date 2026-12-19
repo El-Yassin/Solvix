@@ -80,7 +80,7 @@
 <script id="nv-nv130">
 /* NV130 — the price calculator redrawn in the open-pricing style (the owner chose to show every unit price):
    rent: assets (slider + box) → users and per-user features → add-ons by group (fixed monthly) → one-time services → hosting and term;
-   service: assets → buildings by size → reports / viewing. Every unit price comes from nv_price_public (the current table, NV130 keys
+   service: asset count → geographical scope → reports / viewing. Every unit price comes from nv_price_public (the current table, NV130 keys
    filled), every total from nv_price_quote (server). The quote panel shows the monthly subscription, the one-time costs, the first year
    and the whole term with VAT, a local quote reference, «تنزيل العرض (PDF)» and «تحدث مع المبيعات». Prices in Saudi riyals. */
 const PC130={ref:'',S:[0,50,100,250,500,1000,2500,5000,10000,25000,50000,100000],
@@ -99,6 +99,10 @@ window.pc125Draw=function(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(
   const svc=I.mode==='service',R=P.rent||{},SV=R.svc||{},H=R.host||{},M=P.modules||{},kn=(P.kinds[I.kind]||{}).mult||1,lm=(P.levels||{})[I.levels]||1;
   let no=0;const h=t=>`<h3><i>${++no}</i>${t}</h3>`;
   const near=a=>{let b=0;PC130.S.forEach((s,i)=>{if(Math.abs(s-a)<Math.abs(PC130.S[b]-a))b=i});return b};
+  const locked=typeof PC126!=='undefined'&&PC126.on&&!!PC126.page?.input?.from_file?.assets;
+  if(locked){I.estimated=false;I.assets=+PC126.page.input.assets||0}
+  const estimate=svc&&I.estimated&&!locked;
+  const estNum=(k,l,max)=>`<label class="nm">${l}<input type="number" min="0" max="${max}" step="1" data-est139="${k}" value="${Math.max(0,+I[k]||0)}" inputmode="numeric"></label>`;
   const assetLine=svc?`الأصل الواحد: <b>${r130((+(P.service||{}).asset||0)*kn*lm)}</b> — ${+I.assets||0} أصل = <b>${r130((+I.assets||0)*(+(P.service||{}).asset||0)*kn*lm)}</b>`
     :`سجل الأصول لـ ${pc125Money(+I.assets||0)} أصل: <b>${r130((+I.assets||0)*pc130Tier(P,+I.assets||0)*kn*lm)}</b> شهرياً`;
   const tiers=(R.tiers||[]).map((t,i,a)=>`${+t.upto?`حتى ${pc125Money(t.upto)}`:`أكثر من ${pc125Money((a[i-1]||{}).upto||0)}`}: ${pc125Money(t.price)} ر.س`).join(' · ');
@@ -106,16 +110,20 @@ window.pc125Draw=function(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(
    <div class="stp">${h('نوع المشروع')}<p>يحدد طريقة العمل والمطلوب منكم والسعر.</p><div class="ch" role="radiogroup">${Object.entries(P.kinds).map(([k,v])=>`<button type="button" role="radio" aria-checked="${I.kind===k}" class="${I.kind===k?'on':''}" data-pckind="${k}"><b>${esc(v.l)}</b><small>${esc(PC125_KIND[k]||'')}${+v.mult&&+v.mult!==1?` (× ${esc(String(v.mult))})`:''}</small></button>`).join('')}</div>
     <p style="margin:10px 0 0"><a href="#home/projects">ما الفرق بين الأنواع؟</a></p></div>
    <div class="stp">${h('كم أصلاً في سجلكم؟')}<p>كل ما تريدونه في السجل: أجهزة التكييف، الكهرباء، الأثاث، المركبات، الأجهزة الطبية…${svc?'':' السعر للأصل يقل كلما زاد العدد، والمستخدمون الأساسيون مشمولون.'}</p>
-    <div class="sl130"><input type="range" min="0" max="${PC130.S.length-1}" step="1" value="${near(+I.assets||0)}" data-sl130 aria-label="عدد الأصول"><div class="big"><input type="number" id="pc_assets" data-pc="assets" min="0" inputmode="numeric" value="${+I.assets||0}" aria-label="عدد الأصول"></div></div>
+    ${svc&&!locked?`<div class="row130"><span class="nm"><label><input type="checkbox" data-estmode139 ${estimate?'checked':''}> لا أعرف العدد بدقة — احسب تقديراً</label></span></div>`:''}
+    ${estimate?`<div class="row130" style="flex-wrap:wrap">${estNum('estimate_rooms','عدد الغرف / المساحات',10000000)}${estNum('estimate_per_room','متوسط الأصول بكل غرفة (حسب تقديركم)',100000)}${estNum('estimate_shared','أصول إضافية بالمناطق المشتركة',10000000)}<small>تقدير = الغرف × متوسط الأصول + الأصول المشتركة. السعر استرشادي حتى تأكيد العدد.</small></div>`:''}
+    <div class="sl130"><input type="range" min="0" max="${PC130.S.length-1}" step="1" value="${near(+I.assets||0)}" data-sl130 aria-label="عدد الأصول" ${estimate?'disabled':''}><div class="big"><input type="number" id="pc_assets" data-pc="assets" min="0" inputmode="numeric" ${estimate?'disabled':''} value="${+I.assets||0}" aria-label="عدد الأصول"></div></div>
     <div class="ln130" data-ln130="assets">${assetLine}</div>${svc||!tiers?'':`<div class="note130">سعر الأصل شهرياً: ${esc(tiers)}</div>`}
     <div class="row130"><span class="nm"><label for="pc_levels">مستويات تصنيف الأصول ${inf130('مثال: فئة ← نظام ← نوع ← أصل = 4 مستويات. كل مستوى يزيد التفصيل والسعر.')}</label></span><select id="pc_levels" data-pc="levels" style="width:auto">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${+I.levels===n?'selected':''}>${n} مستويات${(P.levels||{})[n]&&+(P.levels||{})[n]!==1?` (× ${(P.levels||{})[n]})`:''}</option>`).join('')}</select></div></div>`;
   if(svc){
-    html+=`<div class="stp">${h('المباني')}<p>عدد المباني حسب حجمها؛ السعر للمبنى الواحد.</p>
-      ${P.sizes.map(s=>`<div class="row130${+I.buildings[s]?' on':''}"><span class="nm">مبانٍ ${esc(s)}</span><span class="pr">${r130(((P.service||{}).bld||{})[s]*kn)}<small>/مبنى</small></span>${sp130(`data-pcb="${esc(s)}" aria-label="مبانٍ ${esc(s)}"`,+I.buildings[s]||0)}</div>`).join('')}
-      <div class="row130${+I.far?' on':''}"><span class="nm"><label for="pc_far">منها في مدن بعيدة ${inf130('تُضاف نسبة من متوسط سعر المبنى لكل مبنى بعيد.')}</label></span><span class="pr">+${esc(String((P.service||{}).far_pct||0))}٪<small>/مبنى</small></span>${sp130(`id="pc_far" data-pc="far"`,I.far)}</div></div>
-     <div class="stp">${h('التقارير والاطلاع')}<p>ما تستلمونه في النهاية، ومدة الاطلاع على المنصة بعد التسليم.</p>
+    html+=`<div class="stp">${h('نطاق الحصر والمواقع')}<p>عدد المباني للتخطيط فقط ولا يُحتسب سعر للمبنى. الموقع الجغرافي الواحد قد يضم عدة مبانٍ.</p>
+      <div class="row130"><span class="nm"><label for="pc_bcount">إجمالي المباني (اختياري)</label></span><span class="pr">بدون رسوم</span>${sp130('id="pc_bcount" data-pc="building_count"',I.building_count??Object.values(I.buildings||{}).reduce((a,b)=>a+(+b||0),0),{max:100000})}</div>
+      <div class="row130"><span class="nm"><label for="pc_sites">عدد المواقع الجغرافية</label></span><span class="pr">${r130(P.service?.site_visit||0)}<small>/موقع</small></span>${sp130('id="pc_sites" data-pc="site_count"',I.site_count??0,{max:100000})}</div>
+      <div class="row130"><span class="nm"><label for="pc_remote_sites">منها مواقع بعيدة</label></span><span class="pr">${r130(P.service?.remote_visit||0)}<small>/موقع بعيد</small></span>${sp130('id="pc_remote_sites" data-pc="remote_sites"',I.remote_sites??0,{max:100000})}</div>
+      ${+P.service?.project_setup?`<div class="row130"><span class="nm">تجهيز المشروع (مرة واحدة)</span><span class="pr">${r130(P.service.project_setup)}</span></div>`:''}</div>
+     <div class="stp">${h('التقارير والملصقات')}<p>ما تستلمونه في نهاية الحصر.</p>
       <div class="row130"><span class="nm"><label for="pc_reports">التقارير</label></span><select id="pc_reports" data-pc="reports" style="width:auto;max-width:100%"><option value="">الأساسية مع السجل — بدون رسوم</option>${Object.entries(P.reports||{}).filter(([k,v])=>v.amount===undefined||+v.amount>0).map(([k,v])=>`<option value="${esc(k)}" ${I.reports===k?'selected':''}>${esc(v.l)}${v.amount!=null?' — '+r130(v.amount):''}</option>`).join('')}</select></div>
-      <div class="row130${+I.view_months?' on':''}"><span class="nm"><label for="pc_view_months">أشهر الاطلاع على المنصة بعد التسليم</label></span><span class="pr">${r130((P.service||{}).view_month)}<small>/شهر</small></span>${sp130(`id="pc_view_months" data-pc="view_months"`,I.view_months,{max:60})}</div>
+${!P.after_sales_v140||(+I.view_months&&!I.after_access)?`<div class="row130${+I.view_months?' on':''}"><span class="nm"><label for="pc_view_months">أشهر الاطلاع على المنصة بعد التسليم</label></span><span class="pr">${r130((P.service||{}).view_month)}<small>/شهر</small></span>${sp130(`id="pc_view_months" data-pc="view_months"`,I.view_months,{max:60})}</div>`:''}
       <div class="row130${+I.labels?' on':''}"><span class="nm"><label for="pc_labels">ملصقات QR مطبوعة (اختياري)</label></span><span class="pr">${r130(P.label)}<small>/ملصق</small></span>${sp130(`id="pc_labels" data-pc="labels"`,I.labels)}</div></div>`;
   }else{
     const ent=Object.entries(M),pu=ent.filter(([k,v])=>v.per==='user'),org=ent.filter(([k,v])=>v.per!=='user');
@@ -136,9 +144,27 @@ window.pc125Draw=function(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(
       <div class="pills130"><span>المدة</span>${[[1,'شهري'],[12,'سنة'],[24,'سنتان'],[36,'3 سنوات']].map(([m,t])=>`<button type="button" data-term="${m}" class="${+I.months===m?'on':''}">${t}</button>`).join('')}<label for="pc_months" style="margin:0;font-size:12.5px;color:#64748b">أو أشهر</label><input type="number" id="pc_months" data-pc="months" min="1" max="60" value="${+I.months||12}"></div>
       <div class="pills130"><span>الدفع</span>${[['month','شهرياً'],['year','سنوياً مقدماً']].map(([b,t])=>`<button type="button" data-bill="${b}" class="${I.billing===b?'on':''}">${t}${b==='year'&&+P.yearly?` (−${esc(String(P.yearly))}٪)`:''}</button>`).join('')}</div>
       <div class="note130">كل مدة تبدأ بنفس السعر${+R.rise?`؛ ويزيد الاشتراك ${esc(String(R.rise))}٪ كل سنة بعد الأولى`:''}.${(P.terms||[]).length?' خصم للمدد الطويلة: '+(P.terms||[]).map(t=>`${t.min}+ شهراً ${t.pct}٪`).join('، ')+'.':''}</div></div>`}
+  if(P.after_sales_v140){
+    const A=Object.entries(P.addons||{}).filter(([k,v])=>v[I.mode]),sel=I.addons||{},acc=I.after_access||'none';
+    const extras=A.map(([k,v])=>`<div class="row130${+sel[k]?' on':''}"><span class="nm"><label>${v.unit==='month'?`<input type="checkbox" data-addon140="${esc(k)}" ${+sel[k]?'checked':''}>` : ''} ${esc(v.l)}</label></span><span class="pr">${r130(v.price)}<small>${v.unit==='month'?'/شهر':'/وحدة'}</small></span>${v.unit==='once'?sp130(`data-addon140="${esc(k)}" aria-label="${esc(v.l)}"`,sel[k]||0,{max:500}):''}</div>`).join('');
+    const serviceExtras=svc?`<div class="row130"><label class="nm" for="pc_training">جلسات تدريب إضافية</label><span class="pr">${r130(SV.training)}<small>/جلسة</small></span>${sp130('id="pc_training" data-pc="training"',I.training,{max:500})}</div>
+      <div class="row130"><label class="nm" for="pc_custom_days">تخصيص وربط مع الأنظمة</label><span class="pr">${r130(SV.custom)}<small>/يوم</small></span>${sp130('id="pc_custom_days" data-pc="custom_days"',I.custom_days,{max:500})}</div>
+      <div class="row130"><label class="nm"><input type="checkbox" data-pcx="whitelabel" ${I.whitelabel?'checked':''}> نسخة بشعاركم</label><span class="pr">${r130(SV.whitelabel)}</span></div>`:'';
+    if(extras||serviceExtras)html+=`<div class="stp">${h('الملحقات الاختيارية')}<p>اختر ما تحتاجه فقط. ${svc?'الخدمات الشهرية تبدأ بعد التسليم ولا تضاف إلى المبلغ المستحق الآن.':''}</p>${serviceExtras}${extras}</div>`;
+    if(svc)html+=`<div class="stp">${h('خدمات ما بعد التسليم')}<p>اشتراك منفصل يبدأ بعد التسليم وبموافقة جديدة، ولا يُدفع مع الحصر.</p>
+      <div class="ch" role="radiogroup">${[['none','التسليم فقط','استلام السجل بدون اشتراك'],['view','الاطلاع فقط',r130(P.service.view_month)+' / شهر'],['full','إدارة الأصول بالكامل','اشتراك المنصة حسب الأصول والمستخدمين']].map(([k,l,d])=>`<button type="button" role="radio" data-after140="${k}" aria-checked="${k===acc}" class="${k===acc?'on':''}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+      ${acc!=='none'||A.some(([k,v])=>v.unit==='month'&&+sel[k])?`<div class="row130"><label class="nm" for="pc_after_months">مدة الاشتراك بالأشهر</label>${sp130('id="pc_after_months" data-pc="after_months"',I.after_months||12,{min:1,max:60})}</div>`:''}
+      ${acc==='full'?`<div class="row130"><label class="nm" for="pc_after_users">عدد المستخدمين</label>${sp130('id="pc_after_users" data-pc="after_users"',I.after_users||5,{min:1,max:100000})}</div>
+        <div class="row130"><label class="nm" for="pc_after_host">الاستضافة</label><select id="pc_after_host" data-pc="after_host">${[['cloud','سحابية'],['onprem','على خوادمكم'],['enterprise','المؤسسات']].map(([k,l])=>`<option value="${k}" ${(I.after_host||'cloud')===k?'selected':''}>${l}</option>`).join('')}</select></div>
+        <div class="row130"><label class="nm" for="pc_after_billing">طريقة الدفع لاحقاً</label><select id="pc_after_billing" data-pc="after_billing"><option value="month">شهري</option><option value="year" ${I.after_billing==='year'?'selected':''}>سنوي مقدم</option></select></div>
+        ${Object.entries(M).map(([k,v])=>`<div class="row130"><label class="nm"><input type="checkbox" data-aftermod140="${esc(k)}" ${(I.after_modules||[]).includes(k)?'checked':''}> ${esc(v.l)}</label><span class="pr">${r130(v.month)}<small>${v.per==='user'?'/مستخدم/شهر (جميع المستخدمين)':'/شهر'}</small></span></div>`).join('')}`:''}</div>`;
+  }
   box.innerHTML=html;box.classList.toggle('nop130',!P.v130);
   const re=()=>{pc125Draw();pc125Quote()};
-  box.querySelectorAll('[data-pcmode]').forEach(b=>b.onclick=()=>{I.mode=b.dataset.pcmode;re()});
+  box.querySelectorAll('[data-pcmode]').forEach(b=>b.onclick=()=>{I.mode=b.dataset.pcmode;if(I.addons)I.addons=Object.fromEntries(Object.entries(I.addons).filter(([k])=>P.addons?.[k]?.[I.mode]));re()});
+  box.querySelectorAll('[data-after140]').forEach(b=>b.onclick=()=>{I.after_access=b.dataset.after140;I.view_months=0;I.after_months=I.after_months||12;I.after_users=I.after_users||5;re()});
+  box.querySelectorAll('[data-aftermod140]').forEach(x=>x.onchange=()=>{I.after_modules=(I.after_modules||[]).filter(k=>k!==x.dataset.aftermod140);if(x.checked)I.after_modules.push(x.dataset.aftermod140);pc125Quote()});
+  box.querySelectorAll('[data-addon140]').forEach(x=>{const f=()=>{I.addons=I.addons||{};const k=x.dataset.addon140,n=x.type==='checkbox'?(x.checked?1:0):Math.max(0,Math.min(500,Math.floor(+x.value||0)));if(n)I.addons[k]=n;else delete I.addons[k];if(x.type==='checkbox')re();else pc125Quote()};if(x.type==='checkbox')x.onchange=f;else x.oninput=f});
   box.querySelectorAll('[data-pckind]').forEach(b=>b.onclick=()=>{I.kind=b.dataset.pckind;re()});
   box.querySelectorAll('[data-host]').forEach(b=>b.onclick=()=>{I.host=b.dataset.host;re()});
   box.querySelectorAll('[data-term]').forEach(b=>b.onclick=()=>{I.months=+b.dataset.term;re()});
@@ -148,8 +174,11 @@ window.pc125Draw=function(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(
     l.innerHTML=svc?`الأصل الواحد: <b>${r130((+(P.service||{}).asset||0)*kn*lm)}</b> — ${a} أصل = <b>${r130(a*(+(P.service||{}).asset||0)*kn*lm)}</b>`:`سجل الأصول لـ ${pc125Money(a)} أصل: <b>${r130(a*pc130Tier(P,a)*kn*lm)}</b> شهرياً`;
     if(sl&&document.activeElement!==sl)sl.value=near(a)};
   const mark=x=>{const r=x.closest('.row130');if(r&&!r.querySelector('[data-pcm],[data-pcx]'))r.classList.toggle('on',+x.value>0)};
+  const calcEst=()=>{I.assets=Math.min(10000000,Math.max(0,(+I.estimate_rooms||0)*(+I.estimate_per_room||0)+(+I.estimate_shared||0)));const a=$('#pc_assets');if(a)a.value=I.assets;redrawLn()};
+  const em=box.querySelector('[data-estmode139]');if(em)em.onchange=()=>{I.estimated=em.checked;if(I.estimated)calcEst();pc125Draw();pc125Quote()};
+  box.querySelectorAll('[data-est139]').forEach(x=>x.oninput=()=>{I[x.dataset.est139]=Math.min(+x.max,Math.max(0,Math.floor(+x.value||0)));calcEst();pc125Quote()});
   box.querySelectorAll('[data-pc]').forEach(x=>x.oninput=x.onchange=()=>{const k=x.dataset.pc;I[k]=x.tagName==='SELECT'&&!['levels'].includes(k)?x.value:(+x.value||0);
-    if(k==='months')box.querySelectorAll('[data-term]').forEach(b=>b.classList.toggle('on',+b.dataset.term===I.months));if(k==='assets')redrawLn();if(k==='levels'){pc125Draw()}mark(x);pc125Quote()});
+    if(k==='months')box.querySelectorAll('[data-term]').forEach(b=>b.classList.toggle('on',+b.dataset.term===I.months));if(k==='assets')redrawLn();if(k==='site_count'&&+I.remote_sites>+I.site_count){I.remote_sites=I.site_count;const f=$('#pc_remote_sites');if(f)f.value=I.remote_sites}if(k==='levels'){pc125Draw()}mark(x);pc125Quote()});
   box.querySelectorAll('[data-pcb]').forEach(x=>x.oninput=()=>{I.buildings[x.dataset.pcb]=Math.max(0,+x.value||0);mark(x);pc125Quote()});
   box.querySelectorAll('[data-pmu]').forEach(x=>x.oninput=()=>{I.mod_users=I.mod_users||{};I.mod_users[x.dataset.pmu]=Math.max(1,+x.value||1);pc125Quote()});
   box.querySelectorAll('[data-pcm]').forEach(x=>x.onchange=()=>{const k=x.dataset.pcm;I.modules=(Array.isArray(I.modules)?I.modules:[]).filter(m=>m!==k);if(x.checked)I.modules.push(k);
@@ -160,7 +189,8 @@ window.pc125Draw=function(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(
   box.querySelectorAll('.sp130').forEach(s=>{const inp=s.querySelector('input');if(inp&&inp.disabled)s.querySelectorAll('button').forEach(b=>b.disabled=true)});
   if(window.pc125After)pc125After(box);
   {const a=$('#pc_assets');if(sl&&a&&a.disabled)sl.disabled=true;box.querySelectorAll('.sp130').forEach(s=>{const inp=s.querySelector('input');if(inp&&inp.disabled)s.querySelectorAll('button').forEach(b=>b.disabled=true)})}
-  pc125ReqForm()};
+  if(estimate)calcEst();pc125ReqForm()};
+function after140Html(q){const a=q?.after_sales;if(!a)return '';const money=n=>r130(n);return `<div data-after-summary140 style="margin-top:14px;padding:12px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;color:#172554"><b>خدمات ما بعد التسليم — عرض منفصل</b><div>لا يدخل في المبلغ المستحق الآن. يبدأ بعد التسليم بعرض واعتماد مستقلين.</div><table style="color:inherit;width:100%">${(a.lines||[]).map(l=>`<tr><td style="color:inherit">${esc(l.l)}</td><td style="color:inherit">${money(l.amount)}</td></tr>`).join('')}${(a.discounts||[]).map(l=>`<tr><td style="color:inherit">${esc(l.l)}</td><td style="color:inherit">− ${money(l.amount)}</td></tr>`).join('')}<tr><td style="color:inherit">شهرياً قبل الضريبة (السنة الأولى)</td><td style="color:inherit">${money(a.monthly)}</td></tr><tr><td style="color:inherit">الضريبة</td><td style="color:inherit">${money(a.vat)}</td></tr><tr><td style="color:inherit">إجمالي ${esc(a.months)} شهر شامل الضريبة</td><td style="color:inherit"><b>${money(a.total)}</b></td></tr></table>${a.min_applied?'<div>يشمل الحد الأدنى للتأجير.</div>':''}${a.contact?'السعر استرشادي — تواصل مع المبيعات.':''}${(a.warnings||[]).map(w=>'<div>'+esc(w)+'</div>').join('')}</div>`}
 window.pc125Res=function(){const res=$('#pc125Res');if(!res)return;res.style.opacity='';const q=PC125.q,I=PC125.i;
   const mb=$('[data-pc125bar]');if(mb)mb.textContent=q?(q.mode==='rent'&&q.monthly!=null&&!q.contact?r130(q.monthly)+' شهرياً':r130(q.total)):'—';
   const bb=$('#pc125Bar');if(bb&&!bb.onclick)bb.onclick=()=>$('#pc125Box').scrollIntoView({behavior:'smooth',block:'start'});
@@ -180,13 +210,13 @@ window.pc125Res=function(){const res=$('#pc125Res');if(!res)return;res.style.opa
    ${rent&&q.year1!=null?`<tr class="t" data-k130="year1"><td>${m>12?'السنة الأولى مع الرسوم لمرة واحدة':'الإجمالي مع الرسوم لمرة واحدة'} (قبل الضريبة)</td><td>${r130(m>12?q.year1:q.after)}</td></tr>`:''}
    ${q.min_applied?`<tr><td>رُفع إلى الحد الأدنى للمشروع</td><td>${r130(q.after)}</td></tr>`:''}
    <tr><td>ضريبة القيمة المضافة ${esc(String(q.vat_pct))}٪${rent?' على كامل المدة':''}</td><td>${r130(q.vat)}</td></tr>
-   <tr class="tt"><td>${rent?`إجمالي ${termT==='شهر بشهر'?'الشهر الأول':termT.replace('مدة ','')} شامل الضريبة`:'الإجمالي شامل الضريبة'}</td><td>${r130(q.total)}</td></tr></tbody></table>
+   <tr class="tt"><td>${rent?`إجمالي ${termT==='شهر بشهر'?'الشهر الأول':termT.replace('مدة ','')} شامل الضريبة`:q.after_sales?'المستحق الآن شامل الضريبة':'الإجمالي شامل الضريبة'}</td><td>${r130(q.total)}</td></tr></tbody></table>
    ${(q.warnings||[]).map(w=>`<div class="wr">⚠️ ${esc(w)}</div>`).join('')}
-   <div class="acts130"><button type="button" class="p" data-pdf130>📄 تنزيل العرض (PDF)</button><button type="button" class="o" data-sales130>💬 تحدث مع المبيعات</button></div>`;
+   ${after140Html(q)}<div class="acts130"><button type="button" class="p" data-pdf130>📄 تنزيل العرض (PDF)</button><button type="button" class="o" data-sales130>💬 تحدث مع المبيعات</button></div>`;
   res.querySelector('[data-pdf130]').onclick=pc130Pdf;res.querySelector('[data-sales130]').onclick=pc130Sales};
 function pc130Text(){const q=PC125.q||{},I=PC125.i,P=PC125.pub||{};
   return ['مرحباً، أريد عرض سعر Solvix ('+pc130Ref()+'):',`• ${I.mode==='rent'?'تأجير المنصة':'الخدمة الكاملة'} — ${((P.kinds||{})[I.kind]||{}).l||I.kind}`,`• ${pc125Money(I.assets)} أصل، ${I.levels} مستويات تصنيف`,
-    ...(q.lines||[]).map(l=>'• '+l.l),q.mode==='rent'&&q.monthly!=null?`السعر الشهري: ${r130(q.monthly)}`:'',`الإجمالي شامل الضريبة: ${r130(q.total)}`].filter(Boolean).join('\n')}
+    ...(q.lines||[]).map(l=>'• '+l.l),q.mode==='rent'&&q.monthly!=null?`السعر الشهري: ${r130(q.monthly)}`:'',`الإجمالي شامل الضريبة: ${r130(q.total)}`,q.after_sales?`خدمات ما بعد التسليم: ${r130(q.after_sales.total)} لمدة ${q.after_sales.months} شهر (عرض مستقل، لا يُدفع الآن)`:''].filter(Boolean).join('\n')}
 function pc130Sales(){const w=typeof wa58==='function'?wa58(pc130Text()):'';if(w){window.open(w,'_blank','noopener');return}
   const r=$('#pc125Req');if(r){r.scrollIntoView({behavior:'smooth',block:'start'});const f=r.querySelector('input');f&&setTimeout(()=>f.focus(),500)}else ct130Open()}
 function pc130Pdf(){const q=PC125.q;if(!q)return;const I=PC125.i,P=PC125.pub||{},c=typeof contact58==='function'?contact58():{},d=new Date().toLocaleDateString('ar-SA-u-ca-gregory',{day:'numeric',month:'long',year:'numeric'});
@@ -202,7 +232,7 @@ function pc130Pdf(){const q=PC125.q;if(!q)return;const I=PC125.i,P=PC125.pub||{}
   ${q.mode==='rent'&&L.some(l=>l.g==='once')?`<h3>لمرة واحدة</h3><table>${L.filter(l=>l.g==='once').map(l=>tr(esc(l.l),r130(l.amount))).join('')}</table>`:''}
   <table>${(q.discounts||[]).map(x=>tr(esc(x.l)+' ('+x.pct+'٪)','− '+r130(x.amount),'d')).join('')}${q.min_applied?tr('رُفع إلى الحد الأدنى للمشروع',r130(q.after)):''}${tr('الإجمالي قبل الضريبة',r130(q.after))}${tr('ضريبة القيمة المضافة '+q.vat_pct+'٪',r130(q.vat))}${tr('الإجمالي شامل الضريبة',r130(q.total),'tot')}</table>
   ${(q.warnings||[]).map(w=>`<div class="nt">⚠️ ${esc(w)}</div>`).join('')}
-  <div class="nt">عرض استرشادي من جدول أسعار Solvix المعلن، صالح 30 يوماً من تاريخه. العرض الرسمي الملزم يصدر برقم من صفحة طلبكم بعد إرسال الطلب ورفع الملفات المطلوبة.</div>
+  ${after140Html(q)}<div class="nt">عرض استرشادي من جدول أسعار Solvix المعلن، صالح 30 يوماً من تاريخه. العرض الرسمي الملزم يصدر برقم من صفحة طلبكم بعد إرسال الطلب ورفع الملفات المطلوبة.</div>
   <script>document.fonts&&document.fonts.ready.then(()=>setTimeout(()=>print(),300))<\/script></body></html>`;
   const w=window.open('','_blank');if(!w){toast&&toast('اسمح بالنوافذ المنبثقة لتنزيل العرض');return}w.document.write(body);w.document.close()}
 /* the floating «تواصل معنا» tab on the public pages */

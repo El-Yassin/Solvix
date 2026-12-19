@@ -25,7 +25,7 @@ const PC127={deal:null,mode:'contract',seq:0};
 Object.assign(RQ126_ST,{ordered:'طلب مؤكد — بانتظار القبول أو الدفع',paid:'مدفوع — نجهّز مساحتك'});
 const QT127_ST={issued:'ساري',superseded:'استُبدل',expired:'منتهي الصلاحية',ordered:'أُكّد الطلب عليه'};
 function q127Err(m){m=String(m||'');
-  const M=[['files incomplete','أكمل رفع الملفات المطلوبة السليمة أولاً.'],['quote changed','تغيّر عرض السعر — أصدر العرض الجديد ثم أكّد الطلب.'],['quote expired','انتهت صلاحية عرض السعر — أصدر عرضاً جديداً.'],
+  const M=[['confirm asset count before formal quote','العدد تقديري؛ أكّد عدد الأصول أو ارفع سجل الأصول قبل إصدار عرض رسمي.'],['files incomplete','أكمل رفع الملفات المطلوبة السليمة أولاً.'],['quote changed','تغيّر عرض السعر — أصدر العرض الجديد ثم أكّد الطلب.'],['quote expired','انتهت صلاحية عرض السعر — أصدر عرضاً جديداً.'],
     ['acceptance required','أكّد قراءة الشروط والموافقة عليها.'],['signer name required','اكتب الاسم الكامل للمفوّض (3 أحرف على الأقل).'],['invalid VAT number','الرقم الضريبي غير صحيح (15 رقماً يبدأ وينتهي بـ 3).'],
     ['seller VAT number required','الدفع غير متاح الآن — تواصل معنا وسنرسل لك الفاتورة.'],['contract template missing','العقد الإلكتروني غير متاح الآن — اختر الدفع المباشر أو تواصل معنا.'],
     ['already invoiced','صدرت الفاتورة — للتعديل تواصل معنا.'],['price unavailable','تعذّر حساب السعر — راجع بيانات المشروع.'],['too many quotes','وصلت إلى حد إصدار العروض اليوم — أعد المحاولة غداً.'],['not ordered','الطلب غير مؤكد.']];
@@ -48,7 +48,7 @@ function qt127Doc(q){const s=q.seller||{},b=q.buyer||{},Q=q.quote||{},P=q.projec
    <table class="t"><tr><td>المجموع</td><td class="num">${money76(Q.sub)} ر.س</td></tr>${ds}${Q.min_applied?`<tr><td>الحد الأدنى للمشروع</td><td class="num">${money76(Q.after)} ر.س</td></tr>`:''}
     <tr><td>الإجمالي قبل الضريبة</td><td class="num">${money76(Q.after)} ر.س</td></tr><tr><td>ضريبة القيمة المضافة ${esc(+(Q.vat_pct??15))}%</td><td class="num">${money76(Q.vat)} ر.س</td></tr>
     <tr class="g"><td>الإجمالي شامل الضريبة</td><td class="num">${money76(Q.total)} ر.س</td></tr></table>
-   <div class="box" style="margin-top:10px"><h4>الشروط</h4><ul style="margin:0;padding-inline-start:18px">
+   ${typeof after140Html==='function'?after140Html(Q):''}<div class="box" style="margin-top:10px"><h4>الشروط</h4><ul style="margin:0;padding-inline-start:18px">
     <li>العرض صالح حتى ${esc(q.valid_until)}، ومبني على البيانات والملفات المرفوعة في الطلب ${esc(q.code||'')}؛ أي تغيير فيها يصدر عرضاً جديداً.</li>
     <li>يُؤكَّد الطلب من صفحة الطلب: بقبول العقد إلكترونياً برمز يصل إلى بريدكم ثم الدفع، أو بالدفع المباشر بعد الموافقة على هذا العرض.</li>
     <li>الدفع بالبطاقة أو مدى أو Apple Pay أو التحويل البنكي، وتصدر فاتورة ضريبية بالمبلغ.</li><li>تبدأ تهيئة مساحتكم بعد استلام الدفع واعتماد المزوّد.</li></ul></div>
@@ -81,7 +81,7 @@ function q127Draw(){const b=$('#rq127'),d=PC127.deal,pg=PC126.page;if(!b||!d)ret
       ${k&&!iv?`<div style="margin-top:6px">العقد <b dir="ltr">${esc(k.no)}</b> — ${esc(({sent:'بانتظار قبولك',accepted:'مقبول',void:'ملغى',expired:'انتهت صلاحية رابطه'})[k.status]||k.status)}.</div>${k.status==='sent'?`<div class="acts"><a class="btn pri" href="#contract/${esc(k.token)}" data-q127c>✍️ افتح العقد واقبله</a></div>`:''}`:''}
       ${iv?`<div style="margin-top:6px">الفاتورة <b dir="ltr">${esc(iv.no)}</b> — ${pc125Money(iv.total)} ر.س${+iv.paid>0?` (مدفوع ${pc125Money(iv.paid)})`:''}.</div><div class="acts"><a class="btn pri" href="#invoice/${esc(iv.token)}" data-q127i>💳 ادفع الفاتورة</a></div>`:''}
       ${!iv?`<div class="acts"><button type="button" class="btn out" data-q127u>↩️ العودة لتعديل الطلب</button></div>`:''}<div class="msg7" id="q127OM" role="status"></div></div>`}
-  else{const can=pg.editable,why=!d.files_ok?'أكمل رفع الملفات المطلوبة السليمة أولاً.':dirty?'احفظ تعديلاتك أولاً.':'';
+  else{const can=pg.editable,why=(pg.mode==='service'&&pg.input?.estimated)?'أكّد عدد الأصول أو ارفع سجل الأصول قبل إصدار عرض رسمي.':!d.files_ok?'أكمل رفع الملفات المطلوبة السليمة أولاً.':dirty?'احفظ تعديلاتك أولاً.':'';
     const live=q&&q.status==='issued'&&!dirty;
     body=`<p>أصدر عرضاً رسمياً برقم وتاريخ صلاحية من بياناتك وملفاتك الحالية، ثم أكّد الطلب وادفع.</p>${qcard}
       ${can&&!live?`<div class="acts"><button type="button" class="btn pri" id="q127Issue" ${why?'disabled':''}>📄 ${q?'إصدار عرض جديد':'إصدار عرض السعر الرسمي'}</button></div>${why?`<div class="why">${esc(why)}</div>`:''}`:''}

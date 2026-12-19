@@ -37,7 +37,7 @@
    (the same code for the same e-mail, and the code his company keeps). solvix-mail kind «request» mails them; WhatsApp is a ready message.
    The platform team follows the requests in «طلبات الأسعار» (#admin/requests). Public calls use ct76Client; administrative calls use the authenticated Cloud client on the provider project. */
 const PC125={pub:null,seq:0,timer:0,q:null,err:'',sent:null,
-  i:{mode:'service',kind:'baseline',levels:4,assets:1000,labels:0,users:5,months:12,billing:'year',modules:[],buildings:{},far:0,reports:'',view_months:0}};
+  i:{mode:'service',kind:'baseline',levels:4,assets:0,labels:0,users:5,months:12,billing:'year',modules:[],buildings:{},far:0,building_count:0,site_count:1,remote_sites:0,estimated:false,estimate_rooms:0,estimate_per_room:0,estimate_shared:0,reports:'',view_months:0}};
 const PC125_MODE={service:['👷','الخدمة الكاملة','فرقنا تنفّذ الحصر في مبانيكم وتسلّمكم التقارير والسجل جاهزاً.'],rent:['🖥️','تأجير المنصة','فريقكم يعمل على المنصة باشتراك شهري، ونحن ندعمكم.']};
 const PC125_KIND={baseline:'بناء سجل أصول جديد من الصفر بالصور والملصقات.',validation:'قياس دقة سجل أصول قائم دون تعديله.',reconciliation:'مقارنة الميدان بالسجل وتحديثه بتعديلات معتمدة.'};
 const pc125Money=n=>(Math.round((+n||0)*100)/100).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{maximumFractionDigits:2});
@@ -51,7 +51,7 @@ async function rq125Rpc(fn,args){
   return data
 }
 function pc125Err(m){m=String(m||'');
-  if(/buildings or assets required/.test(m))return 'أدخل عدد المباني أو الأصول.';if(/kind not offered/.test(m))return 'هذا النوع من المشاريع غير متاح حالياً.';
+  if(/positive asset count required|buildings or assets required/.test(m))return 'أدخل عدد الأصول الفعلي أو التقديري أولاً.';if(/site count required/.test(m))return 'أدخل عدد المواقع الجغرافية.';if(/remote sites exceed/.test(m))return 'عدد المواقع البعيدة لا يتجاوز إجمالي المواقع.';if(/kind not offered/.test(m))return 'هذا النوع من المشاريع غير متاح حالياً.';
   if(/invalid size/.test(m))return 'حجم مبنى غير معروف.';if(/pricing not available|requests not available|Could not find|schema cache/.test(m))return 'الحاسبة غير متاحة الآن — تواصل معنا مباشرة.';
   if(/too many/.test(m))return 'استلمنا عدة طلبات منك اليوم — سنتواصل معك قريباً.';if(/busy/.test(m))return 'عدد الطلبات كبير الآن — أعد المحاولة بعد قليل.';
   if(/invalid email/.test(m))return 'اكتب بريداً إلكترونياً صحيحاً (يصلك عليه رمز المالك ورابط الطلب).';if(/invalid phone/.test(m))return 'اكتب رقم جوال سعودياً صحيحاً (05xxxxxxxx).';
@@ -64,7 +64,7 @@ LP58_H.req=['طلبك','تفاصيل طلب السعر','هذا الرابط خ�
 {const _sec=sec58;sec58=function(k){if(k==='price')return `<div id="pc125">${pc125Shell()}</div>`;if(k==='req')return `<div id="rq125" class="rq125v">⏳ جارٍ فتح الطلب…</div>`;return _sec.apply(this,arguments)}}
 {const _cta=cta58;cta58=function(){return /^#(home\/price|req\/)/.test(location.hash)?'':_cta.apply(this,arguments)}}
 {const _home=home58;home58=function(){return _home.apply(this,arguments).replace('<a class="btn ghost" href="#home/tour">شاهد المنصة</a>','<a class="btn ghost" href="#home/price" data-pc125h>🧮 احسب السعر</a><a class="btn ghost" href="#home/tour">شاهد المنصة</a>')}}
-{const _v=vHome58;vHome58=function(sub){const r=_v.apply(this,arguments);if(sub==='price'){const m=qp().get('mode');if(m==='rent'||m==='service'){PC125.i.mode=m}pc125Start();}if(sub==='req')rq125Load();return r}}
+{const _v=vHome58;vHome58=function(sub){const r=_v.apply(this,arguments);if(sub==='price'){const m=qp().get('mode');if(m==='rent'||m==='service'){PC125.i.mode=m}const h=qp().get('host');if(['cloud','onprem','enterprise'].includes(h))PC125.i.host=h;pc125Start();}if(sub==='req')rq125Load();return r}}
 window.vReq125=function(tok){window.__rq125=String(tok||'');return vHome58('req')};
 
 function pc125Shell(){return `<div class="pc125"><div><div id="pc125Steps"><div class="stp">⏳ جارٍ تحميل الحاسبة…</div></div><div id="pc125Req"></div></div>
@@ -74,7 +74,7 @@ async function pc125Start(){const box=$('#pc125Steps');if(!box)return;
   try{if(!PC125.pub)PC125.pub=await pc125Rpc('nv_price_public');}catch(e){box.innerHTML=`<div class="stp"><b>${esc(pc125Err(e.message))}</b></div>`;return}
   const P=PC125.pub;if(!P||!P.ok){box.innerHTML=`<div class="stp"><b>الحاسبة غير متاحة الآن — تواصل معنا مباشرة.</b> <a href="#home/request">اطلب عرضاً</a></div>`;return}
   const I=PC125.i;if(!P.kinds[I.kind])I.kind=Object.keys(P.kinds)[0]||'baseline';
-  for(const s of P.sizes)if(I.buildings[s]==null)I.buildings[s]=s===P.sizes[Math.floor(P.sizes.length/2)]?10:0;
+  if(!I.buildings)I.buildings={};
   pc125Draw();pc125Quote()}
 function pc125Draw(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(!box||!P)return;
   /* the phone price bar: <main> has a transform, so a fixed bar inside it would scroll with the page — keep it at the page root */
@@ -102,7 +102,7 @@ function pc125Draw(){const P=PC125.pub,I=PC125.i,box=$('#pc125Steps');if(!box||!
   if(window.pc125After)pc125After(box);
   pc125ReqForm()}
 function pc125Quote(){clearTimeout(PC125.timer);PC125.timer=setTimeout(async()=>{const s=++PC125.seq,res=$('#pc125Res');if(res)res.style.opacity='.55';
-  try{const q=await pc125Rpc('nv_price_quote',{i:window.pc125In?pc125In():PC125.i});if(s!==PC125.seq)return;PC125.q=q;PC125.err=''}catch(e){if(s!==PC125.seq)return;PC125.q=null;PC125.err=pc125Err(e.message)}
+  try{if(PC125.i.mode==='service'&&!PC125.pub?.asset_pricing)throw Error('جاري تحديث تسعير الحصر؛ تواصل معنا لعرض السعر.');const q=await pc125Rpc('nv_price_quote',{i:window.pc125In?pc125In():PC125.i});if(s!==PC125.seq)return;PC125.q=q;PC125.err=''}catch(e){if(s!==PC125.seq)return;PC125.q=null;PC125.err=pc125Err(e.message)}
   pc125Res()},300)}
 function pc125Res(){const res=$('#pc125Res');if(!res)return;res.style.opacity='';const q=PC125.q;
   const mb=$('[data-pc125bar]');if(mb)mb.textContent=q?pc125Money(q.total)+' '+(q.currency||'SAR'):'—';const bb=$('#pc125Bar');if(bb&&!bb.onclick)bb.onclick=()=>$('#pc125Box').scrollIntoView({behavior:'smooth',block:'start'});
@@ -128,7 +128,7 @@ function pc125ReqForm(){const box=$('#pc125Req');if(!box)return;if(typeof PC126!
    <div class="msg" id="rqMsg" role="status" aria-live="polite"></div><div class="note">نستخدم بياناتك لهذا الطلب فقط.</div></form>`;
   const msg=$('#rqMsg'),bad=t=>{msg.className='msg bad';msg.textContent=t};
   $('#pc125Form').onsubmit=async e=>{e.preventDefault();const v=id=>($('#'+id).value||'').trim();
-    const p={name:v('rqName'),company:v('rqCompany'),email:v('rqEmail'),phone:v('rqPhone'),city:v('rqCity'),website:v('rqWeb'),input:PC125.i,source:'calc'};
+    const p={name:v('rqName'),company:v('rqCompany'),email:v('rqEmail'),phone:v('rqPhone'),city:v('rqCity'),website:v('rqWeb'),input:window.pc125In?pc125In():PC125.i,source:'calc'};
     if(p.name.length<2){$('#rqName').focus();return bad(pc125Err('name required'))}
     if(!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(p.email)){$('#rqEmail').focus();return bad(pc125Err('invalid email'))}
     const d=p.phone.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^0-9]/g,'');if(!/^(9665\d{8}|05\d{8}|5\d{8})$/.test(d)){$('#rqPhone').focus();return bad(pc125Err('invalid phone'))}
@@ -165,7 +165,7 @@ async function rq125Load(){const box=$('#rq125'),t=window.__rq125||'';if(!box)re
     <tr><td style="color:var(--mut)">الاسم / الجهة</td><td>${esc(r.name)}${r.company?' — '+esc(r.company):''}</td></tr>
     <tr><td style="color:var(--mut)">طريقة العمل</td><td>${esc((PC125_MODE[r.mode]||[,''])[1])}</td></tr><tr><td style="color:var(--mut)">نوع المشروع</td><td>${esc(kind)}</td></tr>
     <tr><td style="color:var(--mut)">مستويات التصنيف</td><td>${esc(String(I.levels||''))}</td></tr><tr><td style="color:var(--mut)">الأصول</td><td>${pc125Money(I.assets)}</td></tr>
-    ${r.mode==='service'?`<tr><td style="color:var(--mut)">المباني</td><td>${Object.entries(I.buildings||{}).map(([k,v])=>esc(k)+': '+v).join('، ')||'—'}</td></tr>`:`<tr><td style="color:var(--mut)">المستخدمون / المدة</td><td>${esc(String(I.users||0))} / ${esc(String(I.months||''))} شهراً</td></tr>`}
+    ${r.mode==='service'?`<tr><td style="color:var(--mut)">المباني</td><td>${esc(String(I.building_count??Object.values(I.buildings||{}).reduce((a,b)=>a+(+b||0),0)))+' مبنى / '+esc(String(I.site_count??'—'))+' موقع'}</td></tr>`:`<tr><td style="color:var(--mut)">المستخدمون / المدة</td><td>${esc(String(I.users||0))} / ${esc(String(I.months||''))} شهراً</td></tr>`}
     <tr><td style="color:var(--mut)">السعر التقديري</td><td><b>${pc125Money(q.total)} ${esc(q.currency||'SAR')}</b> شامل الضريبة</td></tr></tbody></table>
    <p style="color:var(--mut);font-size:13px;margin-top:12px">سنتواصل معك لاستكمال بيانات المشروع وإرسال العرض الرسمي. احتفظ برمز المالك: يعرّف جهتكم في كل طلب وعقد وفاتورة.</p></div>`}
 
@@ -191,8 +191,8 @@ function rq125Draw(){const L=RQ125.list||[],box=$('#rq125a');if(!box)return;cons
    ${rows.map(r=>`<tr data-rqrow="${esc(r.id)}" data-st="${esc(r.status)}"><td><b>${esc(r.code)}</b><div class="small text-muted">${esc(String(r.created_at||'').slice(0,16).replace('T',' '))}</div>${r.seen_at?'<span class="badge text-bg-light">فتح الرابط</span>':''}</td>
      <td><b>${esc(r.owner_code)}</b>${r.client_id?'<div class="small text-success">عميل قائم</div>':''}</td><td>${esc(r.name)}<div class="small text-muted">${esc(r.company||'')} ${esc(r.city||'')}</div></td>
      <td class="small"><a href="mailto:${esc(r.email)}" dir="ltr">${esc(r.email)}</a><br><a href="https://wa.me/966${esc(String(r.phone).replace(/^0/,''))}" target="_blank" rel="noopener" dir="ltr">${esc(r.phone)}</a></td>
-     <td class="small">${r.mode==='rent'?'تأجير':'خدمة كاملة'} / ${esc(kind(r.kind))}<div class="text-muted">${esc(String((r.input||{}).assets||0))} أصل${r.mode==='service'?' • '+Object.values((r.input||{}).buildings||{}).reduce((a,b)=>a+(+b||0),0)+' مبنى':''}</div></td>
-     <td class="text-nowrap"><b>${pc125Money(r.total)}</b><div class="small text-muted">جدول v${r.price_ver}</div></td>
+     <td class="small">${r.mode==='rent'?'تأجير':'خدمة كاملة'} / ${esc(kind(r.kind))}<div class="text-muted">${esc(String((r.input||{}).assets||0))} أصل${r.mode==='service'?' • '+((r.input||{}).building_count??Object.values((r.input||{}).buildings||{}).reduce((a,b)=>a+(+b||0),0))+' مبنى':''}</div></td>
+     <td class="text-nowrap"><b>${pc125Money(r.total)}</b><div class="small text-muted">جدول v${r.price_ver}</div>${r.quote?.after_sales?`<div class="small text-primary">بعد التسليم (غير مفوتر): ${pc125Money(r.quote.after_sales.total)} ر.س / ${esc(r.quote.after_sales.months)} شهر</div>`:''}</td>
      <td><select class="form-select form-select-sm" data-rqst="${esc(r.id)}">${Object.entries(RQ125_ST).map(([k,[l]])=>`<option value="${k}" ${r.status===k?'selected':''}>${l}</option>`).join('')}</select></td>
      <td><input class="form-control form-control-sm" data-rqnote="${esc(r.id)}" value="${esc(r.note||'')}" placeholder="ملاحظة"></td></tr>`).join('')}</tbody></table></div>`:emptyBox('bi-calculator','لا توجد طلبات','تظهر هنا الطلبات المرسلة من «احسب السعر» في الموقع.','<a class="btn btn-outline-primary" href="#home/price" target="_blank">فتح الحاسبة</a>')}`;
   box.querySelectorAll('[data-rqf]').forEach(b=>b.onclick=()=>{RQ125.f=b.dataset.rqf;rq125Draw()});
