@@ -46,7 +46,7 @@ function pv128Draw(){const d=PV128.d,b=$('#pv128b');if(!b||!d)return;const st=!d
       <div class="col-12"><label class="form-label small mb-0">المفتاح السري (يُحفظ مشفّراً ولا يُعرض مرة أخرى)</label><input class="form-control form-control-sm" id="pv128sk" type="password" dir="ltr" autocomplete="off" placeholder="sb_secret_…"></div></div>
      <button class="btn btn-success mt-3" id="pv128go">🚀 إنشاء العميل وتجهيز قاعدته</button>`}
   else if(st===3)body=`<p>العميل مرتبط${d.existing?`: <a href="#admin/clients/${esc(d.client_id)}">${esc(d.existing.name)}</a>`:''}. الخطوة الأخيرة: إنشاء مشروع الطلب في قاعدته${d.buildings_rows?` ونقل <b>${d.buildings_rows}</b> مبنى من ملفه`:''}.</p>
-     <div class="row g-2"><div class="col-md-4"><label class="form-label small mb-0">رمز المشروع</label><input class="form-control form-control-sm" id="pv128pc" dir="ltr" value="${esc(P.code)}"></div><div class="col-md-8"><label class="form-label small mb-0">اسم المشروع</label><input class="form-control form-control-sm" id="pv128pn" value="${esc(P.name)}"></div></div>
+     <div class="row g-2"><div class="col-md-4"><label class="form-label small mb-0">رمز المشروع</label><input class="form-control form-control-sm bg-light" id="pv128pc" dir="ltr" readonly tabindex="-1" value="" placeholder="يُعطى تلقائياً من كود المالك"></div><div class="col-md-8"><label class="form-label small mb-0">اسم المشروع</label><input class="form-control form-control-sm" id="pv128pn" value="${esc(P.name)}"></div></div>
      <button class="btn btn-success mt-3" id="pv128pj">📦 إنشاء المشروع ونقل المباني</button>`;
   else body=`<div class="alert alert-success" data-pv128done>✅ جُهّزت المساحة${d.provisioned_at?' — '+esc(new Date(d.provisioned_at).toLocaleString('en-GB',{timeZone:'Asia/Riyadh'})):''}.</div><a class="btn btn-outline-primary btn-sm" href="#admin/clients/${esc(d.client_id)}" data-bs-dismiss="modal">🏢 ملف العميل</a>${d.cproj_id?` <a class="btn btn-outline-primary btn-sm" href="#admin/pprojects/${esc(d.cproj_id)}" data-bs-dismiss="modal">📁 المشروع</a>`:''}`;
   b.innerHTML=head+body+`<div class="pv-log mt-2" id="pv128l" role="status"></div>`;pv128Bind()}
@@ -65,8 +65,8 @@ function pv128Bind(){const d=PV128.d,id=PV128.id,busy=(b,on)=>{if(b){b.disabled=
     catch(e){pv128Log(pv128Err(e.message),'bad');busy(go,false);try{const x=await rq125Rpc('nv_request_draft',{p_id:id});if(x.linked_at){PV128.d=x;pv128Draw();pv128Log('أُنشئ العميل وارتبط بالطلب، لكن تعذّر إكمال التجهيز: أعد المحاولة من «العملاء» ← «تجهيز».','bad')}}catch(_){}}});
   const pj=$('#pv128pj');pj&&(pj.onclick=async()=>{busy(pj,true);const P=d.project||{};
     try{let cp=d.cproj_id;
-      if(!cp){const reg=await b78Rpc('nv_cproj_list').catch(()=>null);const hit=Array.isArray(reg)&&reg.find(x=>x.client_id===d.client_id&&String(x.code).toLowerCase()===$('#pv128pc').value.trim().toLowerCase());
-        cp=hit?hit.id:(await b78Rpc('nv_cproj_save',{p:{client_id:d.client_id,code:$('#pv128pc').value.trim(),name:$('#pv128pn').value.trim(),kind:P.kind,starts_on:String(P.starts_on||'').slice(0,10)||null,ends_on:String(P.ends_on||'').slice(0,10)||null,notes:P.notes||''}})).id;
+      if(!cp){const reg=await b78Rpc('nv_cproj_list').catch(()=>null);const hit=Array.isArray(reg)&&reg.find(x=>x.client_id===d.client_id&&String(x.name||'').trim()===$('#pv128pn').value.trim()&&x.kind===P.kind);
+        cp=hit?hit.id:(await b78Rpc('nv_cproj_save',{p:{client_id:d.client_id,name:$('#pv128pn').value.trim(),kind:P.kind,starts_on:String(P.starts_on||'').slice(0,10)||null,ends_on:String(P.ends_on||'').slice(0,10)||null,notes:P.notes||''}})).id;
         pv128Log('✅ سُجّل المشروع في سجل المشاريع.','ok')}
       const pu=await clientAction('project_push',{client_id:d.client_id,project_id:cp});pv128Log('✅ أُرسل المشروع إلى قاعدة العميل.'+(pu.warning?' '+pu.warning:''),'ok');
       const rows=await rq125Rpc('nv_request_buildings',{p_id:id});let add=0,upd=0,err=[];

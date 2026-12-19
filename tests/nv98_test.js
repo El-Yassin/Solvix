@@ -20,12 +20,12 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  ok((await a.$$eval('[data-ccode]',x=>x.map(e=>e.textContent.trim()).sort().join(',')))==='CL-0001,CL-0002','every owner card shows its code');
  // new project
  await a.evaluate(()=>location.hash='#admin/pprojects');await a.waitForSelector('#pp98New');ok(!!(await a.$('#pp98B .text-center, #pp98B'))&&/لا توجد مشاريع/.test(await a.textContent('#pp98B')),'empty projects page');
- await a.click('#pp98New');await a.waitForSelector('#pn_c');await a.fill('#pn_code','RYD-2027-01');await a.fill('#pn_name','حصر مدارس الرياض');await a.click('#pn_go');
+ await a.click('#pp98New');await a.waitForSelector('#pn_c');await a.fill('#pn_name','حصر مدارس الرياض');await a.click('#pn_go');
  ok(await a.isVisible('#pn_err')&&/المالك/.test(await a.textContent('#pn_err')),'a project needs a registered owner');
  await a.fill('#pn_cq','CL-0001');ok(await a.$$eval('#pn_c option',o=>o.filter(x=>x.value&&!x.hidden).length)===1,'owner search by code');
- await a.selectOption('#pn_c',C1);await a.check('[name=pn_kind][value=validation]');await a.fill('#pn_s','2027-01-01');await a.click('#pn_go');
+ await a.selectOption('#pn_c',C1);await a.waitForFunction(()=>document.querySelector('#pn_code').value==='CL-0001-P01');ok(await a.$eval('#pn_code',e=>e.readOnly),'NV147: the code is shown read-only from the owner code (CL-0001-P01)');await a.check('[name=pn_kind][value=validation]');await a.fill('#pn_s','2027-01-01');await a.click('#pn_go');
  await a.waitForSelector('[data-pa98="approver"]');const R=M.p98.reg[0];
- ok(R&&R.client_id===C1&&R.kind==='validation'&&R.code==='RYD-2027-01','the project is saved for the owner with its kind');
+ ok(R&&R.client_id===C1&&R.kind==='validation'&&R.code==='CL-0001-P01','the project is saved for the owner with its kind');
  ok(await a.evaluate(()=>/^#admin\/pprojects\/[0-9a-f-]{36}\?t=agr$/.test(location.hash))&&R.sync_status==='ok'&&M.p98.remote[C1][0].kind==='validation','opens on its agreement; pushed to the owner database');
  ok(/CL-0001/.test(await a.textContent('#pp98P .pp-head')),'the project page names the owner and its code');
  // agreement
@@ -39,8 +39,8 @@ const B=__dirname,U='http://localhost:8766/index.html';const M=require('./mock-s
  await a.selectOption('#pd_st','paused');await a.click('#pd_go');await a.waitForFunction(()=>/موقوف/.test(document.querySelector('#pp98P .pp-head')?.textContent||''));ok(R.status==='paused'&&M.p98.remote[C1][0].status==='paused','editing the project data is pushed too');
  // a second owner, not provisioned yet
  await a.evaluate(()=>location.hash='#admin/pprojects');await a.waitForSelector('#pp98New');await a.click('#pp98New');await a.waitForSelector('#pn_c');
- await a.selectOption('#pn_c',C2);await a.fill('#pn_code','NKB-1');await a.fill('#pn_name','حصر النخبة');await a.click('#pn_go');await a.waitForSelector('[data-pa98="approver"]');
- ok(M.p98.reg.find(x=>x.code==='NKB-1').sync_status==='pending','an owner without a database: the project waits («لم يُرسل بعد»)');
+ await a.selectOption('#pn_c',C2);await a.fill('#pn_name','حصر النخبة');await a.click('#pn_go');await a.waitForSelector('[data-pa98="approver"]');
+ ok(M.p98.reg.find(x=>x.name==='حصر النخبة').sync_status==='pending','an owner without a database: the project waits («لم يُرسل بعد»)');
  await a.evaluate(()=>location.hash='#admin/pprojects');await a.waitForSelector('#pp98T');
  ok((await a.$$('#pp98T [data-pp98row]')).length===2&&await a.$eval('[data-kpi=pp98]',e=>e.dataset.val)==='2,1,1,0,1,0','the projects table: all owners, cards '+await a.$eval('[data-kpi=pp98]',e=>e.dataset.val));
  await a.selectOption('#pp98C',C2);await a.waitForFunction(()=>document.querySelectorAll('#pp98T [data-pp98row]').length===1);ok(await a.$eval('#pp98T [data-pp98row]',e=>e.dataset.client)==='62222222-2222-2222-2222-222222222222','filter: projects of one owner');
