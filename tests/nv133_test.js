@@ -12,7 +12,10 @@ const home=run('journey58Paths()');for(const link of ['#home/price?mode=rent','#
 query='path=enterprise';assert.match(run('form58()'),/value="enterprise" selected/);
 query='path=constructor';assert.equal(run('lead58Source()'),'site');
 const rows=run('j132Build([{id:"r1",status:"cancelled",created_at:new Date().toISOString()}], [], [{id:"a",source:"saas-trial",status:"new",created_at:"2020-01-01"},{id:"b",source:"enterprise",status:"contacted"},{id:"c",status:"lost"},{id:"d",status:"won"}])');
-assert.equal(rows.map(x=>x.st).join(','),'lead,contact,lost,wonlead,lost');assert.equal(rows[0].lv,'r');assert.equal(rows[0].code,'طلب تجربة المنصة');
+assert.equal(rows.map(x=>x.st).join(','),'lead,contact,lost,wonlead,lost');assert.equal(rows[0].lv,'r');assert.equal(rows[0].code,'طلب تجربة مجانية – 7 أيام');
+const trials=run('j132Build([], [{id:"t1",plan:"trial",provisioned_at:new Date().toISOString(),ends_at:new Date(Date.now()+864e5).toISOString(),usage:{assets:2}},{id:"t2",plan:"trial",provisioned_at:"2020-01-01",ends_at:"2020-01-08",usage:{assets:1}}],[])');
+assert.equal(trials.map(x=>x.st).join(','),'trial,trialexpired');assert.equal(trials[1].lv,'r');assert.equal(run('j132Stats(j132Build([],[{id:"t",plan:"trial",provisioned_at:"2020-01-01",ends_at:"2020-01-08"}],[]),[]).trialExpired'),1);
+
 assert.equal(run('j132Stats(j132Build([],[],[{status:"won"},{status:"lost"},{status:"new"}]),[]).active'),1);
 assert.match(file('nv125.js'),/m==='rent'\|\|m==='service'/);
 assert.match(file('nv58.js'),/source:Object.hasOwn\(LEAD58_SOURCE/);

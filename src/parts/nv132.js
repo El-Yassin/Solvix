@@ -42,6 +42,8 @@ const J132_ST=[
   ['order','العقد والطلب','بانتظار قبول العقد أو الدفع',7],
   ['paid','مدفوع','بانتظار اعتمادك',2],
   ['setup','الاعتماد والإنشاء','تجهيز مساحة العميل',3],
+  ['trial','تجربة نشطة','مساحة مجانية مفعلة',0],
+  ['trialexpired','تجربة منتهية','تحتاج تمديداً أو ترقية',0],
   ['start','بانتظار بدء العمل','جُهّزت المساحة ولا أصول بعد',7],
   ['work','العمل جارٍ','الحصر في الميدان',14],
   ['done','التسليم','انتهى العمل أو أُغلق',0],
@@ -59,7 +61,7 @@ function j132Build(reqs,clients,leads){const C=clients||[],R=reqs||[],out=[];con
   for(const l of leads||[]){const st=({new:'lead',contacted:'contact',won:'wonlead',lost:'lost'})[l.status]||'lead';const at=st==='lead'?l.created_at:l.handled_at||l.created_at;
     out.push({k:'l',id:l.id,code:LEAD58_SOURCE[l.source]||LEAD58_SOURCE.site,name:l.company||l.name,st,at,days:j132Days(at),sub:l.name||'',href:'#admin/leads',q:l.id,created:l.created_at})}
   for(const r of R){if(r.status==='lost'||r.status==='cancelled'){out.push({k:'r',id:r.id,code:r.code,owner:r.owner_code,name:r.company||r.name,st:'lost',at:r.handled_at||r.created_at,days:j132Days(r.handled_at||r.created_at),sub:r.status==='cancelled'?'ملغى':'غير مهتم',href:'#admin/requests',q:r.code,created:r.created_at});continue;}
-    const c=r.client_id&&cById[r.client_id];if(c&&c.provisioned_at){owned.add(c.id);continue}
+    const c=r.client_id&&cById[r.client_id];if(c&&c.provisioned_at&&!(c.plan==='trial'&&!r.provisioned_at)){owned.add(c.id);continue}
     let st,at;
     if(r.approved_at||r.linked_at){st='setup';at=r.approved_at||r.linked_at}
     else if(r.status==='paid'||r.paid_at){st='paid';at=r.paid_at}
@@ -74,11 +76,12 @@ function j132Build(reqs,clients,leads){const C=clients||[],R=reqs||[],out=[];con
   for(const c of C){if(owned.has(c.id)&&!c.provisioned_at)continue;if(c.status==='stopped'||c.status==='archived')continue;
     const u=c.usage||{},sch=+u.schools||0,done=+u.schools_done||0,as=+u.assets||0;let st,at,sub='',pct=null;
     if(!c.provisioned_at){st=c.contract&&c.contract.status!=='accepted'?'order':'setup';at=c.created_at;sub=c.contract?'عقد '+c.contract.no:''}
+    else if(c.plan==='trial'&&(!c.stage||c.stage==='work')){const end=Date.parse(c.ends_at||'');st=Number.isFinite(end)&&end<=Date.now()?'trialexpired':'trial';at=st==='trialexpired'?c.ends_at:c.provisioned_at;sub=(st==='trialexpired'?'انتهت التجربة':Number.isFinite(end)?'متبقي '+Math.ceil((end-Date.now())/864e5)+' يوم':'لم يحدد تاريخ الانتهاء')+' • '+as+' أصل';}
     else if(c.stage==='view'||c.stage==='closed'||(sch>0&&done>=sch)){st='done';at=c.closed_at||u.last_asset||c.provisioned_at;sub=c.stage==='closed'?'مُغلق':c.stage==='view'?'عرض فقط':'اكتملت المباني'}
     else if(as>0){st='work';at=u.last_asset||u.last_seen||c.provisioned_at;pct=sch?Math.round(done/sch*100):null;sub=as.toLocaleString('en')+' أصل'+(sch?' • '+done+'/'+sch+' مبنى':'')}
     else{st='start';at=c.provisioned_at;sub=u.last_seen?'آخر دخول '+String(u.last_seen).slice(0,10):'لم يدخل أحد بعد'}
     out.push({k:'c',id:c.id,code:c.code||'',name:c.name,st,at,days:j132Days(at),sub,pct,href:'#admin/clients/'+c.id,created:c.created_at})}
-  for(const x of out){const lim=(J132_ST.find(s=>s[0]===x.st)||[])[3]||0;x.lv=!lim||x.days==null?'g':x.days>lim?'r':x.days>lim*.7?'y':'g'}
+  for(const x of out){const lim=(J132_ST.find(s=>s[0]===x.st)||[])[3]||0;x.lv=x.st==='trialexpired'?'r':!lim||x.days==null?'g':x.days>lim?'r':x.days>lim*.7?'y':'g'}
   return out}
 const pc132Money=n=>typeof pc125Money==='function'?pc125Money(n)+' ر.س':String(n);
 function j132Stats(L,reqs){const R=(reqs||[]).filter(r=>r.status!=='cancelled');const wk=R.filter(r=>j132Days(r.created_at)<=7).length;
@@ -86,7 +89,7 @@ function j132Stats(L,reqs){const R=(reqs||[]).filter(r=>r.status!=='cancelled');
   const conv=R.length?Math.round(paid.length/R.length*100):null;
   const dd=paid.map(r=>r.paid_at&&r.created_at?(Date.parse(r.paid_at)-Date.parse(r.created_at))/864e5:null).filter(x=>x!=null&&x>=0);
   const avg=dd.length?Math.round(dd.reduce((a,b)=>a+b,0)/dd.length):null;
-  return {active:L.filter(x=>!['done','lost','wonlead'].includes(x.st)).length,wk,conv,avg,late:L.filter(x=>x.lv==='r').length}}
+  return {trialActive:L.filter(x=>x.st==='trial').length,trialExpired:L.filter(x=>x.st==='trialexpired').length,active:L.filter(x=>!['done','lost','wonlead','trialexpired'].includes(x.st)).length,wk,conv,avg,late:L.filter(x=>x.lv==='r').length}}
 async function j132Load(force){if(!force&&J132.data&&Date.now()-J132.at<120000)return J132.data;
   const sb=await Cloud.sb();let reqs=null,clients=null,leads=null,err=[];
   try{const {data,error}=await sb.rpc('nv_requests_list',{p_days:365});if(error)throw error;reqs=data||[]}catch(e){err.push('طلبات الأسعار: '+(e.message||e))}
@@ -101,7 +104,7 @@ function j132Draw(){const box=$('#j132');if(!box||!J132.data)return;const {L,S,e
   const rows=L.filter(x=>(!J132.late||x.lv==='r')&&(!q||[x.code,x.owner,x.name,x.sub].join(' ').toLowerCase().includes(q)));
   box.innerHTML=`${err.length?`<div class="alert alert-warning py-2 small">تعذّر قراءة جزء من البيانات: ${esc(err.join(' — '))}</div>`:''}
    <div class="j132k" data-kpi="j132" data-val="${S.active},${S.wk},${S.conv==null?'':S.conv},${S.avg==null?'':S.avg},${S.late}">
-    <div class="k"><b>${S.active}</b><small>رحلات جارية</small></div><div class="k"><b>${L.filter(x=>x.k==='l'&&['lead','contact'].includes(x.st)).length}</b><small>استفسارات قيد المتابعة</small></div><div class="k"><b>${S.wk}</b><small>طلبات أسعار هذا الأسبوع</small></div>
+    <div class="k"><b>${S.active}</b><small>رحلات جارية</small></div><div class="k"><b>${S.trialActive}</b><small>تجارب نشطة</small></div><div class="k ${S.trialExpired?'r':''}"><b>${S.trialExpired}</b><small>تجارب منتهية</small></div><div class="k"><b>${L.filter(x=>x.k==='l'&&['lead','contact'].includes(x.st)).length}</b><small>استفسارات قيد المتابعة</small></div><div class="k"><b>${S.wk}</b><small>طلبات أسعار هذا الأسبوع</small></div>
     <div class="k"><b>${S.conv==null?'—':S.conv+'%'}</b><small>من طلب السعر إلى الدفع</small></div><div class="k"><b>${S.avg==null?'—':S.avg}</b><small>متوسط الأيام حتى الدفع</small></div>
     <div class="k ${S.late?'r':''}"><b>${S.late}</b><small>متأخرون في مرحلتهم</small></div></div>
    <div class="j132bar"><input class="form-control" style="max-width:300px" id="j132q" placeholder="بحث: رمز، اسم، رقم طلب" value="${esc(J132.q)}">

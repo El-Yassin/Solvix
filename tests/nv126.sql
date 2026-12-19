@@ -58,6 +58,6 @@ select pg_temp.ok(pg_temp.fails($q$select nv_request_update((select j->>'token' 
 select pg_temp.ok(not (nv_request_page((select j->>'token' from r))->>'editable')::boolean,'the page says it is closed');
 -- rent: users template, optional
 create temp table r2 as select nv_request_new('{"name":"سارة","email":"s126@x.com","phone":"0561234567","input":{"mode":"rent","assets":100}}') j;grant select on r2 to public;
-select pg_temp.ok((select nv_request_page(j->>'token')->'templates' @> '[{"id":"users","need":"opt"},{"id":"buildings","need":"req"}]' and not nv_request_page(j->>'token')->'templates' @> '[{"id":"assets"}]' from r2),'a baseline rental needs the buildings file; the users file is optional; no asset register');
+select pg_temp.ok((select nv_request_page(j->>'token')->'templates' @> '[{"id":"users","need":"opt"},{"id":"buildings","need":"opt"}]' and not nv_request_page(j->>'token')->'templates' @> '[{"id":"assets"}]' from r2),'NV137: a baseline rental quotes from the typed quantities — buildings and users files optional, no asset register');
 reset role;
 delete from nv_requests; delete from nv_request_uploads; delete from nv_staff where user_id='00000000-0000-0000-0000-0000000126a1'; delete from auth.users where id='00000000-0000-0000-0000-0000000126a1';

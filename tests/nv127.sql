@@ -16,8 +16,10 @@ set role anon;
 -- a rental (baseline): the buildings file is the only required file
 create temp table r as select nv_request_new('{"name":"أحمد","company":"شركة المباني","email":"a127@x.com","phone":"0551234567","input":{"mode":"rent","assets":3000,"months":12,"users":3}}') j;grant select on r to public;
 create or replace function pg_temp.t() returns text language sql as $$ select j->>'token' from r $$;
-select pg_temp.ok(pg_temp.fails($q$select nv_request_quote(pg_temp.t())$q$,'files incomplete'),'no quotation before the required files are good');
-select pg_temp.ok((select (j->>'remind')::boolean and jsonb_typeof(j->'quote')='null' and not (j->>'files_ok')::boolean and not (j->>'seller_ready')::boolean and (j->>'contract_ok')::boolean from (select nv_request_deal(pg_temp.t()) j) z),'the deal: reminders on, no quotation, a contract template exists');
+create temp table rs as select nv_request_new('{"name":"سالم","company":"خدمة كاملة","email":"s127@x.com","phone":"0561112233","input":{"mode":"service","buildings":{"كبير":2}}}') j;grant select on rs to public;
+select pg_temp.ok(pg_temp.fails($q$select nv_request_quote((select j->>'token' from rs))$q$,'files incomplete'),'no quotation before the required files are good (managed service: buildings file)');
+select pg_temp.ok((select (nv_request_deal(pg_temp.t())->>'files_ok')::boolean),'NV137: a baseline rental needs no file before its quotation');
+select pg_temp.ok((select (j->>'remind')::boolean and jsonb_typeof(j->'quote')='null' and not (j->>'seller_ready')::boolean and (j->>'contract_ok')::boolean from (select nv_request_deal(pg_temp.t()) j) z),'the deal: reminders on, no quotation, a contract template exists');
 select nv_request_upload(pg_temp.t(),'buildings',pg_temp.pl('buildings',(select j->>'code' from r),'[["B1","مدرسة 1","","بريدة","","","كبير","نعم"],["B2","مدرسة 2","","بريدة","","","وسط","لا"]]'));
 create temp table q1 as select nv_request_quote(pg_temp.t()) j;grant select on q1 to public;
 select pg_temp.ok((select j->>'no' ~ '^QT-\d{4}-0001$' and j->>'status'='issued' and (j->>'ver')::int=1 and length(j->>'hash')=64 and not (j->>'reused')::boolean from q1),'a formal quotation QT-YYYY-0001 is issued with its fingerprint');

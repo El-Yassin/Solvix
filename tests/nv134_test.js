@@ -1,0 +1,48 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {chromium}=require('playwright');
+const B=__dirname,site=fs.readFileSync(B+'/../src/parts/cloud.js','utf8').match(/const SOLVIX_CFG=(\{[^}]+\})/)[1],M=require('./mock-server.js')();
+const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(B,'../index.html')))});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+ try{
+  browser=await chromium.launch({...process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{},args:['--no-sandbox']});
+  const ctx=await browser.newContext({viewport:{width:1280,height:900}}),writes=[];
+  await ctx.route('**/*',r=>{const u=r.request().url();if(u.startsWith('http://127.0.0.1:'))return r.continue();return r.abort()});
+  await ctx.exposeFunction('__mockCall',j=>{const x=JSON.parse(j);if(['insert','upsert','update','delete','signin','fn'].includes(x.op)||/nv_(lead_new|request_new)/.test(x.fn||''))writes.push(x.op);return M.handle(j)});
+  await ctx.addInitScript(`localStorage.setItem('solvix_cloud_cfg',JSON.stringify(${site}))`);
+  await ctx.addInitScript({path:B+'/mock-client.js'});
+  const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  const url='http://127.0.0.1:'+server.address().port+'/index.html';
+  await p.goto(url+'#home',{waitUntil:'domcontentloaded'});
+  await p.locator('#journey58 a[href="#home/demo"]').click({timeout:20000});
+  await p.locator('#d134setup').waitFor();
+  assert.equal(await p.locator('[aria-current=step]').innerText(),'1\nالمشروع');
+  await p.locator('[name=project]').selectOption('office');
+  await p.locator('[name=kind]').selectOption('validation');
+  await p.locator('#d134setup button').click();
+  assert.ok(await p.locator('#d134next').isDisabled());
+  await p.locator('[name=condition]').selectOption('fair');
+  await p.locator('#d134asset button').click();
+  await p.locator('#d134asset button').click();
+  assert.equal(await p.locator('.d134-record').count(),2);
+  await p.locator('[data-134remove]').first().click();
+  assert.equal(await p.locator('.d134-record').count(),1);
+  for(let i=0;i<4;i++)await p.locator('#d134asset button').click();
+  assert.ok(await p.locator('#d134asset button').isDisabled());
+  await p.locator('#d134next').click();
+  assert.ok(await p.locator('#d134next').isDisabled());
+  for(const b of await p.locator('[data-134approve]').all())await b.check();
+  assert.ok(await p.locator('#d134next').isEnabled());
+  await p.locator('#d134next').click();
+  assert.equal(await p.locator('.d134-metrics b').first().innerText(),'5');
+  assert.equal(await p.locator('.d134-qr').count(),5);
+  assert.ok(await p.locator('.d134-shell a[href="#home/request?path=saas-trial"]').isVisible());
+  await p.setViewportSize({width:390,height:844});
+  assert.ok(await p.locator('#d134').evaluate(el=>el.scrollWidth<=el.clientWidth+2),'demo must not overflow on mobile');
+  await p.locator('#d134reset').click();assert.ok(await p.locator('#d134setup').isVisible());
+  await p.goto(url+'#home/demo');await p.locator('#d134setup').waitFor();
+  assert.deepEqual(writes,[],'no account, lead or data writes from demo');
+  assert.deepEqual(errors,[],'no uncaught page errors');
+  console.log('PASS NV134: home route, project, asset cap/delete, approval, report, QR, mobile, reset, no writes');
+ }finally{if(browser)await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1;server.close()});
