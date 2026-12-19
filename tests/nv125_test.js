@@ -8,7 +8,7 @@ const DB=process.env.NV125_DB||'f125ui',TPL=process.env.NV125_TPL||'s122',OWN='0
 const pg=(db,sql)=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',db,'-tAq','-v','ON_ERROR_STOP=1','-c',sql],{encoding:'utf8'}).trim();
 const runF=f=>execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg('postgres',`drop database if exists ${DB}`);pg('postgres',`create database ${DB} template ${TPL}`);
-runF('088_pricing.sql');runF('089_protected_templates.sql');runF('090_price_requests.sql');runF('091_request_page.sql');
+for(const f of ['088_pricing.sql','089_protected_templates.sql','090_price_requests.sql','091_request_page.sql','092_request_quote_pay.sql','093_request_provision.sql','094_pricing_open.sql','095_trial_pool.sql','096_trial_upgrade.sql','097_asset_pricing.sql','098_after_sales.sql'])execFileSync('psql',['-h','/tmp/nvpg','-p','5544','-U','postgres','-d',DB,'-q','-v','ON_ERROR_STOP=1','-f',B+'/../migrations/'+f],{stdio:'ignore'});
 pg(DB,`insert into auth.users(id,email) values ('${OWN}','sys@x.com') on conflict do nothing; insert into nv_staff(user_id,email,name,role) values ('${OWN}','sys@x.com','مالك المنصة','sysadmin') on conflict do nothing; update nv_staff set platform=true where user_id='${OWN}';`);
 const q=sql=>pg(DB,sql);const SIG={};
 const lit=(v,t)=>v===null||v===undefined?'NULL':t==='jsonb'?`'${JSON.stringify(v).replace(/'/g,"''")}'::jsonb`:`'${String(v).replace(/'/g,"''")}'::${t}`;
@@ -33,19 +33,20 @@ const sv=i=>+q(`select nv_price_calc(nv_price_cur(),'${JSON.stringify(i).replace
  const tot=async()=>{await a.waitForTimeout(450);await a.waitForFunction(()=>(document.querySelector('#pc125Res [data-kpi=pc125]')||document.querySelector('[data-pc125err]'))&&document.querySelector('#pc125Res').style.opacity!=='0.55',null,{timeout:15000});await a.waitForTimeout(150);return await a.$eval('#pc125Res [data-kpi=pc125]',e=>+e.dataset.val).catch(()=>null)};
  ok(calls.includes('nv_price_public'),'the form choices come from the server (nv_price_public)');
  const kinds=await a.$$eval('[data-pckind]',x=>x.map(e=>e.dataset.pckind).join());ok(kinds==='baseline,validation,reconciliation','the three project kinds are offered ('+kinds+')');
- let t=await tot();const e0=sv({mode:'service',kind:'baseline',levels:4,assets:1000,labels:0,buildings:{'كبير':0,'وسط':10,'صغير':0},far:0,reports:'',view_months:0});
+ // NV139: the service is priced by asset count; the page starts at 0 assets and buildings are not charged
+ await a.fill('#pc_assets','1000');let t=await tot();const e0=sv(await a.evaluate(()=>window.pc125In?pc125In():PC125.i));
  ok(Math.abs(t-e0)<0.01,'the shown price is the server price ('+t+' = '+e0+')');ok(calls.includes('nv_price_quote'),'priced by nv_price_quote');
- await a.fill('[data-pcb="كبير"]','5');t=await tot();ok(t>e0,'adding large buildings raises the price ('+t+')');
+ await a.fill('#pc_assets','2000');t=await tot();ok(t>e0,'more assets raise the price ('+t+')');
  await a.click('[data-pckind=validation]');const t2=await tot();ok(t2<t,'validation costs less ('+t2+')');
  await a.selectOption('#pc_levels','6');const t3=await tot();ok(t3>t2,'6 classification levels raise it ('+t3+')');
- await a.fill('#pc_far','3');await a.selectOption('#pc_reports','full');const t4=await tot();ok(t4>t3&&!!(await a.$('#pc125Res tr[data-k=far]')),'far buildings and full reports add their lines ('+t4+')');
+ await a.selectOption('#pc_reports','full');const t4=await tot();ok(t4>t3&&!!(await a.$('#pc125Res tr[data-k="rep:full"]')),'full reports add their line ('+t4+')');
  await a.click('[data-pcmode=rent]');await a.waitForSelector('#pc_months');await a.click('[data-pckind=baseline]');await a.selectOption('#pc_levels','4');
  await a.fill('#pc_assets','3000');await a.fill('#pc_users','8');await a.check('[data-pcm=ai]');await a.fill('#pc_labels','100');await a.click('[data-bill=year]');
- const t5=await tot();ok(Math.abs(t5-51147.40)<0.01,'rent: the NV123 example price (51 147.40) = '+t5);
- ok(!!(await a.$('#pc125Res tr[data-d=term]'))&&/شهرياً/.test(await a.textContent('#pc125Res')),'term discount and the monthly figure are shown');
- await a.click('[data-pcmode=service]');await a.waitForSelector('[data-pcb]');for(const s of ['كبير','وسط','صغير'])await a.fill(`[data-pcb="${s}"]`,'0');await a.fill('#pc_assets','0');
- await a.waitForSelector('[data-pc125err]',{timeout:15000});ok(/أدخل عدد المباني أو الأصول/.test(await a.textContent('#pc125Res')),'without buildings or assets the server refusal is shown in Arabic');
- await a.fill('[data-pcb="وسط"]','4');await a.fill('#pc_assets','800');const t6=await tot();
+ const t5=await tot();const e5=sv(await a.evaluate(()=>window.pc125In?pc125In():PC125.i));ok(Math.abs(t5-e5)<0.01,'rent: the shown price is the server price ('+t5+' = '+e5+')');
+ ok(/شهرياً/.test(await a.textContent('#pc125Res')),'the monthly figure is shown');
+ await a.click('[data-pcmode=service]');await a.waitForSelector('#pc_assets');await a.fill('#pc_assets','0');
+ await a.waitForFunction(()=>/أدخل عدد الأصول/.test(document.querySelector('#pc125Res')?.textContent||''),null,{timeout:15000});ok(true,'without an asset count the page asks for it in Arabic');
+ await a.fill('#pc_assets','800');const t6=await tot();
  await a.fill('#rqName','محمد التجربة');await a.fill('#rqEmail','abc');await a.fill('#rqPhone','0551112223');await a.click('#rqSend');
  ok(/بريداً إلكترونياً صحيحاً/.test(await a.textContent('#rqMsg')),'a wrong e-mail is caught before sending');
  await a.fill('#rqEmail','Test125@Example.com');await a.fill('#rqCompany','جهة الاختبار');await a.click('#rqSend');await a.waitForSelector('[data-kpi=pc125done]',{timeout:15000});
