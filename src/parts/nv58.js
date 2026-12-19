@@ -224,6 +224,12 @@ body.lp58-body{margin:0;background:#f6f8fc}
   mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent),linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-composite:intersect}
 @media (max-width:900px){.sx-hero62 img{max-width:440px;max-height:none}}
 .lp58 .f .rk{display:grid;gap:6px;margin-top:8px}.lp58 .f .rk>span{display:block;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px}.lp58 .f .rk b{display:block;color:var(--n1);font-size:14px}
+
+.journey58-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.journey58-grid article{display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid #dbe4f0;border-radius:18px;background:#fff;color:#172b4d;box-shadow:0 8px 24px #182a4b0c}
+.journey58-grid article>span{font-size:32px}.journey58-grid h3{margin:0;font-size:22px}.journey58-grid p{flex:1;margin:0;line-height:1.8;color:#52647e}
+.journey58-grid .btn{text-align:center;justify-content:center}.journey58-select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#172b4d;font:inherit}
+@media(max-width:800px){.journey58-grid{grid-template-columns:1fr}}
 </style>
 <script id="nv-nv58">
 /* NV58 — the public front page of Solvix and the customers' requests.
@@ -303,15 +309,24 @@ function sec58(k){const c=contact58(),ph=c.phone.replace(/[^0-9+]/g,'');
       ${links?`<div class="contact">${links}</div>`:''}</div><div id="lp58Box">${form58()}</div></div>`}
   return ''}
 function cta58(){return `<section class="cta"><div class="w"><div><h2>جاهز تبدأ حصر أصولك؟</h2><p>اطلب عرضاً مباشراً وسنريك المنصة على مثال من مبانيك.</p></div><div class="ctas"><a class="btn pri" href="#home/request">اطلب عرضاً مباشراً</a><a class="btn ghost" href="#login">دخول العملاء</a></div></div></section>`}
+const LEAD58_SOURCE={site:'استفسار عام','saas-trial':'طلب تجربة المنصة','enterprise':'اجتماع المؤسسات'};
+function lead58Source(){const s=qp().get('path');return Object.hasOwn(LEAD58_SOURCE,s)?s:'site'}
+function journey58Paths(){return `<section class="s" id="journey58"><div class="w"><div class="hd"><h2>اختر طريقك للبدء مع Solvix</h2><p>ثلاثة مسارات حسب احتياجك — يمكنك الاطلاع على الأسعار قبل التواصل معنا.</p></div>
+<div class="journey58-grid">
+<article><span>🖥️</span><h3>اشترك في المنصة</h3><p>لفريقك الخاص: سجل الأصول، التطبيق الميداني، QR، التقارير والاعتمادات.</p><a class="btn pri" href="#home/price?mode=rent">احسب اشتراكك</a><a class="btn out" href="#home/request?path=saas-trial">اطلب تجربة</a></article>
+<article><span>📋</span><h3>خدمة حصر الأصول</h3><p>ننفذ الحصر أو التحقق والمطابقة، ونجهز سجل الأصول والتقارير.</p><a class="btn pri" href="#home/price?mode=service">احسب تكلفة المشروع</a><a class="btn out" href="#home/projects">أنواع الحصر</a></article>
+<article><span>🏢</span><h3>حلول المؤسسات</h3><p>للجهات متعددة المواقع والمشاريع والتكاملات والمتطلبات الخاصة.</p><a class="btn pri" href="#home/request?path=enterprise">اطلب اجتماعاً</a><a class="btn out" href="#home/tour">شاهد المنصة</a></article>
+</div></div></section>`}
 function home58(){return `<section class="hero"><div class="w"><div class="htxt">
     <span class="pill"><i></i>منصة حصر الأصول وتوثيقها</span>
     <h1>كل أصل في مبانيك… <em>مصوَّر ومرقَّم وموثَّق</em> من الميدان إلى التقرير</h1>
     <p class="lead">${esc(appName())} تجمع فرق الحصر والإدارة في منصة واحدة: المُقيِّم يسجّل الأصل بصورته وملصق QR من جواله — حتى بلا إنترنت — والإدارة تتابع وتعتمد وتستلم تقارير جاهزة لكل مبنى.</p>
-    <div class="ctas"><a class="btn pri" href="#home/request">اطلب عرضاً مباشراً</a><a class="btn ghost" href="#home/tour">شاهد المنصة</a></div></div>
+    <div class="ctas"><button class="btn pri" type="button" onclick="document.getElementById('journey58').scrollIntoView({behavior:'smooth'})">اختر طريقة البدء</button><a class="btn ghost" href="#home/tour">شاهد المنصة</a></div></div>
    <div class="shot"><div class="lap"><div class="dots"><i></i><i></i><i></i></div><img src="${LP58_IMG.prod}" alt="لوحة الإنتاج اليومي في المنصة" width="1100" height="688"></div>
     <div class="phone"><img src="${LP58_IMG.home}" alt="الصفحة الرئيسية لتطبيق المُقيِّم" width="420" height="909"></div>
     <div class="float f1" aria-hidden="true"><b>✓ تم حفظ الأصل</b><small>رقم دائم · ملصق QR · صورتان</small></div>
     <div class="float f2" aria-hidden="true"><b>📶 بلا إنترنت</b><small>يُرسل تلقائياً عند عودة الاتصال</small></div></div></div></section>
+  ${journey58Paths()}
   <section class="s"><div class="w"><div class="hd"><small>لماذا ${esc(appName())}</small><h2>من فوضى الجداول إلى سجل أصول موثوق</h2><p>الفرق بين حصر يعتمد على الجداول والصور المتفرقة، وحصر يُدار من منصة واحدة.</p></div>
    <div class="vs"><div class="col old"><h3>الحصر التقليدي</h3><ul>${LP58_VS.map(([a])=>`<li>${a}</li>`).join('')}</ul></div>
     <div class="col new"><h3>مع ${esc(appName())}</h3><ul>${LP58_VS.map(([,b])=>`<li>${b}</li>`).join('')}</ul></div></div></div></section>
@@ -337,6 +352,7 @@ function vHome58(sub){sub=LP58_H[sub]?sub:'';destroyCharts&&destroyCharts();setM
   bind58();if(sub==='request'&&matchMedia('(min-width:900px)').matches){const n=$('#lp58Name');n&&n.focus({preventScroll:true})}}
 function form58(){const fld=(id,l,o={})=>`<div class="fld"><label for="${id}">${l}${o.req?' <i>*</i>':''}</label>${o.area?`<textarea id="${id}" maxlength="2000" placeholder="${esc(o.ph||'')}"></textarea>`:`<input id="${id}" type="${o.type||'text'}" ${o.req?'required':''} ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.min!=null?`min="${o.min}"`:''} autocomplete="${o.auto||'off'}" dir="${o.dir||'auto'}" placeholder="${esc(o.ph||'')}">`}</div>`;
   return `<form class="card" id="lp58Form" novalidate>
+   <div class="fld"><label for="lp58Path">كيف تريد البدء؟</label><select id="lp58Path" class="journey58-select">${Object.entries(LEAD58_SOURCE).map(([k,l])=>`<option value="${k}" ${lead58Source()===k?'selected':''}>${l}</option>`).join('')}</select><small>طلب التجربة أو الاجتماع لا ينشئ حساباً تلقائياً ولا يتضمن التزاماً بالدفع.</small></div>
    <div class="row">${fld('lp58Name','الاسم',{req:1,max:120,auto:'name'})}${fld('lp58Company','الجهة / الشركة',{max:160,auto:'organization'})}</div>
    <div class="row">${fld('lp58Phone','رقم الجوال',{req:1,type:'tel',mode:'tel',max:20,auto:'tel',dir:'ltr',ph:'05xxxxxxxx'})}${fld('lp58Email','البريد الإلكتروني',{type:'email',max:160,auto:'email',dir:'ltr'})}</div>
    <div class="row">${fld('lp58City','المدينة',{max:80})}${fld('lp58Bld','عدد المباني (تقريباً)',{type:'number',mode:'numeric',min:0})}</div>
@@ -348,7 +364,7 @@ function form58(){const fld=(id,l,o={})=>`<div class="fld"><label for="${id}">${
    <div class="note">نستخدم بياناتك للتواصل معك بخصوص هذا الطلب فقط.</div></form>`}
 function bind58(){const f=$('#lp58Form');if(!f)return;const msg=$('#lp58Msg2'),bad=t=>{msg.className='msg bad';msg.textContent=t};
   f.onsubmit=async e=>{e.preventDefault();const v=id=>($('#'+id).value||'').trim();
-    const p={name:v('lp58Name'),company:v('lp58Company'),phone:v('lp58Phone'),email:v('lp58Email'),city:v('lp58City'),buildings:v('lp58Bld'),assets:v('lp58Assets'),message:v('lp58Msg'),website:v('lp58Web'),source:'site'};
+    const p={name:v('lp58Name'),company:v('lp58Company'),phone:v('lp58Phone'),email:v('lp58Email'),city:v('lp58City'),buildings:v('lp58Bld'),assets:v('lp58Assets'),message:v('lp58Msg'),website:v('lp58Web'),source:Object.hasOwn(LEAD58_SOURCE,v('lp58Path'))?v('lp58Path'):'site'};
     if(p.name.length<2){$('#lp58Name').focus();return bad('اكتب اسمك.')}
     const d=p.phone.replace(/[^0-9]/g,'');if(d.length<7||d.length>16){$('#lp58Phone').focus();return bad('اكتب رقم جوال صحيحاً.')}
     if(p.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)){$('#lp58Email').focus();return bad('البريد الإلكتروني غير صحيح.')}
@@ -363,7 +379,7 @@ function bind58(){const f=$('#lp58Form');if(!f)return;const msg=$('#lp58Msg2'),b
     if(/phone/.test(err))return bad('اكتب رقم جوال صحيحاً.');
     const w=wa58(lead58Text(p));bad('تعذر إرسال الطلب الآن'+(w?' — يمكنك إرساله عبر واتساب.':'. تحقق من الاتصال وأعد المحاولة.'));
     if(w&&!$('#lp58WaFallback'))msg.insertAdjacentHTML('afterend',`<a class="btn wa" id="lp58WaFallback" style="width:100%;margin-top:10px" href="${esc(w)}" target="_blank" rel="noopener">💬 أرسل الطلب عبر واتساب</a>`)}}
-function lead58Text(p){return ['مرحباً، أرغب في عرض لمنصة '+appName()+' لحصر الأصول.','الاسم: '+p.name,p.company&&'الجهة: '+p.company,'الجوال: '+p.phone,p.city&&'المدينة: '+p.city,p.buildings&&'عدد المباني: '+p.buildings,p.assets&&'عدد الأصول: '+p.assets,p.message&&'التفاصيل: '+p.message].filter(Boolean).join('\n')}
+function lead58Text(p){return ['مرحباً، '+(LEAD58_SOURCE[p.source]||LEAD58_SOURCE.site)+' — '+appName(),'الاسم: '+p.name,p.company&&'الجهة: '+p.company,'الجوال: '+p.phone,p.city&&'المدينة: '+p.city,p.buildings&&'عدد المباني: '+p.buildings,p.assets&&'عدد الأصول: '+p.assets,p.message&&'التفاصيل: '+p.message].filter(Boolean).join('\n')}
 function done58(p){const w=wa58(lead58Text(p)),c=contact58();
   $('#lp58Box').innerHTML=`<div class="done" id="lp58Done"><div class="big" aria-hidden="true">✅</div><h3>شكراً ${esc(p.name)}، وصلنا طلبك</h3>
    <p>سنتواصل معك على <bdi dir="ltr">${esc(p.phone)}</bdi> في أقرب وقت.${w?' وإن أردت التواصل الآن فراسلنا على واتساب.':''}</p>
@@ -394,7 +410,7 @@ async function vLeads58(){if(!platOn())return go('#admin');const h=location.hash
   if(L58.err){$('#l58Body').innerHTML=`<div class="alert alert-warning mb-0">${/nv_leads_list|schema cache|does not exist|Could not find/.test(L58.err)?'قاعدة البيانات تحتاج تحديث NV58: شغّل <code>migrations/053_leads.sql</code> في Supabase ← SQL Editor.':'تعذر تحميل الطلبات: '+esc(L58.err)}</div>`;return}
   leads58Draw()}
 function leads58Draw(){const R=L58.rows||[],cnt=k=>R.filter(x=>x.status===k).length;const q=L58.q.toLowerCase();
-  const list=R.filter(x=>(!L58.st||x.status===L58.st)&&(!q||[x.name,x.company,x.phone,x.email,x.city,x.message,x.note].join(' ').toLowerCase().includes(q)));
+  const list=R.filter(x=>(!L58.st||x.status===L58.st)&&(!q||[x.id,x.name,x.company,x.phone,x.email,x.city,x.message,x.note,LEAD58_SOURCE[x.source]].join(' ').toLowerCase().includes(q)));
   const dt=s=>s?new Date(s).toLocaleString('ar-SA-u-ca-gregory',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   const waL=x=>{const d=String(x.phone||'').replace(/[^0-9]/g,'').replace(/^00/,'');const n=/^05\d{8}$/.test(d)?'966'+d.slice(1):d;return `https://wa.me/${n}?text=${encodeURIComponent('مرحباً '+x.name+'، شكراً لطلبك عرض منصة '+appName()+'.')}`};
   $('#l58Body').innerHTML=`<div class="row g-2 mb-3" data-kpi="leads" data-val="${R.length},${cnt('new')},${cnt('contacted')},${cnt('won')},${cnt('lost')}">
@@ -404,14 +420,14 @@ function leads58Draw(){const R=L58.rows||[],cnt=k=>R.filter(x=>x.status===k).len
    ${!list.length?emptyBox('bi-inbox',R.length?'لا توجد طلبات بهذا الفلتر':'لا توجد طلبات بعد','تصل هنا طلبات «اطلب عرضاً» من الصفحة الأمامية للموقع.'):`<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>التاريخ</th><th>الاسم والجهة</th><th>التواصل</th><th>المدينة</th><th class="text-center">المباني</th><th class="text-center">الأصول</th><th>التفاصيل</th><th style="min-width:230px">الحالة والملاحظة</th></tr></thead><tbody>
     ${list.map(x=>`<tr data-l58row="${esc(x.id)}"><td class="small text-nowrap">${dt(x.created_at)}</td><td><b>${esc(x.name)}</b>${x.company?`<div class="small text-muted">${esc(x.company)}</div>`:''}</td>
      <td class="small text-nowrap"><a href="tel:${esc(x.phone)}" dir="ltr">${esc(x.phone)}</a> <a href="${esc(waL(x))}" target="_blank" rel="noopener" class="text-success" title="واتساب"><i class="bi bi-whatsapp"></i></a>${x.email?`<div><a href="mailto:${esc(x.email)}" dir="ltr">${esc(x.email)}</a></div>`:''}</td>
-     <td class="small">${esc(x.city||'')}</td><td class="text-center num">${x.buildings!=null?num(x.buildings):'—'}</td><td class="text-center num">${x.assets!=null?num(x.assets):'—'}</td><td class="small" style="max-width:320px;white-space:pre-wrap">${esc(x.message||'')}</td>
+     <td class="small">${esc(x.city||'')}</td><td class="text-center num">${x.buildings!=null?num(x.buildings):'—'}</td><td class="text-center num">${x.assets!=null?num(x.assets):'—'}</td><td class="small" style="max-width:320px;white-space:pre-wrap"><b>${esc(LEAD58_SOURCE[x.source]||LEAD58_SOURCE.site)}</b><div>${esc(x.message||'')}</div></td>
      <td><div class="d-flex gap-1"><select class="form-select form-select-sm" data-l58s>${Object.entries(LST58).map(([k,[l]])=>`<option value="${k}" ${x.status===k?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="btn btn-sm btn-primary" data-l58save title="حفظ"><i class="bi bi-check2"></i></button></div>
       <input class="form-control form-control-sm mt-1" data-l58note maxlength="2000" placeholder="ملاحظة" value="${esc(x.note||'')}">${x.handled_at?`<div class="small text-muted mt-1">آخر تحديث ${dt(x.handled_at)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`}`;
   $$('[data-l58st]').forEach(b=>b.onclick=()=>{L58.st=b.dataset.l58st;leads58Draw()});
   const qi=$('#l58Q');qi.oninput=()=>{L58.q=qi.value;clearTimeout(L58.qt);L58.qt=setTimeout(()=>{leads58Draw();const n=$('#l58Q');n.focus();n.setSelectionRange(n.value.length,n.value.length)},300)};
   $('#l58Xl').onclick=()=>xlsx58(list);
   $$('[data-l58save]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),id=tr.dataset.l58row;b.disabled=true;
-    try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_lead_set',{p_id:id,p_status:tr.querySelector('[data-l58s]').value,p_note:tr.querySelector('[data-l58note]').value}));toast('تم حفظ حالة الطلب.');await leads58Load();leads58Draw()}
+    try{const c=await Cloud.sb();Cloud.chk(await c.rpc('nv_lead_set',{p_id:id,p_status:tr.querySelector('[data-l58s]').value,p_note:tr.querySelector('[data-l58note]').value}));toast('تم حفظ حالة الطلب.');await leads58Load();if(typeof J132!=='undefined')J132.at=0;leads58Draw()}
     catch(e){b.disabled=false;alert('تعذر الحفظ: '+e.message)}})}
 function xlsx58(list){const H=['التاريخ','الاسم','الجهة','الجوال','البريد','المدينة','عدد المباني','عدد الأصول','التفاصيل','الحالة','الملاحظة'];
   const rows=list.map(x=>[new Date(x.created_at).toISOString().slice(0,16).replace('T',' '),x.name,x.company,x.phone,x.email,x.city,x.buildings,x.assets,x.message,(LST58[x.status]||[x.status])[0],x.note]);
